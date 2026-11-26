@@ -38,6 +38,17 @@ function secureRandom(): number {
   return value[0] / 2 ** 32
 }
 
+/** Anclajes de comodín: como mucho uno por comodín, con ids de carta cortos. */
+function readJokerPins(value: unknown): Record<string, string> | null {
+  if (value === undefined) return {}
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const entries = Object.entries(value as Record<string, unknown>)
+  if (entries.length > 2) return null
+  const valid = entries.every(([jokerId, anchorId]) =>
+    jokerId.length > 0 && jokerId.length < 40 && typeof anchorId === 'string' && anchorId.length > 0 && anchorId.length < 40)
+  return valid ? Object.fromEntries(entries) as Record<string, string> : null
+}
+
 function readAction(value: unknown): GameAction | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as Record<string, unknown>
@@ -55,10 +66,21 @@ function readAction(value: unknown): GameAction | null {
     case 'discard':
     case 'take-back':
       return withCard ? { type: candidate.type, cardId: candidate.cardId as string } : null
-    case 'close':
+    case 'close': {
       if (!withCard) return null
       if (candidate.jokerEnd !== undefined && candidate.jokerEnd !== 'low' && candidate.jokerEnd !== 'high') return null
-      return { type: 'close', cardId: candidate.cardId as string, jokerEnd: candidate.jokerEnd as 'low' | 'high' | undefined }
+      const jokerPins = readJokerPins(candidate.jokerPins)
+      if (!jokerPins) return null
+      const suits = ['oros', 'copas', 'espadas', 'bastos']
+      if (candidate.jokerSuit !== undefined && !suits.includes(candidate.jokerSuit as string)) return null
+      return {
+        type: 'close',
+        cardId: candidate.cardId as string,
+        jokerEnd: candidate.jokerEnd as 'low' | 'high' | undefined,
+        jokerPins,
+        jokerSuit: candidate.jokerSuit as 'oros' | 'copas' | 'espadas' | 'bastos' | undefined,
+      }
+    }
     case 'lay-off':
       return withCard && Number.isSafeInteger(candidate.meldIndex)
         ? { type: 'lay-off', cardId: candidate.cardId as string, meldIndex: candidate.meldIndex as number }

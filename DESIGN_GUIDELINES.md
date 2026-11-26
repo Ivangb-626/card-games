@@ -74,6 +74,7 @@ Los estados sin backend pueden mostrarse con datos de demostración, pero deben 
 - Mantener una relación de aspecto estable.
 - Mostrar el reverso con un patrón original.
 - Usar imágenes o ilustraciones propias o licencias verificadas.
+- Decisión vigente: las cartas españolas se dibujan en SVG propio, con índices en las esquinas, el palo repetido según el número y figuras propias de cuerpo entero para sota (paje con gorra de pluma), caballo (jinete sobre un caballo) y rey (corona, barba y manto de armiño), cada una sosteniendo su palo. Los índices y trazos usan tonos oscuros del palo con contraste AA sobre el fondo de la carta, y cada palo tiene una forma distinta, así que no depende solo del color.
 
 ## Estados
 

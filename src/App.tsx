@@ -40,11 +40,26 @@ import {
   getRoomFromSupabase,
   subscribeToRoomInSupabase,
 } from './infrastructure/supabase/roomRepository'
+import { loadSavedLanguage, saveLanguage } from './infrastructure/storage/languageStorage'
+import { loadAnimationsPreference, saveAnimationsPreference } from './infrastructure/storage/motionStorage'
+import { resolveInitialLanguage, type Language } from './ui/language'
+import { LanguageToggle } from './ui/LanguageToggle'
+import { SettingsMenu } from './ui/SettingsMenu'
+import type { Route } from './ui/routes'
+import { useRoute } from './ui/useRoute'
 
-type Language = 'es' | 'en'
 const ROOM_REFRESH_MS = 5000
 
-type View = 'home' | 'physical-games' | 'physical' | 'digital-games' | 'digital'
+type View = Exclude<Route['name'], 'room'>
+type DigitalError = { field: 'name' | 'code' | 'general'; message: string }
+
+/** Errores de sala que se muestran junto al campo que los produjo. */
+const ROOM_ERROR_FIELDS: Partial<Record<RoomRepositoryError, DigitalError['field']>> = {
+  'room-not-found': 'code',
+  'room-full': 'code',
+  'game-started': 'code',
+  'name-duplicate': 'name',
+}
 type RoundEdit =
   | { kind: 'adjust'; amount: number }
   | { kind: 'value'; points: number }
@@ -70,7 +85,33 @@ const copy = {
     physical: 'Modo físico',
     physicalText: 'Lleva la puntuación de una partida presencial, incluso sin red.',
     digital: 'Modo digital',
-    digitalText: 'Prepara una sala privada por invitación.',
+    digitalText: 'Juega en una sala privada por invitación.',
+    appName: 'Card Games',
+    homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
+    roomTitle: (code: string) => `Sala ${code}`,
+    digitalEntryTitle: 'Crear o entrar en una sala',
+    digitalEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 4 jugadores.',
+    inviteIntro: (code: string) => `Te han invitado a la sala ${code}. Escribe tu nombre temporal y pulsa «Entrar».`,
+    supabaseMissing: 'Falta la configuración pública de Supabase en este entorno. No se abrirá una sala simulada.',
+    restoringRoom: (code: string) => `Volviendo a la sala ${code}…`,
+    guestNameLabel: 'Nombre temporal',
+    createRoom: 'Crear sala',
+    creatingRoom: 'Creando sala…',
+    joinCodeLabel: 'Código de invitación',
+    joinRoom: 'Entrar',
+    joiningRoom: 'Entrando…',
+    nameRequired: 'Escribe un nombre temporal.',
+    codeRequired: 'Introduce el código de invitación.',
+    createFailed: 'No se pudo crear la sala.',
+    joinFailed: 'No se pudo entrar en la sala.',
+    roomErrors: {
+      'not-configured': 'Supabase no está configurado en este entorno.',
+      'guest-session-failed': 'No se pudo iniciar la sesión de invitado en Supabase. Comprueba que el inicio de sesión anónimo está activado.',
+      'room-not-found': 'El código no es válido o la sala ha caducado.',
+      'room-full': 'La sala está llena.',
+      'name-duplicate': 'Ya hay alguien con ese nombre en la sala.',
+      'game-started': 'La partida de esa sala está en juego: solo se puede entrar entre rondas.',
+    },
     featured: 'Estados de la mesa',
     featuredText: 'Diseñamos la experiencia alrededor de un estado visible y fácil de corregir.',
     lobby: 'Esperando jugadores',
@@ -100,7 +141,7 @@ const copy = {
     gameSelectionPhysicalIntro: 'Selecciona el juego que quieres gestionar en una partida física.',
     gameSelectionDigitalIntro: 'Selecciona el juego con el que quieres preparar una partida digital.',
     chinchonText: 'Marcador físico para partidas de 2 a 4 jugadores (hasta 6 si queréis).',
-    chinchonDigitalText: 'Demostración de partida digital privada.',
+    chinchonDigitalText: 'Partida privada por invitación, de 2 a 4 jugadores.',
     selectGame: 'Seleccionar',
     chinchonDigitalTitle: 'Chinchón digital',
     chinchonDigitalIntro: 'La navegación está lista. Las reglas y las salas privadas se incorporarán en una fase posterior.',
@@ -188,7 +229,33 @@ const copy = {
     physical: 'Physical mode',
     physicalText: 'Keep score for an in-person game, even offline.',
     digital: 'Digital mode',
-    digitalText: 'Prepare a private invite-only room.',
+    digitalText: 'Play in a private invite-only room.',
+    appName: 'Card Games',
+    homeIntro: 'Keep score for a game at the table or play a private game with friends.',
+    roomTitle: (code: string) => `Room ${code}`,
+    digitalEntryTitle: 'Create or join a room',
+    digitalEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 4 players.',
+    inviteIntro: (code: string) => `You have been invited to room ${code}. Enter your temporary name and press "Join".`,
+    supabaseMissing: 'The public Supabase configuration is missing here. No simulated room will be opened.',
+    restoringRoom: (code: string) => `Returning to room ${code}…`,
+    guestNameLabel: 'Temporary name',
+    createRoom: 'Create room',
+    creatingRoom: 'Creating room…',
+    joinCodeLabel: 'Invite code',
+    joinRoom: 'Join',
+    joiningRoom: 'Joining…',
+    nameRequired: 'Enter a temporary name.',
+    codeRequired: 'Enter the invite code.',
+    createFailed: 'The room could not be created.',
+    joinFailed: 'Could not join the room.',
+    roomErrors: {
+      'not-configured': 'Supabase is not configured here.',
+      'guest-session-failed': 'The guest session could not be started in Supabase. Check that anonymous sign-ins are enabled.',
+      'room-not-found': 'The code is not valid or the room has expired.',
+      'room-full': 'The room is full.',
+      'name-duplicate': 'Someone in the room already has that name.',
+      'game-started': 'That room is mid-game: you can only join between rounds.',
+    },
     featured: 'Table states',
     featuredText: 'The experience is built around visible, recoverable state.',
     lobby: 'Waiting for players',
@@ -218,7 +285,7 @@ const copy = {
     gameSelectionPhysicalIntro: 'Choose the game you want to manage for an in-person match.',
     gameSelectionDigitalIntro: 'Choose the game you want to use for a private digital match.',
     chinchonText: 'Physical scorekeeper for 2 to 4 players (up to 6 if you like).',
-    chinchonDigitalText: 'Private digital match demonstration.',
+    chinchonDigitalText: 'Private invite-only game for 2 to 4 players.',
     selectGame: 'Select',
     chinchonDigitalTitle: 'Digital Chinchón',
     chinchonDigitalIntro: 'The navigation is ready. Rules and private rooms will be added in a later phase.',
@@ -301,8 +368,13 @@ const copy = {
 } as const
 
 function App() {
-  const language: Language = 'es'
-  const [view, setView] = useState<View>('home')
+  const [language, setLanguage] = useState<Language>(() => resolveInitialLanguage(loadSavedLanguage(), navigator.languages ?? [navigator.language]))
+  // Sin elección guardada, se respeta la preferencia del sistema de reducir movimiento.
+  const [animations, setAnimations] = useState(() =>
+    loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const { route, navigate: goTo, linkProps } = useRoute()
+  const view: View = route.name === 'room' ? 'digital' : route.name
+  const mainRef = useRef<HTMLElement>(null)
   const [playerNames, setPlayerNames] = useState(['', ''])
   const [physicalGame, setPhysicalGame] = useState<PhysicalGame | null>(null)
   const [setupError, setSetupError] = useState<SetupError | null>(null)
@@ -319,14 +391,53 @@ function App() {
   const [joinCode, setJoinCode] = useState('')
   const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
   const [digitalIdentityId, setDigitalIdentityId] = useState<string | null>(null)
-  const [digitalError, setDigitalError] = useState<string | null>(null)
-  const [digitalLoading, setDigitalLoading] = useState(false)
+  const [digitalError, setDigitalError] = useState<DigitalError | null>(null)
+  const [digitalPending, setDigitalPending] = useState<'create' | 'join' | null>(null)
+  const [restoringRoomCode, setRestoringRoomCode] = useState<string | null>(() => loadSavedDigitalRoom()?.code ?? null)
   const supabaseConfiguration = readSupabasePublicConfig()
   const t = copy[language]
+  const routeRoomCode = route.name === 'room' ? route.code : null
+  const showingRoom = digitalRoom !== null && routeRoomCode === digitalRoom.code
 
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
+
+  const changeLanguage = (next: Language) => {
+    setLanguage(next)
+    saveLanguage(next)
+  }
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('no-motion', !animations)
+  }, [animations])
+
+  const changeAnimations = (enabled: boolean) => {
+    setAnimations(enabled)
+    saveAnimationsPreference(enabled)
+  }
+
+  useEffect(() => {
+    const titles: Record<Route['name'], string> = {
+      home: t.appName,
+      'physical-games': t.physical,
+      physical: t.scoresTitle,
+      'digital-games': t.digital,
+      digital: t.chinchonDigitalTitle,
+      room: t.roomTitle(routeRoomCode ?? ''),
+    }
+    document.title = route.name === 'home' ? t.appName : `${titles[route.name]} · ${t.appName}`
+  }, [route.name, routeRoomCode, t])
+
+  // Al cambiar de pantalla, el foco pasa al contenido para que el lector de pantalla lo anuncie.
+  const firstRoute = useRef(true)
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false
+      return
+    }
+    mainRef.current?.focus({ preventScroll: true })
+  }, [route.name, routeRoomCode])
 
   useEffect(() => {
     const result = loadPhysicalGame()
@@ -348,7 +459,10 @@ function App() {
     const saved = loadSavedDigitalRoom()
     const identityResult = loadGuestIdentity()
     const identity = identityResult.ok ? identityResult.identity : null
-    if (!saved || !identity || !supabaseConfiguration.ok) return
+    if (!saved || !identity || !supabaseConfiguration.ok) {
+      setRestoringRoomCode(null)
+      return
+    }
     let cancelled = false
     void joinRoomInSupabase(saved.code, identity.id, identity.name).then((result) => {
       if (cancelled) return
@@ -358,9 +472,20 @@ function App() {
       } else {
         clearSavedDigitalRoom()
       }
+      setRestoringRoomCode(null)
     })
     return () => { cancelled = true }
   }, [supabaseConfiguration.ok])
+
+  // La pantalla de entrada al modo digital lleva directamente a la sala en la que ya estás.
+  useEffect(() => {
+    if (route.name === 'digital' && digitalRoom) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
+  }, [route.name, digitalRoom?.code, goTo])
+
+  // Un enlace de sala rellena el código de invitación.
+  useEffect(() => {
+    if (routeRoomCode && routeRoomCode !== digitalRoom?.code) setJoinCode(routeRoomCode)
+  }, [routeRoomCode, digitalRoom?.code])
 
   useEffect(() => {
     if (!physicalGame || !['ready', 'saved', 'save-failed'].includes(storageStatus)) return
@@ -383,10 +508,7 @@ function App() {
     }
   }, [digitalRoom?.id])
 
-  const navigate = (nextView: View) => {
-    setView(nextView)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  const navigate = (nextView: View) => goTo({ name: nextView })
 
   const addPlayer = () => {
     setConfirmingExtraPlayer(false)
@@ -578,74 +700,70 @@ function App() {
     setDigitalIdentityId(identityId)
     setDigitalRoom(room)
     saveDigitalRoom({ roomId: room.id, code: room.code })
+    goTo({ name: 'room', code: room.code }, { replace: true })
   }
 
-  const leaveDigitalRoom = () => {
+  const leaveDigitalRoom = (target: View = 'digital') => {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
+    // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
+    goTo({ name: target }, { replace: target === 'digital' })
   }
 
-  const roomErrorText = (error: RoomRepositoryError, detail: string | undefined, fallback: string) => {
-    const messages: Record<RoomRepositoryError, string> = {
-      'not-configured': 'Supabase no está configurado en este entorno.',
-      'guest-session-failed': 'No se pudo iniciar la sesión de invitado en Supabase. Comprueba que el inicio de sesión anónimo está activado.',
-      'room-not-found': 'El código no es válido o la sala ha caducado.',
-      'room-full': 'La sala está llena.',
-      'name-duplicate': 'Ya hay alguien con ese nombre en la sala.',
-      'game-started': 'La partida de esa sala está en juego: solo se puede entrar entre rondas.',
-      'supabase-error': fallback,
+  const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
+    const message = error === 'supabase-error' ? fallback : t.roomErrors[error]
+    return {
+      field: ROOM_ERROR_FIELDS[error] ?? 'general',
+      message: detail && (error === 'guest-session-failed' || error === 'supabase-error') ? `${message} (${detail})` : message,
     }
-    return detail && (error === 'guest-session-failed' || error === 'supabase-error')
-      ? `${messages[error]} (${detail})`
-      : messages[error]
   }
 
   const createDigitalRoom = async () => {
     if (!supabaseConfiguration.ok) {
-      setDigitalError('Supabase no está configurado en este entorno.')
+      setDigitalError({ field: 'general', message: t.roomErrors['not-configured'] })
       return
     }
-    setDigitalLoading(true)
+    setDigitalPending('create')
     setDigitalError(null)
     const identity = resolveGuestIdentity()
     if (!identity) {
-      setDigitalError('Escribe un nombre temporal.')
-      setDigitalLoading(false)
+      setDigitalError({ field: 'name', message: t.nameRequired })
+      setDigitalPending(null)
       return
     }
     const result = await createRoomInSupabase(identity.id, identity.name)
     if (!result.ok) {
-      setDigitalError(roomErrorText(result.error, result.detail, 'No se pudo crear la sala.'))
+      setDigitalError(roomError(result.error, result.detail, t.createFailed))
     } else {
       enterDigitalRoom(result.room, identity.id)
     }
-    setDigitalLoading(false)
+    setDigitalPending(null)
   }
 
   const joinDigitalRoom = async () => {
     if (!supabaseConfiguration.ok) {
-      setDigitalError('Supabase no está configurado en este entorno.')
+      setDigitalError({ field: 'general', message: t.roomErrors['not-configured'] })
       return
     }
     if (!joinCode.trim()) {
-      setDigitalError('Introduce el código de invitación.')
+      setDigitalError({ field: 'code', message: t.codeRequired })
       return
     }
-    setDigitalLoading(true)
+    setDigitalPending('join')
     setDigitalError(null)
     const identity = resolveGuestIdentity()
     if (!identity) {
-      setDigitalError('Escribe un nombre temporal.')
-      setDigitalLoading(false)
+      setDigitalError({ field: 'name', message: t.nameRequired })
+      setDigitalPending(null)
       return
     }
     const result = await joinRoomInSupabase(joinCode, identity.id, identity.name)
     if (!result.ok) {
-      setDigitalError(roomErrorText(result.error, result.detail, 'No se pudo entrar en la sala.'))
+      setDigitalError(roomError(result.error, result.detail, t.joinFailed))
     } else {
       enterDigitalRoom(result.room, identity.id)
     }
-    setDigitalLoading(false)
+    setDigitalPending(null)
   }
 
   const setupErrorText = setupError === 'player-count'
@@ -692,28 +810,52 @@ function App() {
 
   return (
     <div className={`${view === 'home' ? 'app-shell mode-picker-shell' : 'app-shell'}${view === 'physical' && physicalGame && !gameFinished ? ' scorekeeper-shell' : ''}`}>
-      <main>
+      <main ref={mainRef} tabIndex={-1}>
         {view === 'home' && (
-          <section className="mode-picker" aria-label={t.modesLabel}>
-            <button className="mode-picker-card physical-mode" type="button" onClick={() => navigate('physical-games')}>
-              <span className="mode-icon" aria-hidden="true">♧</span>
-              <span>{t.physical}</span>
-              <span className="arrow" aria-hidden="true">↗</span>
-            </button>
-            <button className="mode-picker-card digital-mode" type="button" onClick={() => navigate('digital-games')}>
-              <span className="mode-icon" aria-hidden="true">◈</span>
-              <span>{t.digital}</span>
-              <span className="arrow" aria-hidden="true">↗</span>
-            </button>
+          <section className="home">
+            <div className="home-bar">
+              <div className="top-tools">
+              <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
+              <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+            </div>
+            </div>
+            <div className="home-heading">
+              <h1>{t.appName}</h1>
+              <p>{t.homeIntro}</p>
+            </div>
+            <nav className="mode-picker" aria-label={t.modesLabel}>
+              <a className="mode-picker-card physical-mode" {...linkProps({ name: 'physical-games' })}>
+                <span className="mode-icon" aria-hidden="true">♧</span>
+                <span className="mode-picker-copy">
+                  <strong>{t.physical}</strong>
+                  <span>{t.physicalText}</span>
+                </span>
+                <span className="arrow" aria-hidden="true">↗</span>
+              </a>
+              <a className="mode-picker-card digital-mode" {...linkProps({ name: 'digital-games' })}>
+                <span className="mode-icon" aria-hidden="true">◈</span>
+                <span className="mode-picker-copy">
+                  <strong>{t.digital}</strong>
+                  <span>{t.digitalText}</span>
+                </span>
+                <span className="arrow" aria-hidden="true">↗</span>
+              </a>
+            </nav>
           </section>
         )}
 
         {view !== 'home' && (
           <section className="subpage">
-            <button
-              className="back-link"
-              onClick={() => navigate(view === 'physical-games' || view === 'digital-games' ? 'home' : view === 'physical' ? 'physical-games' : view === 'digital' ? 'digital-games' : 'home')}
-            >← {view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</button>
+            <div className="subpage-bar">
+              <a
+                className="back-link"
+                {...linkProps({ name: view === 'physical' ? 'physical-games' : view === 'digital' ? 'digital-games' : 'home' })}
+              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
+              <div className="top-tools">
+                <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
+                <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+              </div>
+            </div>
             {view === 'physical-games' ? (
               <>
                 <div className="subpage-heading">
@@ -722,7 +864,7 @@ function App() {
                   <p>{t.gameSelectionPhysicalIntro}</p>
                 </div>
                 <div className="game-selection-grid">
-                  <button className="game-selection-card" type="button" onClick={() => navigate('physical')}>
+                  <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
                     <span className="game-selection-icon" aria-hidden="true">♧</span>
                     <span className="game-selection-copy">
                       <span className="eyebrow">{t.playerRange}</span>
@@ -730,8 +872,8 @@ function App() {
                       <span>{t.chinchonText}</span>
                     </span>
                     <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action">{t.selectGame}</span>
-                  </button>
+                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                  </a>
                 </div>
               </>
             ) : view === 'digital-games' ? (
@@ -742,7 +884,7 @@ function App() {
                   <p>{t.gameSelectionDigitalIntro}</p>
                 </div>
                 <div className="game-selection-grid">
-                  <button className="game-selection-card digital-game-card" type="button" onClick={() => navigate('digital')}>
+                  <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
                     <span className="game-selection-icon" aria-hidden="true">◈</span>
                     <span className="game-selection-copy">
                       <span className="eyebrow">{t.playerRange}</span>
@@ -750,8 +892,8 @@ function App() {
                       <span>{t.chinchonDigitalText}</span>
                     </span>
                     <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action">{t.selectGame}</span>
-                  </button>
+                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                  </a>
                 </div>
               </>
             ) : view === 'physical' ? (
@@ -1024,58 +1166,71 @@ function App() {
                     </>
                   )}
                 </div>
-              ) : digitalRoom ? (
+              ) : showingRoom && digitalRoom ? (
                   <DigitalChinchonRoom
                     room={digitalRoom}
                     memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
                     language={language}
-                    onLeave={leaveDigitalRoom}
-                    onGoHome={() => {
-                      leaveDigitalRoom()
-                      navigate('home')
-                    }}
+                    onLeave={() => leaveDigitalRoom()}
+                    onGoHome={() => leaveDigitalRoom('home')}
                   />
               ) : (
                   <div className="digital-room-panel">
                     <p className="eyebrow">02 · {t.digital} · Chinchón</p>
-                      <>
-                        <h1>Crear o entrar en una sala</h1>
-                        <p>Identidad temporal guardada en este dispositivo. La partida puede tener entre 2 y 4 jugadores.</p>
-                        {!supabaseConfiguration.ok && (
-                          <p className="room-config-error" role="alert">
-                            Falta la configuración pública de Supabase en este entorno. No se abrirá una sala simulada.
-                          </p>
-                        )}
-                        <div className="room-identity">
-                          <label htmlFor="guest-name">Nombre temporal</label>
-                          <input
-                            id="guest-name"
-                            value={guestName}
-                            onChange={(event) => setGuestName(event.target.value)}
-                            autoComplete="nickname"
-                            maxLength={24}
-                          />
-                        </div>
-                        <div className="room-actions">
-                          <button className="button primary" type="button" onClick={createDigitalRoom} disabled={digitalLoading || !supabaseConfiguration.ok}>
-                            Crear sala
-                          </button>
-                          <div className="join-room">
-                            <label htmlFor="join-code">Código de invitación</label>
-                            <input
-                              id="join-code"
-                              value={joinCode}
-                              onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
-                              maxLength={6}
-                              autoComplete="off"
-                            />
-                            <button className="button secondary" type="button" onClick={joinDigitalRoom} disabled={digitalLoading || !supabaseConfiguration.ok}>
-                              Entrar
-                            </button>
-                          </div>
-                        </div>
-                        {digitalError && <p className="form-error" role="alert">{digitalError}</p>}
-                      </>
+                    <h1>{t.digitalEntryTitle}</h1>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : t.digitalEntryIntro}</p>
+                    {!supabaseConfiguration.ok && (
+                      <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
+                    )}
+                    {restoringRoomCode && <p className="room-status" role="status">{t.restoringRoom(restoringRoomCode)}</p>}
+                    <div className="room-identity">
+                      <label htmlFor="guest-name">{t.guestNameLabel}</label>
+                      <input
+                        id="guest-name"
+                        value={guestName}
+                        onChange={(event) => setGuestName(event.target.value)}
+                        autoComplete="nickname"
+                        maxLength={24}
+                        aria-invalid={digitalError?.field === 'name'}
+                        aria-describedby={digitalError?.field === 'name' ? 'guest-name-error' : undefined}
+                      />
+                      {digitalError?.field === 'name' && <p className="form-error" id="guest-name-error" role="alert">{digitalError.message}</p>}
+                    </div>
+                    <div className={routeRoomCode ? 'room-actions is-invite' : 'room-actions'}>
+                      <button
+                        className={routeRoomCode ? 'button secondary' : 'button primary'}
+                        type="button"
+                        onClick={createDigitalRoom}
+                        disabled={digitalPending !== null || restoringRoomCode !== null || !supabaseConfiguration.ok}
+                      >{digitalPending === 'create' ? t.creatingRoom : t.createRoom}</button>
+                      <form
+                        className="join-room"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void joinDigitalRoom()
+                        }}
+                      >
+                        <label htmlFor="join-code">{t.joinCodeLabel}</label>
+                        <input
+                          id="join-code"
+                          value={joinCode}
+                          onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+                          maxLength={6}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          aria-invalid={digitalError?.field === 'code'}
+                          aria-describedby={digitalError?.field === 'code' ? 'join-code-error' : undefined}
+                        />
+                        <button
+                          className={routeRoomCode ? 'button primary' : 'button secondary'}
+                          type="submit"
+                          disabled={digitalPending !== null || restoringRoomCode !== null || !supabaseConfiguration.ok}
+                        >{digitalPending === 'join' ? t.joiningRoom : t.joinRoom}</button>
+                        {digitalError?.field === 'code' && <p className="form-error" id="join-code-error" role="alert">{digitalError.message}</p>}
+                      </form>
+                    </div>
+                    {digitalError?.field === 'general' && <p className="form-error" role="alert">{digitalError.message}</p>}
                   </div>
               )
             }

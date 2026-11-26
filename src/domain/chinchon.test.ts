@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   bestArrangement,
+  canPinJoker,
   closingArrangement,
   closingPoints,
   createSpanishDeck,
   extendMeld,
   isChinchon,
   jokerEndOptions,
+  jokerSuitOptions,
   orderedMeldCards,
   placeMeld,
   isValidMeld,
@@ -91,6 +93,19 @@ describe('Chinchón jokers keep their position once placed', () => {
     const withJoker = placeMeld([card('copas', 2), joker(), card('copas', 4)])!
     expect(extendMeld(withJoker, joker(2))).toBeNull()
   })
+
+  it('fixes the suit a joker stands for in a group, so only the other suit can be laid off', () => {
+    const fours = [card('oros', 4), card('copas', 4), joker()]
+    expect(jokerSuitOptions(fours)).toEqual(['espadas', 'bastos'])
+    const asSwords = placeMeld(fours, 'low', 'espadas')!
+    expect(orderedMeldCards(asSwords)[2]).toMatchObject({ as: 4, asSuit: 'espadas' })
+    expect(extendMeld(asSwords, card('espadas', 4))).toBeNull()
+    expect(extendMeld(asSwords, card('bastos', 4))).not.toBeNull()
+    // Un palo que ya está en el grupo no vale: se usa el primero libre.
+    expect(placeMeld(fours, 'low', 'oros')).toMatchObject({ jokerSuit: 'espadas' })
+    // Un comodín ligado a un trío representa el palo que falta.
+    expect(extendMeld(placeMeld([card('oros', 7), card('copas', 7), card('bastos', 7)])!, joker())).toMatchObject({ jokerSuit: 'espadas' })
+  })
 })
 
 describe('Chinchón hand evaluation', () => {
@@ -110,6 +125,41 @@ describe('Chinchón hand evaluation', () => {
     expect(closingArrangement([...base, card('copas', 6)])).toBeNull()
     expect(closingArrangement([...base, joker()])?.loose).toEqual([])
     expect(closingArrangement([...base.slice(0, 5), card('copas', 1), card('copas', 2)])).toBeNull()
+  })
+
+  it('lets the player choose which cards the joker goes with', () => {
+    const hand = [card('oros', 11), card('copas', 11), joker(), card('espadas', 4), card('espadas', 6), card('bastos', 1)]
+    const jokerMeld = (pins = {}) => bestArrangement(hand, pins).melds.find((meld) => meld.some((item) => item.suit === 'comodin'))
+    // Por sí solo, el comodín va con los caballos porque deja menos puntos sueltos.
+    expect(jokerMeld()?.map((item) => item.id)).toContain('oros-11')
+    const withRun = bestArrangement(hand, { 'comodin-1': 'espadas-6' })
+    expect(withRun.melds[0].map((item) => item.id).sort()).toEqual(['comodin-1', 'espadas-4', 'espadas-6'])
+    expect(withRun.points).toBe(21)
+    expect(canPinJoker(hand, 'comodin-1', 'espadas-4')).toBe(true)
+    expect(canPinJoker(hand, 'comodin-1', 'bastos-1')).toBe(false)
+    // Un anclaje imposible se ignora y vuelve el mejor reparto.
+    expect(bestArrangement(hand, { 'comodin-1': 'bastos-1' }).points).toBe(11)
+  })
+
+  it('closes with the joker where the player put it when that still closes', () => {
+    const hand = [card('espadas', 4), card('espadas', 5), card('espadas', 6), joker(), card('oros', 7), card('copas', 7), card('bastos', 7)]
+    const withSevens = closingArrangement(hand, { 'comodin-1': 'oros-7' })
+    expect(withSevens?.melds.find((meld) => meld.some((item) => item.id === 'oros-7'))).toHaveLength(4)
+    const withRun = closingArrangement(hand, { 'comodin-1': 'espadas-5' })
+    expect(withRun?.melds.find((meld) => meld.some((item) => item.id === 'espadas-5'))).toHaveLength(4)
+    expect(withRun?.loose).toEqual([])
+  })
+
+  it('keeps long runs together instead of splitting them', () => {
+    const oros = (rank: number) => card('oros', rank)
+    const six = bestArrangement([1, 2, 3, 4, 5, 6].map(oros).concat(card('copas', 12)))
+    expect(six.melds.map((meld) => meld.length)).toEqual([6])
+    // Rey, caballo, comodín, sota, 7, 6 y 5: una sola escalera con el comodín como 4, no dos con la sota repetida.
+    const hand = [oros(12), oros(11), joker(), oros(10), oros(7), oros(6), oros(5)]
+    const closing = closingArrangement(hand)
+    expect(closing?.melds).toHaveLength(1)
+    expect(orderedMeldCards(placeMeld(closing!.melds[0])!).find((slot) => slot.as !== null)?.as).toBe(4)
+    expect(closingPoints(hand, closing!)).toBe(-10)
   })
 
   it('scores -10 for a full close and -50 for a natural chinchón', () => {

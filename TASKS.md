@@ -30,8 +30,8 @@
 ## Fase 1 — Fundación visual
 
 - [ ] Crear estructura responsive de aplicación.
-- [ ] Implementar navegación principal.
-- [ ] Crear componente de carta española.
+- [x] Implementar navegación principal (router propio con URL por pantalla y botón atrás del navegador).
+- [x] Crear componente de carta española (SVG propio con pips, figuras, comodín y reverso).
 - [ ] Crear componente de carta americana.
 - [ ] Crear vista de galería de cartas.
 - [ ] Crear estados visuales de lobby y mesa.
@@ -39,7 +39,7 @@
 - [ ] Añadir estados de carga, éxito y error.
 - [ ] Verificar móvil, tablet y escritorio.
 - [ ] Verificar teclado y contraste básico.
-- [ ] Preparar español e inglés.
+- [x] Preparar español e inglés (selector visible, idioma del navegador la primera vez y elección guardada).
 - [ ] Priorizar flujo funcional estable antes de animaciones avanzadas.
 - [ ] Crear estados de invitación, identidad temporal y sala ausente.
 
@@ -98,7 +98,7 @@
 - [x] Aplicar RLS para restringir cada sala a sus jugadores.
 - [ ] Recuperar puntos y estado para continuar desde la siguiente ronda.
 - [ ] Caducar salas a los 30 minutos.
-- [ ] Añadir español e inglés.
+- [x] Añadir español e inglés.
 
 **Criterio de salida:** dos clientes pueden unirse, jugar, desconectarse y reincorporarse sin perder el estado.
 
@@ -113,8 +113,13 @@
 - [ ] Acabar la partida a mano desde la sala digital, como en el modo físico.
 - [ ] Expulsar o sustituir a quien abandona antes de empezar.
 - [ ] Reordenar la mano manualmente (ahora se agrupa automáticamente por combinaciones).
-- [ ] Mejorar el diseño visual de las cartas de la mesa digital (ahora son placas con número y símbolo del palo).
-- [ ] Animar las cartas: reparto, robo, descarte, cierre y ligar. También avisos de turno.
+- [x] Mejorar el diseño visual de las cartas de la mesa digital (SVG propio con índices, pips y figuras de sota, caballo y rey).
+- [x] Animar las cartas: reparto, robo, descarte, cierre y ligar. También avisos de turno.
+- [x] Elegir con qué cartas va el comodín, arrastrándolo sobre una carta o con botones. El cierre respeta esa elección.
+- [x] Elegir el extremo del comodín en la mano (por ejemplo, 3-4 con comodín como 2 o 5).
+- [x] Elegir el palo que representa el comodín en un grupo (4-4 con comodín como 4 de espadas o de bastos); al ligar solo entra el otro.
+- [x] Mostrar las escaleras de 6 o 7 cartas como una sola combinación.
+- [x] Menú de ajustes junto al idioma con la opción de activar o desactivar las animaciones.
 - [ ] Ligar un comodín eligiendo el extremo de la escalera (ahora ocupa el superior si está libre).
 - [ ] Que quien cierra pueda reordenar sus combinaciones antes de cerrar, más allá de elegir el extremo del comodín.
 - [ ] Confirmar si se permite más de un comodín por combinación (ahora, como mucho uno).

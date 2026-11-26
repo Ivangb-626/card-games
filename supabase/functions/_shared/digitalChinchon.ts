@@ -12,7 +12,9 @@ import {
   type ChinchonCard,
   type HandArrangement,
   type JokerEnd,
+  type JokerPins,
   type PlacedMeld,
+  type SpanishSuit,
 } from './chinchon.ts'
 import {
   addPlayerBetweenRounds,
@@ -87,7 +89,7 @@ export type DigitalAction =
   | { type: 'draw-deck' }
   | { type: 'draw-discard' }
   | { type: 'discard'; cardId: string }
-  | { type: 'close'; cardId: string; jokerEnd?: JokerEnd }
+  | { type: 'close'; cardId: string; jokerEnd?: JokerEnd; jokerPins?: JokerPins; jokerSuit?: SpanishSuit }
   | { type: 'lay-off'; cardId: string; meldIndex: number }
   | { type: 'take-back'; cardId: string }
   | { type: 'lay-off-ready' }
@@ -253,12 +255,19 @@ function discardCard(state: DigitalChinchonState, playerId: string, cardId: stri
   }
 }
 
-function closeWith(state: DigitalChinchonState, playerId: string, cardId: string, jokerEnd: JokerEnd = 'low'): DigitalResult {
+function closeWith(
+  state: DigitalChinchonState,
+  playerId: string,
+  cardId: string,
+  jokerEnd: JokerEnd = 'low',
+  jokerPins: JokerPins = {},
+  jokerSuit?: SpanishSuit,
+): DigitalResult {
   const hand = state.hands[playerId]
   const closingCard = hand.find((candidate) => candidate.id === cardId)
   if (!closingCard) return fail('card-not-in-hand')
   const remaining = hand.filter((candidate) => candidate.id !== cardId)
-  const arrangement = closingArrangement(remaining)
+  const arrangement = closingArrangement(remaining, jokerPins)
   if (!arrangement) return fail('cannot-close')
 
   const closing: DigitalClosing = {
@@ -266,7 +275,7 @@ function closeWith(state: DigitalChinchonState, playerId: string, cardId: string
     closingCard,
     hand: remaining,
     arrangement,
-    melds: arrangement.melds.map((meld) => placeMeld(meld, jokerEnd) as PlacedMeld),
+    melds: arrangement.melds.map((meld) => placeMeld(meld, jokerEnd, jokerSuit) as PlacedMeld),
     points: closingPoints(remaining, arrangement),
     layOffs: [],
     ready: [],
@@ -406,7 +415,7 @@ export function applyDigitalAction(
       if (!state.hasDrawn) return fail('must-draw-first')
       return action.type === 'discard'
         ? discardCard(state, playerId, action.cardId)
-        : closeWith(state, playerId, action.cardId, action.jokerEnd)
+        : closeWith(state, playerId, action.cardId, action.jokerEnd, action.jokerPins, action.jokerSuit)
     }
     case 'lay-off':
     case 'take-back':

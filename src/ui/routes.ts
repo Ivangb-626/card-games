@@ -1,0 +1,53 @@
+export type Route =
+  | { name: 'home' }
+  | { name: 'physical-games' }
+  | { name: 'physical' }
+  | { name: 'digital-games' }
+  | { name: 'digital' }
+  | { name: 'room'; code: string }
+
+type StaticRouteName = Exclude<Route['name'], 'room'>
+
+const STATIC_PATHS: Record<StaticRouteName, string> = {
+  home: '',
+  'physical-games': 'fisico',
+  physical: 'fisico/chinchon',
+  'digital-games': 'digital',
+  digital: 'digital/chinchon',
+}
+
+const ROOM_PREFIX = 'sala/'
+const ROOM_CODE = /^[A-Za-z0-9]{4,8}$/
+
+function trimSlashes(value: string): string {
+  return value.replace(/^\/+|\/+$/g, '')
+}
+
+/** Ruta de la aplicación para una URL, o `null` si no corresponde a ninguna pantalla. */
+export function parseRoute(pathname: string, base: string): Route | null {
+  const cleanBase = trimSlashes(base)
+  let path = trimSlashes(pathname)
+  if (cleanBase) {
+    if (path === cleanBase) path = ''
+    else if (path.startsWith(`${cleanBase}/`)) path = path.slice(cleanBase.length + 1)
+    else return null
+  }
+  path = trimSlashes(path).toLowerCase()
+  const staticName = (Object.keys(STATIC_PATHS) as StaticRouteName[]).find((name) => STATIC_PATHS[name] === path)
+  if (staticName) return { name: staticName }
+  if (path.startsWith(ROOM_PREFIX)) {
+    const code = path.slice(ROOM_PREFIX.length)
+    if (ROOM_CODE.test(code)) return { name: 'room', code: code.toUpperCase() }
+  }
+  return null
+}
+
+export function routePath(route: Route, base: string): string {
+  const cleanBase = trimSlashes(base)
+  const path = route.name === 'room' ? `${ROOM_PREFIX}${route.code}` : STATIC_PATHS[route.name]
+  return `/${[cleanBase, path].filter(Boolean).join('/')}`
+}
+
+export function sameRoute(first: Route, second: Route): boolean {
+  return first.name === second.name && (first.name !== 'room' || second.name !== 'room' || first.code === second.code)
+}

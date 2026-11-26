@@ -187,6 +187,41 @@ describe('Digital Chinchón closing and laying off', () => {
     expect(closed.closing!.layOffs).toHaveLength(2)
   })
 
+  it('places the joker in the meld the closer chose', () => {
+    const state = readyToClose()
+    const withJoker: DigitalChinchonState = {
+      ...state,
+      hands: {
+        ...state.hands,
+        host: [card('espadas', 4), card('espadas', 5), card('espadas', 6), { id: 'comodin-1', suit: 'comodin', rank: 0 }, card('oros', 7), card('copas', 7), card('bastos', 7), card('copas', 12)],
+      },
+    }
+    const jokerMeldKind = (anchor: string) => {
+      const closed = act(withJoker, 'host', { type: 'close', cardId: 'copas-12', jokerPins: { 'comodin-1': anchor } })
+      return closed.closing!.melds.find((meld) => meld.cards.some((item) => item.id === 'comodin-1'))?.kind
+    }
+    expect(jokerMeldKind('oros-7')).toBe('group')
+    expect(jokerMeldKind('espadas-4')).toBe('run')
+    expect(publicEventData({ type: 'close', cardId: 'copas-12', jokerPins: { 'comodin-1': 'oros-7' } })).toEqual({ type: 'close' })
+  })
+
+  it('keeps the suit the closer gave the joker in a group when others lay off', () => {
+    const state = readyToClose()
+    const withJoker: DigitalChinchonState = {
+      ...state,
+      hands: {
+        ...state.hands,
+        host: [card('oros', 4), card('copas', 4), { id: 'comodin-1', suit: 'comodin', rank: 0 }, card('bastos', 1), card('bastos', 2), card('bastos', 3), card('espadas', 2), card('copas', 12)],
+        beto: [card('espadas', 4), card('bastos', 4), card('oros', 12), card('oros', 11), card('espadas', 10), card('espadas', 11), card('copas', 3)],
+      },
+    }
+    const closed = act(withJoker, 'host', { type: 'close', cardId: 'copas-12', jokerSuit: 'espadas' })
+    const groupIndex = closed.closing!.melds.findIndex((meld) => meld.kind === 'group')
+    expect(closed.closing!.melds[groupIndex]).toMatchObject({ jokerSuit: 'espadas' })
+    expect(applyDigitalAction(closed, 'beto', { type: 'lay-off', cardId: 'espadas-4', meldIndex: groupIndex })).toEqual({ ok: false, error: 'cannot-lay-off' })
+    expect(act(closed, 'beto', { type: 'lay-off', cardId: 'bastos-4', meldIndex: groupIndex }).closing!.layOffs).toHaveLength(1)
+  })
+
   it('does not reveal the closing card in the event log', () => {
     expect(publicEventData({ type: 'close', cardId: 'copas-12' })).toEqual({ type: 'close' })
   })

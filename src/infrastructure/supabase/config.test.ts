@@ -10,7 +10,8 @@ describe('Supabase public config', () => {
   })
 
   it('reports a missing public key', () => {
-    expect(readSupabasePublicConfig(undefined)).toEqual({ ok: false, error: 'missing' })
+    // Con undefined se leería la clave del entorno (.env.local), que puede existir en local.
+    expect(readSupabasePublicConfig('')).toEqual({ ok: false, error: 'missing' })
     expect(readSupabasePublicConfig('  ')).toEqual({ ok: false, error: 'missing' })
   })
 })

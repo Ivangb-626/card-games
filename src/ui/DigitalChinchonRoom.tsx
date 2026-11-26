@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DOMAttributes, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   bestArrangement,
+  canPinJoker,
   closingArrangement,
+  isJoker,
   jokerEndOptions,
   jokerRankForEnd,
+  jokerSuitOptions,
   orderedMeldCards,
+  placeMeld,
   sortCards,
   rankLabel,
   type ChinchonCard,
   type JokerEnd,
+  type JokerPins,
+  type MeldSlot,
+  type SpanishSuit,
 } from '../domain/chinchon'
 import { requiredNextRoundReady, type DigitalRevealedHand } from '../domain/digitalChinchon'
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
@@ -20,12 +27,18 @@ import {
   type GameAction,
   type GameSnapshot,
 } from '../infrastructure/supabase/gameRepository'
-
-type Language = 'es' | 'en'
+import type { Language } from './language'
+import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
+import { useCardMotion } from './useCardMotion'
 
 const GAME_REFRESH_MS = 4000
+/** Píxeles que hay que mover el comodín para que cuente como arrastre y no como clic. */
+const DRAG_THRESHOLD = 6
 
-const SUIT_SYMBOLS: Record<ChinchonCard['suit'], string> = { oros: '●', copas: '♥', espadas: '⚔', bastos: '♣', comodin: '★' }
+const SUIT_NAMES: Record<Language, Record<Exclude<ChinchonCard['suit'], 'comodin'>, string>> = {
+  es: { oros: 'oros', copas: 'copas', espadas: 'espadas', bastos: 'bastos' },
+  en: { oros: 'coins', copas: 'cups', espadas: 'swords', bastos: 'clubs' },
+}
 const RANK_NAMES: Record<Language, Record<number, string>> = {
   es: { 1: 'As', 10: 'Sota', 11: 'Caballo', 12: 'Rey' },
   en: { 1: 'Ace', 10: 'Jack', 11: 'Knight', 12: 'King' },
@@ -58,7 +71,12 @@ const copy = {
     close: 'Cerrar con esta carta',
     closeHint: 'Para cerrar, la carta elegida se aparta y con las otras 7 solo puede quedar una carta suelta de 5 o menos.',
     closeJokerAs: (label: string) => `Cerrar con el comodín como ${label}`,
+    jokerEnd: 'El comodín hace de:',
     jokerAs: (label: string) => `comodín como ${label}`,
+    jokerPlace: 'Poner el comodín con:',
+    jokerAuto: 'Donde menos puntos deje',
+    jokerHint: 'También puedes arrastrar el comodín encima de una carta: en su mitad izquierda hace de la carta anterior y en la derecha, de la siguiente.',
+    jokerCannot: 'El comodín no puede formar combinación con esa carta.',
     joining: 'Entrando en la partida…',
     lateJoinNote: 'Has entrado con la partida empezada: jugarás desde la siguiente ronda.',
     cards: (count: number) => count === 1 ? '1 carta' : `${count} cartas`,
@@ -140,7 +158,12 @@ const copy = {
     close: 'Close with this card',
     closeHint: 'To close, the chosen card is set aside and the other 7 may leave at most one loose card worth 5 or less.',
     closeJokerAs: (label: string) => `Close with the joker as ${label}`,
+    jokerEnd: 'The joker plays as:',
     jokerAs: (label: string) => `joker as ${label}`,
+    jokerPlace: 'Put the joker with:',
+    jokerAuto: 'Wherever leaves fewest points',
+    jokerHint: 'You can also drag the joker onto a card: on its left half it plays as the card before, on its right half as the card after.',
+    jokerCannot: "The joker can't form a meld with that card.",
     joining: 'Joining the game…',
     lateJoinNote: 'You joined a game in progress: you will play from the next round.',
     cards: (count: number) => count === 1 ? '1 card' : `${count} cards`,
@@ -201,7 +224,8 @@ const copy = {
 function cardName(card: ChinchonCard, language: Language): string {
   if (card.suit === 'comodin') return language === 'es' ? 'Comodín' : 'Joker'
   const rank = RANK_NAMES[language][card.rank] ?? String(card.rank)
-  return language === 'es' ? `${rank} de ${card.suit}` : `${rank} of ${card.suit}`
+  const suit = SUIT_NAMES[language][card.suit]
+  return language === 'es' ? `${rank} de ${suit}` : `${rank} of ${suit}`
 }
 
 type CardProps = {
@@ -209,30 +233,60 @@ type CardProps = {
   language: Language
   /** Número que representa un comodín ya colocado. */
   as?: number | null
+  /** Palo que representa el comodín en un grupo. */
+  asSuit?: SpanishSuit
   selected?: boolean
   muted?: boolean
   onClick?: () => void
   disabled?: boolean
   label?: string
+  className?: string
+  /** Origen de la animación si la carta aparece nueva: el mazo o el asiento de un jugador. */
+  flipFrom?: string
+  dragHandlers?: DOMAttributes<HTMLButtonElement>
 }
 
-function CardFace({ card, language, as, selected, muted, onClick, disabled, label }: CardProps) {
-  const className = `dc-card suit-${card.suit}${selected ? ' is-selected' : ''}${muted ? ' is-muted' : ''}`
+function CardFace({ card, language, as, asSuit, selected, muted, onClick, disabled, label, className: extra, flipFrom, dragHandlers }: CardProps) {
+  const className = `dc-card suit-${card.suit}${selected ? ' is-selected' : ''}${muted ? ' is-muted' : ''}${extra ? ` ${extra}` : ''}`
   const asLabel = as ? rankLabel({ id: '', suit: 'oros', rank: as }) : null
   const content = (
     <>
-      <span className="dc-card-rank">{rankLabel(card)}</span>
-      <span className="dc-card-suit" aria-hidden="true">{SUIT_SYMBOLS[card.suit]}</span>
-      {asLabel && <span className="dc-card-as" aria-hidden="true">={asLabel}</span>}
+      <SpanishCardFace card={card} />
+      {asLabel && <span className="dc-card-as" aria-hidden="true">={asLabel}{asSuit && <SuitIcon suit={asSuit} />}</span>}
     </>
   )
-  const name = asLabel ? `${cardName(card, language)} (${copy[language].jokerAs(asLabel)})` : cardName(card, language)
-  if (!onClick) return <span className={className} role="img" aria-label={label ?? name}>{content}</span>
+  const represented = as && asSuit ? cardName({ id: '', suit: asSuit, rank: as }, language) : asLabel
+  const name = represented ? `${cardName(card, language)} (${copy[language].jokerAs(represented)})` : cardName(card, language)
+  // La animación va en un envoltorio para no mezclarse con el desplazamiento de la carta seleccionada.
   return (
-    <button className={className} type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} aria-label={label ?? cardName(card, language)}>
-      {content}
-    </button>
+    <span className="dc-slot" data-flip-id={card.id} data-flip-from={flipFrom}>
+      {onClick ? (
+        <button
+          className={className}
+          type="button"
+          onClick={onClick}
+          disabled={disabled}
+          aria-pressed={selected}
+          aria-label={label ?? name}
+          data-card-id={card.id}
+          {...dragHandlers}
+        >
+          {content}
+        </button>
+      ) : <span className={className} role="img" aria-label={label ?? name}>{content}</span>}
+    </span>
   )
+}
+
+/**
+ * Cartas de una combinación en orden de mesa, con lo que representa el comodín. Sin `jokerSuits`
+ * no se sabe qué palo eligió el jugador en un grupo, así que no se muestra.
+ */
+function meldDisplay(meld: ChinchonCard[], jokerEnds: Record<string, JokerEnd> = {}, jokerSuits?: Record<string, SpanishSuit>): MeldSlot[] {
+  const joker = meld.find(isJoker)
+  const placed = placeMeld(meld, joker ? jokerEnds[joker.id] : undefined, joker ? jokerSuits?.[joker.id] : undefined)
+  if (!placed) return sortCards(meld).map((card) => ({ card, as: null }))
+  return orderedMeldCards(placed).map((slot) => jokerSuits ? slot : { ...slot, asSuit: undefined })
 }
 
 type Props = {
@@ -249,6 +303,19 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
+  const [jokerPins, setJokerPins] = useState<JokerPins>({})
+  /** Extremo de la escalera que ocupa cada comodín cuando puede ir por los dos (3-4 → 2 o 5). */
+  const [jokerEnds, setJokerEnds] = useState<Record<string, JokerEnd>>({})
+  /** Palo que representa cada comodín en un grupo con dos palos libres (4-4 → 4 de espadas o de bastos). */
+  const [jokerSuits, setJokerSuits] = useState<Record<string, SpanishSuit>>({})
+  const [dropTarget, setDropTarget] = useState<{ id: string; valid: boolean } | null>(null)
+  const [, setDragTick] = useState(0)
+  const drag = useRef<{ jokerId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const tableRef = useRef<HTMLDivElement>(null)
+  const rememberPosition = useCardMotion(tableRef)
+  // Quién jugaba en el render anterior: si cambia el turno, la carta nueva del descarte sale de su asiento.
+  const lastActive = useRef<string | null>(null)
 
   const reload = useCallback(async () => {
     if (!memberId) return
@@ -290,6 +357,15 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   }
 
   const view = snapshot?.view ?? null
+  const round = view?.scoreboard.round ?? 0
+  // Los comodines colocados a mano solo valen para la ronda en curso.
+  useEffect(() => {
+    setJokerPins({})
+    setJokerEnds({})
+    setJokerSuits({})
+  }, [round])
+  const activeNow = view?.phase === 'playing' ? view.activePlayerId : null
+  useEffect(() => { lastActive.current = activeNow })
   const names = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member.name])), [room.members])
   const nameOf = (id: string) => names[id] ?? view?.seats.find((seat) => seat.id === id)?.name ?? '?'
   const isHost = memberId !== null && memberId === room.hostMemberId
@@ -322,7 +398,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
 
   if (!view) {
     return (
-      <div className="digital-room-panel">
+      <div className="digital-room-panel" ref={tableRef}>
         <p className="eyebrow">02 · Chinchón</p>
         {room.status === 'waiting' ? lobby : <p role="status">{t.loading}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -336,32 +412,130 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const myLayOffs = view.closing?.layOffs.filter((item) => item.playerId === me) ?? []
   const laidIds = new Set(myLayOffs.map((item) => item.card.id))
   const availableHand = hand.filter((card) => !laidIds.has(card.id))
-  const arrangement = bestArrangement(availableHand)
+  const arrangement = bestArrangement(availableHand, jokerPins)
   const selectedCard = availableHand.find((card) => card.id === selectedCardId) ?? null
   const isMyTurn = view.phase === 'playing' && view.activePlayerId === me
   const canDraw = isMyTurn && !view.hasDrawn && !pending
   const canPlayCard = isMyTurn && view.hasDrawn && !pending
   const selectedClosing = canPlayCard && selectedCard !== null
-    ? closingArrangement(availableHand.filter((card) => card.id !== selectedCard.id))
+    ? closingArrangement(availableHand.filter((card) => card.id !== selectedCard.id), jokerPins)
     : null
   const canCloseSelected = selectedClosing !== null
-  // Si un comodín puede ir por cualquiera de los dos extremos de una escalera, quien cierra elige.
-  const jokerChoices = selectedClosing?.melds
-    .map((meld) => ({ meld, options: jokerEndOptions(meld) }))
-    .find((item) => item.options.length === 2) ?? null
-  const closeOptions: { end: JokerEnd | undefined; label: string }[] = jokerChoices
-    ? jokerChoices.options.map((end) => {
-        const rank = jokerRankForEnd(jokerChoices.meld, end)
-        return { end, label: t.closeJokerAs(rank ? rankLabel({ id: '', suit: 'oros', rank }) : end) }
-      })
-    : [{ end: undefined, label: t.close }]
+  // Si un comodín puede ir por cualquiera de los dos extremos de una escalera, se cierra con el que eligió en su mano.
+  const closingJokerMeld = selectedClosing?.melds.find((meld) => jokerEndOptions(meld).length === 2) ?? null
+  const closingJoker = closingJokerMeld?.find(isJoker) ?? null
+  const closingEnd: JokerEnd | undefined = closingJoker ? jokerEnds[closingJoker.id] ?? 'low' : undefined
+  const closingJokerRank = closingJokerMeld && closingEnd ? jokerRankForEnd(closingJokerMeld, closingEnd) : null
+  const closingGroup = selectedClosing?.melds.find((meld) => jokerSuitOptions(meld).length > 1) ?? null
+  const closingGroupJoker = closingGroup?.find(isJoker) ?? null
+  const closingSuit = closingGroup && closingGroupJoker
+    ? jokerSuitOptions(closingGroup).find((suit) => suit === jokerSuits[closingGroupJoker.id]) ?? jokerSuitOptions(closingGroup)[0]
+    : undefined
+  const closingGroupRank = closingGroup?.find((card) => !isJoker(card))?.rank ?? null
+  const closeLabel = closingJokerRank
+    ? t.closeJokerAs(rankLabel({ id: '', suit: 'oros', rank: closingJokerRank }))
+    : closingSuit && closingGroupRank ? t.closeJokerAs(cardName({ id: '', suit: closingSuit, rank: closingGroupRank }, language)) : t.close
   const iAmCloser = view.closing?.closerId === me
   const iAmReady = view.closing?.ready.includes(me) ?? false
   const layingOff = view.phase === 'laying-off' && !iAmCloser && view.turnOrder.includes(me) && !iAmReady
   const iAmOut = isPlayerEliminated(view.scoreboard, me)
   const lastRound = view.scoreboard.rounds[view.scoreboard.rounds.length - 1]
 
-  const toggleCard = (cardId: string) => setSelectedCardId((current) => current === cardId ? null : cardId)
+  const toggleCard = (cardId: string) => {
+    if (suppressClick.current) {
+      suppressClick.current = false
+      return
+    }
+    setSelectedCardId((current) => current === cardId ? null : cardId)
+  }
+  const discarder = activeNow !== null && lastActive.current !== null && lastActive.current !== activeNow ? lastActive.current : null
+
+  // Opciones para colocar el comodín seleccionado: una por cada combinación distinta que puede formar.
+  const selectedJoker = selectedCard && isJoker(selectedCard) ? selectedCard : null
+  const jokerMeldOf = (pins: JokerPins, jokerId: string) =>
+    bestArrangement(availableHand, pins).melds.find((meld) => meld.some((card) => card.id === jokerId)) ?? null
+  const meldKey = (meld: ChinchonCard[] | null) => meld ? meld.map((card) => card.id).sort().join() : ''
+  const jokerTargets = selectedJoker
+    ? availableHand
+        .filter((card) => !isJoker(card) && canPinJoker(availableHand, selectedJoker.id, card.id))
+        .map((card) => ({ anchorId: card.id, meld: jokerMeldOf({ ...jokerPins, [selectedJoker.id]: card.id }, selectedJoker.id) }))
+        .filter((target, index, all) => all.findIndex((other) => meldKey(other.meld) === meldKey(target.meld)) === index)
+    : []
+  const selectedJokerMeld = selectedJoker ? jokerMeldOf(jokerPins, selectedJoker.id) : null
+  const currentJokerMeld = meldKey(selectedJokerMeld)
+  const jokerEndChoices = selectedJoker && selectedJokerMeld && jokerEndOptions(selectedJokerMeld).length === 2
+    ? (['low', 'high'] as const).map((end) => ({ end, rank: jokerRankForEnd(selectedJokerMeld, end) }))
+    : []
+  const currentEnd = selectedJoker ? jokerEnds[selectedJoker.id] ?? 'low' : 'low'
+  const setJokerEnd = (jokerId: string, end: JokerEnd) => setJokerEnds((current) => ({ ...current, [jokerId]: end }))
+  const groupRank = selectedJokerMeld?.find((card) => !isJoker(card))?.rank ?? 0
+  const jokerSuitChoices = selectedJoker && selectedJokerMeld && jokerSuitOptions(selectedJokerMeld).length > 1 ? jokerSuitOptions(selectedJokerMeld) : []
+  const currentSuit = selectedJoker
+    ? jokerSuitChoices.find((suit) => suit === jokerSuits[selectedJoker.id]) ?? jokerSuitChoices[0]
+    : undefined
+  const setJokerSuit = (jokerId: string, suit: SpanishSuit) => setJokerSuits((current) => ({ ...current, [jokerId]: suit }))
+  const pinJoker = (jokerId: string, anchorId: string | null) => setJokerPins((current) => {
+    const next = { ...current }
+    if (anchorId) next[jokerId] = anchorId
+    else delete next[jokerId]
+    return next
+  })
+
+  /** Carta de la mano bajo el puntero, sin contar el comodín que se arrastra, y en qué mitad cae. */
+  const cardAt = (x: number, y: number, jokerId: string): { id: string; end: JokerEnd } | null => {
+    const cards = tableRef.current?.querySelectorAll<HTMLElement>('.dc-hand [data-card-id]') ?? []
+    for (const element of cards) {
+      if (element.dataset.cardId === jokerId) continue
+      const rect = element.getBoundingClientRect()
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        return { id: element.dataset.cardId ?? '', end: x < rect.left + rect.width / 2 ? 'low' : 'high' }
+      }
+    }
+    return null
+  }
+  const endDrag = (event: ReactPointerEvent<HTMLButtonElement>, drop: boolean) => {
+    const current = drag.current
+    if (!current || current.pointerId !== event.pointerId) return
+    drag.current = null
+    setDropTarget(null)
+    if (!current.moved) return
+    suppressClick.current = true
+    const element = event.currentTarget
+    rememberPosition(current.jokerId, element)
+    element.style.transform = ''
+    element.classList.remove('is-dragging')
+    setDragTick((tick) => tick + 1)
+    const target = drop ? cardAt(event.clientX, event.clientY, current.jokerId) : null
+    if (!target) return
+    if (canPinJoker(availableHand, current.jokerId, target.id)) {
+      pinJoker(current.jokerId, target.id)
+      setJokerEnd(current.jokerId, target.end)
+      setError(null)
+    } else {
+      setError(t.jokerCannot)
+    }
+  }
+  const jokerDrag = (jokerId: string): DOMAttributes<HTMLButtonElement> => ({
+    onPointerDown: (event) => {
+      if (event.button !== 0 || pending) return
+      drag.current = { jokerId, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+      event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    onPointerMove: (event) => {
+      const current = drag.current
+      if (!current || current.pointerId !== event.pointerId) return
+      const dx = event.clientX - current.x
+      const dy = event.clientY - current.y
+      if (!current.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+      current.moved = true
+      event.currentTarget.classList.add('is-dragging')
+      event.currentTarget.style.transform = `translate(${dx}px, ${dy}px) rotate(-4deg)`
+      const over = cardAt(event.clientX, event.clientY, jokerId)
+      setDropTarget(over ? { id: over.id, valid: canPinJoker(availableHand, jokerId, over.id) } : null)
+    },
+    onPointerUp: (event) => endDrag(event, true),
+    onPointerCancel: (event) => endDrag(event, false),
+  })
 
   const statusText = view.phase === 'playing'
     ? isMyTurn ? (view.hasDrawn ? t.yourTurnDiscard : t.yourTurnDraw) : t.turnOf(nameOf(view.activePlayerId))
@@ -369,7 +543,10 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       ? iAmCloser ? t.closerWaiting : iAmReady ? t.readyDone : t.closedBy(nameOf(view.closing.closerId))
       : null
 
-  const handGroups = [...arrangement.melds.map((meld) => ({ cards: sortCards(meld), loose: false })), { cards: sortCards(arrangement.loose), loose: true }]
+  const handGroups = [
+    ...arrangement.melds.map((meld) => ({ cards: meldDisplay(meld, jokerEnds, jokerSuits), loose: false })),
+    { cards: sortCards(arrangement.loose).map((card): MeldSlot => ({ card, as: null })), loose: true },
+  ]
 
   const renderRevealed = (revealed: DigitalRevealedHand) => (
     <article className="dc-revealed" key={revealed.playerId}>
@@ -379,7 +556,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       </header>
       <div className="dc-revealed-cards">
         {revealed.arrangement.melds.map((meld, index) => (
-          <div className="dc-meld" key={index}>{sortCards(meld).map((card) => <CardFace key={card.id} card={card} language={language} />)}</div>
+          <div className="dc-meld" key={index}>{meldDisplay(meld).map(({ card, as }) => <CardFace key={card.id} card={card} as={as} language={language} />)}</div>
         ))}
         {revealed.laidOff.length > 0 && (
           <div className="dc-meld is-laid" aria-label={t.laidOff}>
@@ -444,7 +621,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     const highlightedIds = new Set(highlighted.map((player) => player.id))
     const standings = [...view.seats].sort((first, second) => view.scoreboard.scores[first.id] - view.scoreboard.scores[second.id])
     return (
-      <div className="digital-room-panel game-summary-panel dc-summary">
+      <div className="digital-room-panel game-summary-panel dc-summary" ref={tableRef}>
         <p className="eyebrow">Chinchón · {t.room(room.code)} · {t.summaryRounds(view.scoreboard.rounds.length)}</p>
         <h1>{t.finished}</h1>
         {winners.length > 0 ? (
@@ -488,7 +665,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   }
 
   return (
-    <div className="digital-room-panel dc-table">
+    <div className="digital-room-panel dc-table" aria-busy={pending} ref={tableRef}>
       <div className="dc-heading">
         <div>
           <p className="eyebrow">Chinchón · {t.room(room.code)}</p>
@@ -502,9 +679,14 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
           const out = isPlayerEliminated(view.scoreboard, seat.id)
           const active = view.phase === 'playing' && view.activePlayerId === seat.id
           return (
-            <li key={seat.id} className={`dc-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}`} aria-current={active ? 'true' : undefined}>
+            <li
+              key={seat.id}
+              className={`dc-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}`}
+              aria-current={active ? 'true' : undefined}
+              data-flip-anchor={`seat-${seat.id}`}
+            >
               <strong>{seat.name}{seat.id === me ? ` (${t.you})` : ''}</strong>
-              <span className="dc-seat-total">{view.scoreboard.scores[seat.id]}</span>
+              <span className="dc-seat-total" key={view.scoreboard.scores[seat.id]}>{view.scoreboard.scores[seat.id]}</span>
               <span className="dc-seat-meta">
                 {seat.id === view.hostId && <span className="host-badge">{t.host}</span>}
                 {out && <span className="score-badge out">{t.out}</span>}
@@ -515,13 +697,25 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         })}
       </ol>
 
-      {statusText && <p className="dc-status" role="status">{statusText}</p>}
+      {statusText && (
+        <p className={`dc-status${isMyTurn || layingOff ? ' is-my-turn' : ''}`} role="status" key={statusText}>
+          {(isMyTurn || layingOff) && <span className="dc-status-icon" aria-hidden="true">▶</span>}
+          {statusText}
+        </p>
+      )}
 
       {view.phase === 'playing' && (
         <section className="dc-piles">
-          <button className="dc-pile dc-deck" type="button" onClick={() => void run({ type: 'draw-deck' })} disabled={!canDraw} aria-label={t.drawDeck}>
-            <span aria-hidden="true">🂠</span>
-            <span>{t.deck(view.deckCount)}</span>
+          <button
+            className="dc-pile dc-deck"
+            type="button"
+            onClick={() => void run({ type: 'draw-deck' })}
+            disabled={!canDraw}
+            aria-label={`${t.drawDeck} (${t.deck(view.deckCount)})`}
+            data-flip-anchor="deck"
+          >
+            <CardBack />
+            <span className="dc-pile-count" aria-hidden="true">{t.deck(view.deckCount)}</span>
           </button>
           {view.discardTop ? (
             <CardFace
@@ -530,6 +724,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               onClick={() => void run({ type: 'draw-discard' })}
               disabled={!canDraw}
               label={`${t.drawDiscard}: ${cardName(view.discardTop, language)}`}
+              flipFrom={discarder ? `seat-${discarder}` : undefined}
             />
           ) : <span className="dc-pile is-empty">{t.emptyDiscard}</span>}
         </section>
@@ -541,11 +736,12 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
             return (
               <div className="dc-meld-row" key={index}>
                 <div className="dc-meld">
-                  {orderedMeldCards(meld).map(({ card, as }) => {
+                  {orderedMeldCards(meld).map(({ card, as, asSuit }) => {
                     const mine = myLayOffs.some((item) => item.card.id === card.id)
+                    const owner = view.closing?.layOffs.find((item) => item.card.id === card.id)?.playerId
                     return mine && layingOff
-                      ? <CardFace key={card.id} card={card} as={as} language={language} onClick={() => void run({ type: 'take-back', cardId: card.id })} disabled={pending} label={t.takeBack(cardName(card, language))} selected />
-                      : <CardFace key={card.id} card={card} as={as} language={language} />
+                      ? <CardFace key={card.id} card={card} as={as} asSuit={asSuit} language={language} onClick={() => void run({ type: 'take-back', cardId: card.id })} disabled={pending} label={t.takeBack(cardName(card, language))} selected />
+                      : <CardFace key={card.id} card={card} as={as} asSuit={asSuit} language={language} flipFrom={owner ? `seat-${owner}` : undefined} />
                   })}
                 </div>
                 {layingOff && (
@@ -574,31 +770,86 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
           <div className="dc-hand-cards">
             {handGroups.filter((group) => group.cards.length > 0).map((group, index) => (
               <div className={`dc-meld${group.loose ? ' is-loose' : ''}`} key={index}>
-                {group.cards.map((card) => (
-                  <CardFace
-                    key={card.id}
-                    card={card}
-                    language={language}
-                    selected={card.id === selectedCardId}
-                    onClick={() => toggleCard(card.id)}
-                    disabled={pending || (!canPlayCard && !layingOff)}
-                  />
-                ))}
+                {group.cards.map(({ card, as, asSuit }) => {
+                  const joker = isJoker(card)
+                  const target = dropTarget?.id === card.id ? (dropTarget.valid ? ' is-drop-target' : ' is-drop-invalid') : ''
+                  return (
+                    <CardFace
+                      key={card.id}
+                      card={card}
+                      as={as}
+                      asSuit={asSuit}
+                      language={language}
+                      selected={card.id === selectedCardId}
+                      onClick={() => toggleCard(card.id)}
+                      // El comodín se puede colocar en cualquier momento, aunque no sea tu turno.
+                      disabled={pending || (!joker && !canPlayCard && !layingOff)}
+                      className={`${joker ? 'is-draggable' : ''}${target}`}
+                      flipFrom="deck"
+                      dragHandlers={joker ? jokerDrag(card.id) : undefined}
+                    />
+                  )
+                })}
               </div>
             ))}
           </div>
+          {selectedJoker && (
+            <div className="dc-joker-place" role="group" aria-label={t.jokerPlace}>
+              <span className="dc-joker-place-label">{t.jokerPlace}</span>
+              {jokerTargets.map((target) => (
+                <button
+                  key={target.anchorId}
+                  className="button secondary"
+                  type="button"
+                  aria-pressed={meldKey(target.meld) === currentJokerMeld}
+                  onClick={() => pinJoker(selectedJoker.id, target.anchorId)}
+                >
+                  {(target.meld ?? []).filter((card) => !isJoker(card)).map((card) => cardName(card, language)).join(' · ')}
+                </button>
+              ))}
+              <button className="button secondary" type="button" aria-pressed={!jokerPins[selectedJoker.id]} onClick={() => pinJoker(selectedJoker.id, null)}>
+                {t.jokerAuto}
+              </button>
+              {jokerEndChoices.length > 0 && (
+                <div className="dc-joker-ends" role="group" aria-label={t.jokerEnd}>
+                  <span className="dc-joker-place-label">{t.jokerEnd}</span>
+                  {jokerEndChoices.map(({ end, rank }) => (
+                    <button
+                      key={end}
+                      className="button secondary"
+                      type="button"
+                      aria-pressed={currentEnd === end}
+                      onClick={() => setJokerEnd(selectedJoker.id, end)}
+                    >{rank ? RANK_NAMES[language][rank] ?? String(rank) : end}</button>
+                  ))}
+                </div>
+              )}
+              {jokerSuitChoices.length > 0 && (
+                <div className="dc-joker-ends" role="group" aria-label={t.jokerEnd}>
+                  <span className="dc-joker-place-label">{t.jokerEnd}</span>
+                  {jokerSuitChoices.map((suit) => (
+                    <button
+                      key={suit}
+                      className="button secondary"
+                      type="button"
+                      aria-pressed={currentSuit === suit}
+                      onClick={() => setJokerSuit(selectedJoker.id, suit)}
+                    >{cardName({ id: '', suit, rank: groupRank }, language)}</button>
+                  ))}
+                </div>
+              )}
+              <p className="dc-hint">{t.jokerHint}</p>
+            </div>
+          )}
           {canPlayCard && (
             <div className="dc-actions">
               <button className="button primary" type="button" disabled={!selectedCard} onClick={() => selectedCard && void run({ type: 'discard', cardId: selectedCard.id })}>{t.discard}</button>
-              {closeOptions.map((option) => (
-                <button
-                  key={option.label}
-                  className="button secondary"
-                  type="button"
-                  disabled={!canCloseSelected}
-                  onClick={() => selectedCard && void run({ type: 'close', cardId: selectedCard.id, jokerEnd: option.end })}
-                >{option.label}</button>
-              ))}
+              <button
+                className="button secondary"
+                type="button"
+                disabled={!canCloseSelected}
+                onClick={() => selectedCard && void run({ type: 'close', cardId: selectedCard.id, jokerEnd: closingEnd, jokerPins, jokerSuit: closingSuit })}
+              >{closeLabel}</button>
               <p className="dc-hint">{t.closeHint}</p>
             </div>
           )}
