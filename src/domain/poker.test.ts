@@ -354,6 +354,29 @@ describe('poker admin', () => {
     expect(last(state.log)).toMatchObject({ type: 'adjust-stack', playerId: 'beto', previousStack: 1000, stack: 500, reason: 'Error al contar' })
   })
 
+  it('changes the blinds between hands from the next hand on', () => {
+    let state = start()
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 })).toBe('invalid-phase')
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'fold' })
+    expect(errorOf(state, 'beto', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 })).toBe('not-host')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 50, bigBlind: 25 })).toBe('invalid-config')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 10, bigBlind: 2000 })).toBe('invalid-config')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 10, bigBlind: 20 })).toBe('invalid-action')
+    state = act(state, 'ana', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 }, 9)
+    expect(state.config).toEqual({ startingStack: 1000, smallBlind: 25, bigBlind: 50 })
+    expect(last(state.log)).toMatchObject({
+      type: 'change-blinds',
+      at: 9,
+      previousBlinds: { smallBlind: 10, bigBlind: 20 },
+      blinds: { smallBlind: 25, bigBlind: 50 },
+    })
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.hand).toMatchObject({ currentBet: 50, minRaise: 50, smallBlindId: 'carla', bigBlindId: 'ana' })
+    expect(state.hand!.seats.carla.bet).toBe(25)
+    expect(pokerAvailableActions(state, 'beto')!.raise!.min).toBe(100)
+  })
+
   it('voids a hand returning every bet and keeping the button', () => {
     let state = act(start(), 'ana', { type: 'raise', to: 300 })
     state = act(state, 'ana', { type: 'void-hand' })

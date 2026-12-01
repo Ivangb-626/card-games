@@ -576,6 +576,8 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-admin .poker-action-buttons { margin-top: 6px; }
 .poker-log ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; }
 .poker-standings li { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.poker-blinds { margin: 6px 0 0; color: var(--muted); font: 500 12px 'DM Mono', monospace; letter-spacing: .06em; }
+.poker-blinds-form .poker-config { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 4px; }
 .poker-game-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 8px; }
 .poker-game-tools + .extra-player-confirm { margin-top: 8px; }
 .poker-final .summary-winner { margin: 0 0 14px; font-size: 18px; animation: dc-pop .6s cubic-bezier(.22,1,.36,1) both; }

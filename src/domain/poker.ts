@@ -101,6 +101,7 @@ export type PokerAdminActionType =
   | 'reject-rebuy'
   | 'approve-join'
   | 'reject-join'
+  | 'change-blinds'
   | 'finish-game'
 
 /** Registro de las intervenciones del administrador, para que la partida sea transparente. */
@@ -115,6 +116,8 @@ export type PokerLogEntry = {
   stack?: number
   reason?: string
   winners?: string[][]
+  previousBlinds?: { smallBlind: number; bigBlind: number }
+  blinds?: { smallBlind: number; bigBlind: number }
 }
 
 export type PokerUndo = {
@@ -166,6 +169,7 @@ export type PokerAction =
   | { type: 'request-join'; name: string }
   | { type: 'approve-join'; playerId: string }
   | { type: 'reject-join'; playerId: string }
+  | { type: 'change-blinds'; smallBlind: number; bigBlind: number }
   | { type: 'finish-game' }
 
 export type PokerError =
@@ -732,6 +736,19 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       }
       log({ playerId: action.playerId })
       draft.joinRequests = draft.joinRequests.filter((candidate) => candidate.id !== action.playerId)
+      return { ok: true, state: draft }
+    }
+    case 'change-blinds': {
+      // Las ciegas solo cambian entre manos y se aplican desde la siguiente; el stack inicial no cambia.
+      if (state.phase !== 'between-hands') return fail('invalid-phase')
+      const config = { ...state.config, smallBlind: action.smallBlind, bigBlind: action.bigBlind }
+      if (!isValidPokerConfig(config)) return fail('invalid-config')
+      if (config.smallBlind === state.config.smallBlind && config.bigBlind === state.config.bigBlind) return fail('invalid-action')
+      log({
+        previousBlinds: { smallBlind: state.config.smallBlind, bigBlind: state.config.bigBlind },
+        blinds: { smallBlind: config.smallBlind, bigBlind: config.bigBlind },
+      })
+      draft.config = config
       return { ok: true, state: draft }
     }
     case 'finish-game': {

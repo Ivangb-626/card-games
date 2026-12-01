@@ -44,6 +44,7 @@ type Dialog =
   | { kind: 'expel'; playerId: string }
   | { kind: 'rebuy'; playerId: string }
   | { kind: 'adjust'; playerId: string }
+  | { kind: 'blinds' }
 type Step = [actorId: string, action: PokerAction]
 
 const copy = {
@@ -99,6 +100,10 @@ const copy = {
     lastResult: (number: number) => `Mano ${number}`,
     wins: (name: string, amount: number) => `${name} gana ${amount}`,
     tabsLabel: 'Entre manos',
+    blindsNow: (small: number, big: number) => `Ciegas ${small}/${big}`,
+    changeBlinds: 'Cambiar ciegas',
+    blindsHint: 'La ciega grande es la apuesta mínima. El cambio se aplica desde la siguiente mano.',
+    saveBlinds: 'Guardar ciegas',
     summaryTab: (number: number) => `Resumen de la mano ${number}`,
     tableTab: 'Mesa',
     summaryTitle: (number: number) => `Mano ${number} terminada`,
@@ -170,6 +175,7 @@ const copy = {
     },
     errors: {
       'invalid-amount': 'Esa cantidad no es válida.',
+      'invalid-config': 'Revisa las ciegas: la grande no puede ser menor que la pequeña ni mayor que las fichas iniciales.',
       'cannot-raise': 'Ahora no se puede subir: solo igualar o retirarse.',
       'reason-required': 'Indica el motivo de la corrección.',
       'name-empty': 'Escribe un nombre.',
@@ -193,6 +199,7 @@ const copy = {
         case 'reject-rebuy': return `Recompra rechazada a ${name(entry.playerId)}`
         case 'approve-join': return `${name(entry.playerId)} entra en la mesa`
         case 'reject-join': return `Entrada rechazada a ${name(entry.playerId)}`
+        case 'change-blinds': return `Ciegas: ${entry.previousBlinds?.smallBlind}/${entry.previousBlinds?.bigBlind} → ${entry.blinds?.smallBlind}/${entry.blinds?.bigBlind}`
         case 'finish-game': return 'Partida terminada'
       }
     },
@@ -249,6 +256,10 @@ const copy = {
     lastResult: (number: number) => `Hand ${number}`,
     wins: (name: string, amount: number) => `${name} wins ${amount}`,
     tabsLabel: 'Between hands',
+    blindsNow: (small: number, big: number) => `Blinds ${small}/${big}`,
+    changeBlinds: 'Change blinds',
+    blindsHint: 'The big blind is the minimum bet. The change applies from the next hand.',
+    saveBlinds: 'Save blinds',
     summaryTab: (number: number) => `Hand ${number} summary`,
     tableTab: 'Table',
     summaryTitle: (number: number) => `Hand ${number} finished`,
@@ -320,6 +331,7 @@ const copy = {
     },
     errors: {
       'invalid-amount': 'That amount is not valid.',
+      'invalid-config': 'Check the blinds: the big blind cannot be lower than the small one or higher than the starting chips.',
       'cannot-raise': 'You cannot raise now: only call or fold.',
       'reason-required': 'Give a reason for the correction.',
       'name-empty': 'Enter a name.',
@@ -343,6 +355,7 @@ const copy = {
         case 'reject-rebuy': return `Rebuy refused to ${name(entry.playerId)}`
         case 'approve-join': return `${name(entry.playerId)} joins the table`
         case 'reject-join': return `Entry refused to ${name(entry.playerId)}`
+        case 'change-blinds': return `Blinds: ${entry.previousBlinds?.smallBlind}/${entry.previousBlinds?.bigBlind} → ${entry.blinds?.smallBlind}/${entry.blinds?.bigBlind}`
         case 'finish-game': return 'Game finished'
       }
     },
@@ -474,7 +487,7 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
   const [setupError, setSetupError] = useState<SetupError | null>(null)
   const [actionError, setActionError] = useState<PokerError | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [dialogText, setDialogText] = useState({ amount: '', reason: '', name: '' })
+  const [dialogText, setDialogText] = useState({ amount: '', reason: '', name: '', small: '', big: '' })
   const [awardWinners, setAwardWinners] = useState<string[][]>([])
   const [reviewingAward, setReviewingAward] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -574,7 +587,13 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     setDialog(next)
     setActionError(null)
     const player = 'playerId' in next ? game?.players.find((candidate) => candidate.id === next.playerId) : undefined
-    setDialogText({ amount: player ? String(player.stack) : '', reason: '', name: '' })
+    setDialogText({
+      amount: player ? String(player.stack) : '',
+      reason: '',
+      name: '',
+      small: String(game?.config.smallBlind ?? ''),
+      big: String(game?.config.bigBlind ?? ''),
+    })
   }
 
   const runDialog = (...steps: Step[]) => {
@@ -821,6 +840,7 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
         <div>
           <p className="eyebrow">{t.eyebrow}</p>
           <h1>{hand ? `${t.hand(hand.number)} · ${t.streets[hand.street]}` : t.hand(game.handNumber)}</h1>
+          <p className="poker-blinds">{t.blindsNow(game.config.smallBlind, game.config.bigBlind)}</p>
         </div>
         {hand && <p className="poker-pot"><span>{t.pot}</span> <strong>{potTotal}</strong></p>}
       </div>
@@ -1023,7 +1043,40 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
             {seated.length < POKER_MAX_PLAYERS && !game.paused && (
               <button className="button secondary" type="button" onClick={() => openDialog({ kind: 'join' })}>{t.addLatePlayer}</button>
             )}
+            {!game.paused && (
+              <button className="button secondary" type="button" onClick={() => openDialog({ kind: 'blinds' })}>{t.changeBlinds}</button>
+            )}
           </div>
+          {dialog?.kind === 'blinds' && (
+            <form
+              className="poker-form poker-blinds-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                runDialog([game.hostId, { type: 'change-blinds', smallBlind: parseChips(dialogText.small), bigBlind: parseChips(dialogText.big) }])
+              }}
+            >
+              <p><strong>{t.changeBlinds}</strong></p>
+              <div className="poker-config">
+                <div className="player-field">
+                  <label htmlFor="poker-new-small">{t.smallBlind}</label>
+                  <div>
+                    <input id="poker-new-small" type="number" inputMode="numeric" min={1} step={1} value={dialogText.small} onChange={(event) => setDialogText((current) => ({ ...current, small: event.target.value }))} autoFocus />
+                  </div>
+                </div>
+                <div className="player-field">
+                  <label htmlFor="poker-new-big">{t.bigBlind}</label>
+                  <div>
+                    <input id="poker-new-big" type="number" inputMode="numeric" min={1} step={1} value={dialogText.big} onChange={(event) => setDialogText((current) => ({ ...current, big: event.target.value }))} />
+                  </div>
+                </div>
+              </div>
+              <p className="poker-note">{t.blindsHint}</p>
+              <div>
+                <button className="button primary" type="submit">{t.saveBlinds}</button>
+                <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+              </div>
+            </form>
+          )}
           {dialog?.kind === 'join' && (
             <form
               className="poker-form"

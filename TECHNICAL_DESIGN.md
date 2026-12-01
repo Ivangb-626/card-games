@@ -173,7 +173,7 @@ Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aport
 ### Reglas comunes
 
 - Texas Hold'em No Limit para 2–9 jugadores.
-- Antes de empezar, el anfitrión configura el stack inicial y las ciegas (por defecto, 1.000 fichas y 10/20). Las ciegas no cambian durante la partida. Propuesta: sin ante.
+- Antes de empezar, el anfitrión configura el stack inicial y las ciegas (por defecto, 1.000 fichas y 10/20). Entre manos, el administrador puede cambiar la ciega pequeña y la grande (la grande es la apuesta mínima) con la acción `change-blinds`. El cambio se aplica desde la mano siguiente, queda en el registro y no puede superar el stack inicial. Propuesta: sin ante.
 - Las fichas tienen denominaciones fijas de Card Games: 1, 5, 10, 25, 100, 500 y 1.000, cada una con su color. La app calcula y muestra la distribución en fichas de cada stack. Esa distribución es solo visual: el motor trabaja con importes enteros.
 - El botón de repartidor rota en cada mano entre los jugadores con fichas, y la ciega pequeña y la grande se colocan a su izquierda. Propuesta: en heads-up, el botón pone la ciega pequeña y habla primero en el preflop. Quien no tenga fichas para pagar la ciega la pone all-in.
 - Fases de cada mano: preflop, flop, turn, river y showdown, con el orden de acción estándar.
