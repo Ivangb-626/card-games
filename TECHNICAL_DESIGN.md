@@ -214,7 +214,7 @@ Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aport
   - `src/domain/pokerChips.ts`: denominaciones, colores y distribución de un importe en fichas.
   - `src/domain/pokerHands.ts` (fase 4): evaluador de manos.
   - El estado indica el origen de las cartas (`cards: 'physical' | 'digital'`). En el modo físico, el motor espera los avisos al repartidor y la acción del administrador que asigna los botes. En el digital, reparte y resuelve solo.
-- Mesa offline: la ruta `/fisico/poker`, una interfaz propia y almacenamiento local versionado en `src/infrastructure/storage/`.
+- Mesa offline (implementada): la ruta `/fisico/poker` y la interfaz `src/ui/PhysicalPokerTable.tsx`. El jugador 1 es el administrador y sus acciones piden confirmación en pantalla. Cada jugada se hace como el jugador en turno, en el mismo dispositivo. La mesa se guarda en `src/infrastructure/storage/physicalPokerStorage.ts` (versión 1), sin el plazo para deshacer, que no sobrevive a una recarga. «Actuar por un ausente» no aparece en la mesa offline, porque todos juegan en el mismo dispositivo.
 - Sala online:
   - Una columna `game_type` en `rooms` (`chinchon`, `poker-physical` o `poker-digital`).
   - Asientos de 0 a 8 y un límite de jugadores por juego en `join_private_room`.

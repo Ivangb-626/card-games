@@ -145,11 +145,11 @@ Reglas y arquitectura en `TECHNICAL_DESIGN.md`, sección «Póker». Se construy
 
 ### B. Mesa física offline
 
-- [ ] Ruta `/fisico/poker` y configuración de jugadores, stack y ciegas.
-- [ ] Mesa por turnos en un único dispositivo, con avisos al repartidor.
-- [ ] Asignación de ganadores por bote, con revisión y confirmación.
-- [ ] Recompras, entradas entre manos e intervenciones con confirmación.
-- [ ] Guardado local versionado y recuperación.
+- [x] Ruta `/fisico/poker` y configuración de jugadores, stack y ciegas.
+- [x] Mesa por turnos en un único dispositivo, con avisos al repartidor.
+- [x] Asignación de ganadores por bote, con revisión y confirmación.
+- [x] Recompras, entradas entre manos e intervenciones con confirmación.
+- [x] Guardado local versionado y recuperación.
 - [ ] Verificar móvil, tablet, teclado y uso sin conexión.
 
 ### C. Sala física online

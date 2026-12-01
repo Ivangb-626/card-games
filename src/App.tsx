@@ -32,6 +32,7 @@ import type { DigitalRoom } from './domain/room'
 import { loadGuestIdentity, saveGuestIdentity } from './infrastructure/storage/guestIdentityStorage'
 import { clearSavedDigitalRoom, loadSavedDigitalRoom, saveDigitalRoom } from './infrastructure/storage/digitalRoomStorage'
 import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
+import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
 import { readSupabasePublicConfig } from './infrastructure/supabase/config'
 import {
   createRoomInSupabase,
@@ -148,6 +149,9 @@ const copy = {
     notAvailableYet: 'Funcionalidad en preparación',
     backToMode: 'Volver a selección',
     playerRange: '2–4 jugadores',
+    pokerPlayerRange: '2–9 jugadores',
+    pokerPhysicalText: "Cartas reales y fichas en un solo dispositivo: apuestas, ciegas y botes de Texas Hold'em.",
+    pokerTitle: 'Póker',
     cups: 'Copas',
     spades: 'Espadas',
     setupTitle: 'Configura la partida',
@@ -292,6 +296,9 @@ const copy = {
     notAvailableYet: 'Feature in preparation',
     backToMode: 'Back to game selection',
     playerRange: '2–4 players',
+    pokerPlayerRange: '2–9 players',
+    pokerPhysicalText: "Real cards and chips on one device: Texas Hold'em bets, blinds and pots.",
+    pokerTitle: 'Poker',
     cups: 'Cups',
     spades: 'Spades',
     setupTitle: 'Set up the game',
@@ -422,6 +429,7 @@ function App() {
       home: t.appName,
       'physical-games': t.physical,
       physical: t.scoresTitle,
+      'physical-poker': t.pokerTitle,
       'digital-games': t.digital,
       digital: t.chinchonDigitalTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
@@ -849,7 +857,7 @@ function App() {
             <div className="subpage-bar">
               <a
                 className="back-link"
-                {...linkProps({ name: view === 'physical' ? 'physical-games' : view === 'digital' ? 'digital-games' : 'home' })}
+                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : view === 'digital' ? 'digital-games' : 'home' })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
@@ -874,8 +882,20 @@ function App() {
                     <span className="arrow" aria-hidden="true">↗</span>
                     <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
                   </a>
+                  <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
+                    <span className="game-selection-icon" aria-hidden="true">♠</span>
+                    <span className="game-selection-copy">
+                      <span className="eyebrow">{t.pokerPlayerRange}</span>
+                      <strong>{t.pokerTitle}</strong>
+                      <span>{t.pokerPhysicalText}</span>
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
+                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                  </a>
                 </div>
               </>
+            ) : view === 'physical-poker' ? (
+              <PhysicalPokerTable language={language} />
             ) : view === 'digital-games' ? (
               <>
                 <div className="subpage-heading">

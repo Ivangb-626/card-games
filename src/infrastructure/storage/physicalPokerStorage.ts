@@ -1,0 +1,186 @@
+import {
+  isValidPokerConfig,
+  type PokerHand,
+  type PokerHandSeat,
+  type PokerLogEntry,
+  type PokerPhase,
+  type PokerPlayer,
+  type PokerSeat,
+  type PokerState,
+  type PokerStreet,
+} from '../../domain/poker'
+
+const STORAGE_KEY = 'card-games:physical-poker'
+const STORAGE_VERSION = 1
+/** Asientos guardados como máximo, contando a los expulsados que siguen en la clasificación. */
+const MAX_STORED_PLAYERS = 64
+
+export type PhysicalPokerLoadResult =
+  | { ok: true; state: PokerState | null }
+  | { ok: false; error: 'unavailable' | 'invalid-data' }
+
+const PHASES: PokerPhase[] = ['betting', 'showdown', 'between-hands', 'finished']
+const STREETS: PokerStreet[] = ['preflop', 'flop', 'turn', 'river']
+const STATUSES: PokerPlayer['status'][] = ['playing', 'busted', 'expelled']
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isChips(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 0
+}
+
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 80
+}
+
+function readSeat(value: unknown): PokerSeat | null {
+  if (!isRecord(value) || !isId(value.id) || typeof value.name !== 'string' || !value.name.trim()) return null
+  return { id: value.id, name: value.name.trim() }
+}
+
+function readPlayers(value: unknown): PokerPlayer[] | null {
+  if (!Array.isArray(value) || value.length < 2 || value.length > MAX_STORED_PLAYERS) return null
+  const players: PokerPlayer[] = []
+  for (const item of value) {
+    const seat = readSeat(item)
+    if (!seat || !isRecord(item) || !isChips(item.stack) || !isChips(item.rebuys)) return null
+    if (!STATUSES.includes(item.status as PokerPlayer['status'])) return null
+    players.push({ ...seat, stack: item.stack, status: item.status as PokerPlayer['status'], rebuys: item.rebuys })
+  }
+  return new Set(players.map((player) => player.id)).size === players.length ? players : null
+}
+
+function readHandSeat(value: unknown): PokerHandSeat | null {
+  if (!isRecord(value) || !isChips(value.committed) || !isChips(value.bet)) return null
+  if (typeof value.folded !== 'boolean' || typeof value.allIn !== 'boolean') return null
+  if (value.actedAt !== null && !isChips(value.actedAt)) return null
+  return { committed: value.committed, bet: value.bet, folded: value.folded, allIn: value.allIn, actedAt: value.actedAt as number | null }
+}
+
+function readHand(value: unknown, playerIds: Set<string>): PokerHand | null {
+  if (!isRecord(value) || !Array.isArray(value.order) || value.order.length < 2) return null
+  const order = value.order as unknown[]
+  if (!order.every((id) => isId(id) && playerIds.has(id)) || new Set(order).size !== order.length) return null
+  const ids = order as string[]
+  const inHand = (id: unknown) => typeof id === 'string' && ids.includes(id)
+  if (!inHand(value.buttonId) || !inHand(value.smallBlindId) || !inHand(value.bigBlindId)) return null
+  if (value.previousButtonId !== null && !(isId(value.previousButtonId) && playerIds.has(value.previousButtonId))) return null
+  if (value.activePlayerId !== null && !inHand(value.activePlayerId)) return null
+  if (!Number.isSafeInteger(value.number) || (value.number as number) < 1) return null
+  if (!STREETS.includes(value.street as PokerStreet) || !isChips(value.currentBet) || !isChips(value.minRaise)) return null
+  if (!isRecord(value.seats) || !isRecord(value.startStacks)) return null
+  const seats: Record<string, PokerHandSeat> = {}
+  const startStacks: Record<string, number> = {}
+  for (const id of ids) {
+    const seat = readHandSeat(value.seats[id])
+    const start = value.startStacks[id]
+    if (!seat || !isChips(start)) return null
+    seats[id] = seat
+    startStacks[id] = start
+  }
+  return {
+    number: value.number as number,
+    buttonId: value.buttonId as string,
+    previousButtonId: value.previousButtonId as string | null,
+    smallBlindId: value.smallBlindId as string,
+    bigBlindId: value.bigBlindId as string,
+    street: value.street as PokerStreet,
+    order: ids,
+    seats,
+    currentBet: value.currentBet,
+    minRaise: value.minRaise,
+    activePlayerId: value.activePlayerId as string | null,
+    startStacks,
+  }
+}
+
+/** El registro y el último resultado solo se muestran: basta con comprobar su forma general. */
+function readLog(value: unknown): PokerLogEntry[] | null {
+  if (!Array.isArray(value)) return null
+  const valid = value.every((entry) => isRecord(entry) && typeof entry.type === 'string'
+    && isId(entry.actorId) && Number.isFinite(entry.at) && Number.isSafeInteger(entry.handNumber))
+  return valid ? value as PokerLogEntry[] : null
+}
+
+function readState(value: unknown): PokerState | null {
+  if (!isRecord(value) || value.mode !== 'physical') return null
+  const config = value.config
+  if (!isRecord(config) || !isValidPokerConfig({
+    startingStack: config.startingStack as number,
+    smallBlind: config.smallBlind as number,
+    bigBlind: config.bigBlind as number,
+  })) return null
+  const players = readPlayers(value.players)
+  if (!players) return null
+  const playerIds = new Set(players.map((player) => player.id))
+  if (!isId(value.hostId) || !playerIds.has(value.hostId)) return null
+  const phase = value.phase as PokerPhase
+  if (!PHASES.includes(phase) || typeof value.paused !== 'boolean' || !isChips(value.handNumber)) return null
+  if (value.buttonId !== null && !(isId(value.buttonId) && playerIds.has(value.buttonId))) return null
+
+  const handInPlay = phase === 'betting' || phase === 'showdown'
+  const hand = handInPlay ? readHand(value.hand, playerIds) : null
+  if (handInPlay ? !hand : value.hand !== null) return null
+
+  if (!Array.isArray(value.rebuyRequests) || !value.rebuyRequests.every((id) => playerIds.has(id as string))) return null
+  if (!Array.isArray(value.joinRequests)) return null
+  const joinRequests = value.joinRequests.map(readSeat)
+  if (joinRequests.some((seat) => !seat)) return null
+  const log = readLog(value.log)
+  if (!log || (value.lastResult !== null && !isRecord(value.lastResult))) return null
+
+  return {
+    mode: 'physical',
+    config: { startingStack: config.startingStack as number, smallBlind: config.smallBlind as number, bigBlind: config.bigBlind as number },
+    hostId: value.hostId,
+    players,
+    phase,
+    paused: value.paused,
+    handNumber: value.handNumber,
+    buttonId: value.buttonId as string | null,
+    hand,
+    rebuyRequests: value.rebuyRequests as string[],
+    joinRequests: joinRequests as PokerSeat[],
+    // El plazo para deshacer es de segundos: no sobrevive a una recarga.
+    undo: null,
+    log,
+    lastResult: value.lastResult as PokerState['lastResult'],
+  }
+}
+
+export function loadPhysicalPoker(): PhysicalPokerLoadResult {
+  let raw: string | null
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return { ok: false, error: 'unavailable' }
+  }
+  if (raw === null) return { ok: true, state: null }
+  try {
+    const stored = JSON.parse(raw) as { version?: unknown; state?: unknown }
+    if (stored.version !== STORAGE_VERSION) return { ok: false, error: 'invalid-data' }
+    const state = readState(stored.state)
+    return state ? { ok: true, state } : { ok: false, error: 'invalid-data' }
+  } catch {
+    return { ok: false, error: 'invalid-data' }
+  }
+}
+
+export function savePhysicalPoker(state: PokerState): boolean {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, state: { ...state, undo: null } }))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearPhysicalPoker(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Sin almacenamiento no hay nada que borrar.
+  }
+}

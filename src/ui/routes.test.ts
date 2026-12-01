@@ -6,6 +6,7 @@ describe('parseRoute', () => {
     expect(parseRoute('/', '/')).toEqual({ name: 'home' })
     expect(parseRoute('/fisico', '/')).toEqual({ name: 'physical-games' })
     expect(parseRoute('/fisico/chinchon/', '/')).toEqual({ name: 'physical' })
+    expect(parseRoute('/fisico/poker', '/')).toEqual({ name: 'physical-poker' })
     expect(parseRoute('/digital', '/')).toEqual({ name: 'digital-games' })
     expect(parseRoute('/digital/chinchon', '/')).toEqual({ name: 'digital' })
   })
@@ -34,6 +35,7 @@ describe('routePath', () => {
       { name: 'home' },
       { name: 'physical-games' },
       { name: 'physical' },
+      { name: 'physical-poker' },
       { name: 'digital-games' },
       { name: 'digital' },
       { name: 'room', code: 'ABC123' },
