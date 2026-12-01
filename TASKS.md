@@ -125,6 +125,49 @@
 - [ ] Confirmar si se permite más de un comodín por combinación (ahora, como mucho uno).
 - [ ] Revisar la interfaz de la mesa en móvil, teclado y lector de pantalla.
 
+## Póker (Texas Hold'em)
+
+Reglas y arquitectura en `TECHNICAL_DESIGN.md`, sección «Póker». Se construye en este orden; cada bloque depende del anterior.
+
+### A. Motor compartido
+
+- [x] Configuración: 2–9 jugadores, stack inicial y ciegas (por defecto 1.000 y 10/20) con validación.
+- [x] Botón, ciegas (incluido heads-up y ciega all-in), orden de turno y fases preflop–river.
+- [x] Acciones No Limit: retirarse, pasar, igualar, apostar, subir y all-in, con apuesta y subida mínimas.
+- [x] All-in incompleto que no reabre la apuesta.
+- [x] Bote principal, botes secundarios, devolución de lo no igualado y reparto de empates.
+- [x] Deshacer el último movimiento propio en 10 s, si nadie ha actuado después y no ha cambiado la fase.
+- [x] Intervenciones del administrador: actuar por un ausente (pasar o retirarse), corregir stacks con motivo, anular la mano, expulsar, pausar y reanudar.
+- [x] Recompra y entrada entre manos con aprobación (modo físico); eliminación definitiva (modo digital).
+- [x] Fin de partida y clasificación final.
+- [x] Distribución visual de stacks en fichas de 1, 5, 10, 25, 100, 500 y 1.000.
+- [x] Tests de casos normales, all-in múltiples, empates y acciones inválidas o fuera de turno.
+
+### B. Mesa física offline
+
+- [ ] Ruta `/fisico/poker` y configuración de jugadores, stack y ciegas.
+- [ ] Mesa por turnos en un único dispositivo, con avisos al repartidor.
+- [ ] Asignación de ganadores por bote, con revisión y confirmación.
+- [ ] Recompras, entradas entre manos e intervenciones con confirmación.
+- [ ] Guardado local versionado y recuperación.
+- [ ] Verificar móvil, tablet, teclado y uso sin conexión.
+
+### C. Sala física online
+
+- [ ] Migración: `game_type` en `rooms`, asientos de 0 a 8 y límite por juego.
+- [ ] Edge Function `poker-game` y guardado atómico con versión.
+- [ ] Peticiones de entrada entre manos aprobadas por el administrador.
+- [ ] Plazo de deshacer medido en el servidor.
+- [ ] Registro de todas las intervenciones del administrador en `room_events`.
+- [ ] Ausencias y pausa con la política general de presencia.
+
+### D. Póker digital
+
+- [ ] Componente de carta americana y baraja de 52 cartas.
+- [ ] Reparto seguro y manos privadas.
+- [ ] Evaluador de manos y resolución automática del showdown.
+- [ ] Eliminación sin recompra.
+
 ## Fase 5 — Pulido
 
 - [ ] Revisar todas las rutas en móvil.

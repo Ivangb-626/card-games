@@ -1,0 +1,443 @@
+import { describe, expect, it } from 'vitest'
+import {
+  applyPokerAction,
+  pokerAvailableActions,
+  pokerPots,
+  pokerStandings,
+  startPokerGame,
+  type PokerAction,
+  type PokerConfig,
+  type PokerMode,
+  type PokerResult,
+  type PokerSeat,
+  type PokerState,
+} from './poker'
+import { CHIP_COLORS, CHIP_DENOMINATIONS, chipBreakdown } from './pokerChips'
+
+const seats: PokerSeat[] = [
+  { id: 'ana', name: 'Ana' },
+  { id: 'beto', name: 'Beto' },
+  { id: 'carla', name: 'Carla' },
+]
+const dani: PokerSeat = { id: 'dani', name: 'Dani' }
+
+function unwrap(result: PokerResult): PokerState {
+  if (!result.ok) throw new Error(result.error)
+  return result.state
+}
+
+function start(players = seats, config?: PokerConfig, mode?: PokerMode): PokerState {
+  return unwrap(startPokerGame(players, 'ana', config, mode))
+}
+
+function act(state: PokerState, playerId: string, action: PokerAction, now = 0): PokerState {
+  return unwrap(applyPokerAction(state, playerId, action, now))
+}
+
+function errorOf(state: PokerState, playerId: string, action: PokerAction, now = 0): string | null {
+  const result = applyPokerAction(state, playerId, action, now)
+  return result.ok ? null : result.error
+}
+
+function last<T>(items: T[]): T {
+  return items[items.length - 1]
+}
+
+function stackOf(state: PokerState, id: string): number {
+  return state.players.find((player) => player.id === id)!.stack
+}
+
+/** Anula la primera mano, fija los stacks y vuelve a empezar con el botón en el primer asiento. */
+function withStacks(state: PokerState, stacks: Record<string, number>): PokerState {
+  let next = act(state, 'ana', { type: 'void-hand' })
+  for (const [playerId, stack] of Object.entries(stacks)) {
+    next = act(next, 'ana', { type: 'adjust-stack', playerId, stack, reason: 'test' })
+  }
+  return act(next, 'ana', { type: 'start-hand' })
+}
+
+function checkToShowdown(state: PokerState): PokerState {
+  let next = state
+  while (next.phase === 'betting') next = act(next, next.hand!.activePlayerId!, { type: 'check' })
+  return next
+}
+
+describe('poker setup', () => {
+  it('starts the first hand with the button, blinds and first player to act', () => {
+    const state = start()
+    expect(state.phase).toBe('betting')
+    expect(state.hand).toMatchObject({
+      number: 1,
+      buttonId: 'ana',
+      smallBlindId: 'beto',
+      bigBlindId: 'carla',
+      street: 'preflop',
+      order: ['beto', 'carla', 'ana'],
+      currentBet: 20,
+      activePlayerId: 'ana',
+    })
+    expect(state.players.map((player) => player.stack)).toEqual([1000, 990, 980])
+  })
+
+  it('validates players and configuration', () => {
+    expect(startPokerGame([seats[0]], 'ana')).toEqual({ ok: false, error: 'player-count' })
+    const ten = Array.from({ length: 10 }, (_, index) => ({ id: `p${index}`, name: `P${index}` }))
+    expect(startPokerGame(ten, 'p0')).toEqual({ ok: false, error: 'player-count' })
+    expect(startPokerGame([seats[0], seats[0]], 'ana')).toEqual({ ok: false, error: 'invalid-player' })
+    expect(startPokerGame(seats, 'zoe')).toEqual({ ok: false, error: 'invalid-player' })
+    for (const config of [
+      { startingStack: 1000, smallBlind: 20, bigBlind: 10 },
+      { startingStack: 10, smallBlind: 10, bigBlind: 20 },
+      { startingStack: 1000, smallBlind: 0, bigBlind: 20 },
+      { startingStack: 1000, smallBlind: 10.5, bigBlind: 20 },
+    ]) {
+      expect(startPokerGame(seats, 'ana', config)).toEqual({ ok: false, error: 'invalid-config' })
+    }
+  })
+
+  it('in heads-up the button posts the small blind, acts first preflop and last after the flop', () => {
+    let state = start(seats.slice(0, 2))
+    expect(state.hand).toMatchObject({ buttonId: 'ana', smallBlindId: 'ana', bigBlindId: 'beto', activePlayerId: 'ana' })
+    state = act(state, 'ana', { type: 'call' })
+    expect(state.hand!.activePlayerId).toBe('beto')
+    state = act(state, 'beto', { type: 'check' })
+    expect(state.hand).toMatchObject({ street: 'flop', activePlayerId: 'beto', currentBet: 0 })
+  })
+
+  it('posts a short big blind all-in and still asks the others for the full big blind', () => {
+    let state = withStacks(start(), { carla: 15 })
+    expect(state.hand!.seats.carla).toMatchObject({ bet: 15, allIn: true })
+    expect(state.hand!.currentBet).toBe(20)
+    state = act(state, 'ana', { type: 'call' })
+    state = act(state, 'beto', { type: 'call' })
+    expect(state.hand!.street).toBe('flop')
+    expect(pokerPots(state.hand!)).toEqual([
+      { amount: 45, eligible: ['beto', 'carla', 'ana'] },
+      { amount: 10, eligible: ['beto', 'ana'] },
+    ])
+  })
+})
+
+describe('poker betting', () => {
+  it('moves to the flop after the big blind checks its option and resets the bets', () => {
+    let state = start()
+    state = act(state, 'ana', { type: 'call' })
+    state = act(state, 'beto', { type: 'call' })
+    expect(state.hand!.activePlayerId).toBe('carla')
+    expect(pokerAvailableActions(state, 'carla')).toEqual({
+      canCheck: true,
+      callAmount: 0,
+      raise: { kind: 'raise', min: 40, max: 1000 },
+      canAllIn: true,
+    })
+    state = act(state, 'carla', { type: 'check' })
+    expect(state.hand).toMatchObject({ street: 'flop', currentBet: 0, minRaise: 20, activePlayerId: 'beto' })
+    expect(Object.values(state.hand!.seats).map((seat) => seat.bet)).toEqual([0, 0, 0])
+    expect(pokerPots(state.hand!)).toEqual([{ amount: 60, eligible: ['beto', 'carla', 'ana'] }])
+    expect(pokerAvailableActions(state, 'beto')!.raise).toEqual({ kind: 'bet', min: 20, max: 980 })
+  })
+
+  it('enforces the minimum raise as the last full raise', () => {
+    let state = start()
+    expect(errorOf(state, 'ana', { type: 'raise', to: 30 })).toBe('invalid-amount')
+    state = act(state, 'ana', { type: 'raise', to: 100 })
+    expect(state.hand).toMatchObject({ currentBet: 100, minRaise: 80 })
+    expect(errorOf(state, 'beto', { type: 'raise', to: 150 })).toBe('invalid-amount')
+    state = act(state, 'beto', { type: 'raise', to: 180 })
+    expect(pokerAvailableActions(state, 'carla')).toMatchObject({ callAmount: 160, raise: { min: 260, max: 1000 } })
+  })
+
+  it('rejects actions out of turn or that do not fit the current bet', () => {
+    const state = start()
+    expect(errorOf(state, 'beto', { type: 'call' })).toBe('not-your-turn')
+    expect(errorOf(state, 'ana', { type: 'check' })).toBe('invalid-action')
+    expect(errorOf(state, 'ana', { type: 'bet', to: 100 })).toBe('invalid-action')
+    expect(errorOf(state, 'ana', { type: 'raise', to: 1001 })).toBe('invalid-amount')
+    expect(errorOf(state, 'zoe', { type: 'fold' })).toBe('not-a-player')
+    expect(pokerAvailableActions(state, 'beto')).toBeNull()
+  })
+
+  it('does not reopen the betting after an incomplete all-in raise', () => {
+    let state = withStacks(start(), { carla: 170 })
+    state = act(state, 'ana', { type: 'call' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'carla', { type: 'check' })
+    state = act(state, 'beto', { type: 'bet', to: 100 })
+    state = act(state, 'carla', { type: 'all-in' })
+    expect(state.hand).toMatchObject({ currentBet: 150, minRaise: 100 })
+    expect(pokerAvailableActions(state, 'ana')!.raise).not.toBeNull()
+    state = act(state, 'ana', { type: 'call' })
+    expect(pokerAvailableActions(state, 'beto')).toEqual({ canCheck: false, callAmount: 50, raise: null, canAllIn: false })
+    expect(errorOf(state, 'beto', { type: 'raise', to: 400 })).toBe('cannot-raise')
+    state = act(state, 'beto', { type: 'call' })
+    expect(state.hand!.street).toBe('turn')
+  })
+
+  it('reopens the betting when several incomplete all-ins add up to a full raise', () => {
+    let state = withStacks(start([...seats, dani]), { carla: 170, dani: 230 })
+    for (const id of ['dani', 'ana', 'beto']) state = act(state, id, { type: 'call' })
+    state = act(state, 'carla', { type: 'check' })
+    state = act(state, 'beto', { type: 'bet', to: 100 })
+    state = act(state, 'carla', { type: 'all-in' })
+    state = act(state, 'dani', { type: 'all-in' })
+    state = act(state, 'ana', { type: 'call' })
+    expect(state.hand!.currentBet).toBe(210)
+    expect(pokerAvailableActions(state, 'beto')!.raise).toEqual({ kind: 'raise', min: 310, max: 980 })
+  })
+
+  it('does not let a player raise when nobody else can call', () => {
+    let state = withStacks(start(), { ana: 100, beto: 300, carla: 500 })
+    state = act(state, 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'all-in' })
+    expect(pokerAvailableActions(state, 'carla')).toMatchObject({ raise: null, canAllIn: false, callAmount: 280 })
+    expect(errorOf(state, 'carla', { type: 'all-in' })).toBe('cannot-raise')
+  })
+})
+
+describe('poker pots and showdown', () => {
+  function sidePotShowdown(): PokerState {
+    let state = withStacks(start(), { ana: 100, beto: 300, carla: 500 })
+    state = act(state, 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'all-in' })
+    return act(state, 'carla', { type: 'call' })
+  }
+
+  it('builds the main pot and side pots and goes straight to the showdown when nobody can bet', () => {
+    const state = sidePotShowdown()
+    expect(state.phase).toBe('showdown')
+    expect(state.hand!.street).toBe('preflop')
+    expect(pokerPots(state.hand!)).toEqual([
+      { amount: 300, eligible: ['beto', 'carla', 'ana'] },
+      { amount: 400, eligible: ['beto', 'carla'] },
+    ])
+    expect(stackOf(state, 'carla')).toBe(200)
+  })
+
+  it('returns the part of a bet that nobody called', () => {
+    let state = withStacks(start(seats.slice(0, 2)), { beto: 300 })
+    state = act(state, 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'call' })
+    expect(state.phase).toBe('showdown')
+    expect(stackOf(state, 'ana')).toBe(700)
+    expect(pokerPots(state.hand!)).toEqual([{ amount: 600, eligible: ['beto', 'ana'] }])
+  })
+
+  it('lets only the admin award each pot to eligible players and pays them', () => {
+    const state = sidePotShowdown()
+    expect(errorOf(state, 'beto', { type: 'award-pots', winners: [['beto'], ['beto']] })).toBe('not-host')
+    expect(errorOf(state, 'ana', { type: 'award-pots', winners: [['ana']] })).toBe('invalid-winners')
+    expect(errorOf(state, 'ana', { type: 'award-pots', winners: [['ana'], ['ana']] })).toBe('invalid-winners')
+    expect(errorOf(state, 'ana', { type: 'award-pots', winners: [[], ['beto']] })).toBe('invalid-winners')
+
+    const done = act(state, 'ana', { type: 'award-pots', winners: [['ana'], ['carla']] }, 5)
+    expect(done.phase).toBe('between-hands')
+    expect(done.players.map((player) => [player.stack, player.status])).toEqual([
+      [300, 'playing'], [0, 'busted'], [600, 'playing'],
+    ])
+    expect(done.lastResult!.awards).toEqual([{ playerId: 'carla', amount: 400 }, { playerId: 'ana', amount: 300 }])
+    expect(last(done.log)).toMatchObject({ type: 'award-pots', actorId: 'ana', at: 5, handNumber: 1 })
+  })
+
+  it('splits a tied pot and gives the odd chip to the first winner left of the button', () => {
+    let state = start(seats, { startingStack: 1000, smallBlind: 5, bigBlind: 10 })
+    state = act(state, 'ana', { type: 'call' })
+    state = act(state, 'beto', { type: 'fold' })
+    state = checkToShowdown(state)
+    expect(state.hand!.street).toBe('river')
+    state = act(state, 'ana', { type: 'award-pots', winners: [['ana', 'carla']] })
+    expect(state.players.map((player) => player.stack)).toEqual([1002, 995, 1003])
+  })
+
+  it('gives the pot to the last player standing and the admin starts the next hand', () => {
+    let state = start()
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'fold' })
+    expect(state.phase).toBe('between-hands')
+    expect(stackOf(state, 'carla')).toBe(1010)
+    expect(state.lastResult!.awards).toEqual([{ playerId: 'carla', amount: 30 }])
+    expect(pokerStandings(state).map((player) => player.id)).toEqual(['carla', 'ana', 'beto'])
+
+    expect(errorOf(state, 'beto', { type: 'start-hand' })).toBe('not-host')
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.hand).toMatchObject({ number: 2, buttonId: 'beto', smallBlindId: 'carla', bigBlindId: 'ana', activePlayerId: 'beto' })
+  })
+})
+
+describe('poker undo', () => {
+  it('undoes the last own move within 10 seconds', () => {
+    const before = start()
+    const raised = act(before, 'ana', { type: 'raise', to: 100 }, 1_000)
+    expect(errorOf(raised, 'beto', { type: 'undo' }, 2_000)).toBe('undo-unavailable')
+    expect(errorOf(raised, 'ana', { type: 'undo' }, 11_001)).toBe('undo-unavailable')
+    const undone = act(raised, 'ana', { type: 'undo' }, 11_000)
+    expect(undone).toEqual(before)
+  })
+
+  it('cannot undo after another player acts or a new street starts', () => {
+    let state = act(start(), 'ana', { type: 'call' }, 0)
+    state = act(state, 'beto', { type: 'call' }, 1)
+    expect(errorOf(state, 'ana', { type: 'undo' }, 2)).toBe('undo-unavailable')
+    state = act(state, 'carla', { type: 'check' }, 2)
+    expect(state.hand!.street).toBe('flop')
+    expect(errorOf(state, 'carla', { type: 'undo' }, 3)).toBe('undo-unavailable')
+  })
+
+  it('keeps the undo available when someone only asks for a rebuy', () => {
+    const state = withStacks(start([...seats, dani]), { dani: 0 })
+    expect(state.hand!.order).toEqual(['beto', 'carla', 'ana'])
+    const moved = act(state, 'ana', { type: 'call' }, 0)
+    const requested = act(moved, 'dani', { type: 'request-rebuy' }, 1)
+    expect(requested.undo).toEqual(moved.undo)
+    expect(act(requested, 'ana', { type: 'undo' }, 2).rebuyRequests).toEqual(['dani'])
+  })
+})
+
+describe('poker admin', () => {
+  it('blocks every action while paused and records the pause', () => {
+    let state = start()
+    expect(errorOf(state, 'beto', { type: 'pause' })).toBe('not-host')
+    state = act(state, 'ana', { type: 'pause' }, 7)
+    expect(errorOf(state, 'ana', { type: 'call' })).toBe('paused')
+    expect(pokerAvailableActions(state, 'ana')).toBeNull()
+    state = act(state, 'ana', { type: 'resume' }, 8)
+    expect(state.log.map((entry) => [entry.type, entry.at])).toEqual([['pause', 7], ['resume', 8]])
+    expect(state.hand!.activePlayerId).toBe('ana')
+  })
+
+  it('lets the admin only check or fold for an absent player', () => {
+    let state = act(start(), 'ana', { type: 'call' })
+    expect(errorOf(state, 'ana', { type: 'act-for-absent', playerId: 'carla', move: 'fold' })).toBe('not-your-turn')
+    expect(errorOf(state, 'ana', { type: 'act-for-absent', playerId: 'beto', move: 'check' })).toBe('invalid-action')
+    state = act(state, 'ana', { type: 'act-for-absent', playerId: 'beto', move: 'fold' })
+    expect(state.hand!.seats.beto.folded).toBe(true)
+    expect(last(state.log)).toMatchObject({ type: 'act-for-absent', playerId: 'beto', move: 'fold' })
+    state = act(state, 'ana', { type: 'act-for-absent', playerId: 'carla', move: 'check' })
+    expect(state.hand!.street).toBe('flop')
+  })
+
+  it('corrects stacks between hands with a reason', () => {
+    let state = start()
+    expect(errorOf(state, 'ana', { type: 'adjust-stack', playerId: 'beto', stack: 500, reason: 'x' })).toBe('invalid-phase')
+    state = act(state, 'ana', { type: 'void-hand' })
+    expect(errorOf(state, 'ana', { type: 'adjust-stack', playerId: 'beto', stack: 500, reason: '  ' })).toBe('reason-required')
+    expect(errorOf(state, 'ana', { type: 'adjust-stack', playerId: 'beto', stack: -1, reason: 'x' })).toBe('invalid-amount')
+    state = act(state, 'ana', { type: 'adjust-stack', playerId: 'beto', stack: 500, reason: 'Error al contar' })
+    expect(stackOf(state, 'beto')).toBe(500)
+    expect(last(state.log)).toMatchObject({ type: 'adjust-stack', playerId: 'beto', previousStack: 1000, stack: 500, reason: 'Error al contar' })
+  })
+
+  it('voids a hand returning every bet and keeping the button', () => {
+    let state = act(start(), 'ana', { type: 'raise', to: 300 })
+    state = act(state, 'ana', { type: 'void-hand' })
+    expect(state.phase).toBe('between-hands')
+    expect(state.players.map((player) => player.stack)).toEqual([1000, 1000, 1000])
+    expect(last(state.log)).toMatchObject({ type: 'void-hand', handNumber: 1 })
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.hand).toMatchObject({ number: 1, buttonId: 'ana' })
+  })
+
+  it('expels a player whose chips leave the table and whose bet stays in the pot', () => {
+    let state = act(start(), 'ana', { type: 'raise', to: 100 })
+    state = act(state, 'beto', { type: 'call' })
+    expect(errorOf(state, 'ana', { type: 'expel', playerId: 'ana' })).toBe('invalid-player')
+    state = act(state, 'ana', { type: 'expel', playerId: 'carla' })
+    const carla = state.players.find((player) => player.id === 'carla')!
+    expect(carla).toMatchObject({ stack: 0, status: 'expelled' })
+    expect(state.hand!.street).toBe('flop')
+    expect(pokerPots(state.hand!)).toEqual([{ amount: 220, eligible: ['beto', 'ana'] }])
+    expect(errorOf(state, 'carla', { type: 'fold' })).toBe('not-a-player')
+    expect(last(pokerStandings(state)).id).toBe('carla')
+  })
+
+  it('gives the pot to the remaining player when the admin expels the only rival', () => {
+    let state = start([...seats.slice(0, 2), dani])
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'ana', { type: 'expel', playerId: 'dani' })
+    expect(state.phase).toBe('between-hands')
+    expect(stackOf(state, 'beto')).toBe(1020)
+  })
+
+  it('approves rebuys between hands in the physical mode', () => {
+    let state = act(start(seats.slice(0, 2)), 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'ana', { type: 'award-pots', winners: [['ana']] })
+    expect(errorOf(state, 'ana', { type: 'start-hand' })).toBe('not-enough-players')
+    expect(errorOf(state, 'ana', { type: 'request-rebuy' })).toBe('invalid-player')
+    expect(errorOf(state, 'ana', { type: 'approve-rebuy', playerId: 'beto' })).toBe('no-request')
+    state = act(state, 'beto', { type: 'request-rebuy' })
+    expect(errorOf(state, 'beto', { type: 'request-rebuy' })).toBe('already-requested')
+    state = act(state, 'ana', { type: 'approve-rebuy', playerId: 'beto' })
+    expect(state.players[1]).toMatchObject({ stack: 1000, status: 'playing', rebuys: 1 })
+    expect(state.rebuyRequests).toEqual([])
+    expect(act(state, 'ana', { type: 'start-hand' }).hand!.number).toBe(2)
+  })
+
+  it('eliminates players without rebuys and ends the digital game with one player left', () => {
+    let state = act(start(seats.slice(0, 2), undefined, 'digital'), 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'ana', { type: 'award-pots', winners: [['beto']] })
+    expect(state.phase).toBe('finished')
+    expect(errorOf(state, 'ana', { type: 'request-rebuy' })).toBe('invalid-phase')
+    expect(pokerStandings(state).map((player) => player.id)).toEqual(['beto', 'ana'])
+  })
+
+  it('lets new players ask to join and seats them between hands after approval', () => {
+    let state = start()
+    expect(errorOf(state, 'dani', { type: 'request-join', name: ' ' })).toBe('name-empty')
+    expect(errorOf(state, 'dani', { type: 'request-join', name: 'ANA' })).toBe('name-duplicate')
+    expect(errorOf(state, 'ana', { type: 'request-join', name: 'Otra' })).toBe('invalid-player')
+    state = act(state, 'dani', { type: 'request-join', name: ' Dani ' })
+    expect(state.joinRequests).toEqual([dani])
+    expect(errorOf(state, 'ana', { type: 'approve-join', playerId: 'dani' })).toBe('invalid-phase')
+    state = act(state, 'ana', { type: 'void-hand' })
+    state = act(state, 'ana', { type: 'approve-join', playerId: 'dani' })
+    expect(last(state.players)).toMatchObject({ id: 'dani', stack: 1000, status: 'playing' })
+    expect(act(state, 'ana', { type: 'start-hand' }).hand!.order).toEqual(['beto', 'carla', 'dani', 'ana'])
+
+    const digital = start(seats, undefined, 'digital')
+    expect(errorOf(digital, 'dani', { type: 'request-join', name: 'Dani' })).toBe('not-available-in-mode')
+  })
+
+  it('does not seat more than nine players', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => ({ id: index === 0 ? 'ana' : `p${index}`, name: `P${index}` }))
+    let state = act(start(nine), 'ana', { type: 'void-hand' })
+    state = act(state, 'zoe', { type: 'request-join', name: 'Zoe' })
+    expect(errorOf(state, 'ana', { type: 'approve-join', playerId: 'zoe' })).toBe('table-full')
+    state = act(state, 'ana', { type: 'reject-join', playerId: 'zoe' })
+    expect(state.joinRequests).toEqual([])
+  })
+
+  it('finishes the game returning the bets of the hand in progress', () => {
+    let state = act(start(), 'ana', { type: 'raise', to: 300 })
+    expect(errorOf(state, 'beto', { type: 'finish-game' })).toBe('not-host')
+    state = act(state, 'ana', { type: 'finish-game' })
+    expect(state.phase).toBe('finished')
+    expect(state.hand).toBeNull()
+    expect(state.players.map((player) => player.stack)).toEqual([1000, 1000, 1000])
+    expect(errorOf(state, 'beto', { type: 'fold' })).toBe('invalid-phase')
+  })
+})
+
+describe('poker chips', () => {
+  it('splits a stack into chips keeping small ones for change', () => {
+    expect(chipBreakdown(1000)).toEqual([
+      { denomination: 100, count: 8 },
+      { denomination: 25, count: 6 },
+      { denomination: 10, count: 2 },
+      { denomination: 5, count: 5 },
+      { denomination: 1, count: 5 },
+    ])
+  })
+
+  it('always adds up to the amount', () => {
+    for (const amount of [1, 7, 20, 333, 1000, 2500, 20000, 123456]) {
+      const total = chipBreakdown(amount).reduce((sum, chip) => sum + chip.denomination * chip.count, 0)
+      expect(total).toBe(amount)
+    }
+    expect(chipBreakdown(0)).toEqual([])
+  })
+
+  it('gives each denomination its own colour', () => {
+    expect(new Set(CHIP_DENOMINATIONS.map((value) => CHIP_COLORS[value])).size).toBe(CHIP_DENOMINATIONS.length)
+  })
+})

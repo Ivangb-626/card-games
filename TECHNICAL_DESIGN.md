@@ -157,6 +157,72 @@ Primer hito jugable del modo digital. Lo que falta está en `TASKS.md`, Fase 4.
 - Reconexión básica: el dispositivo recuerda la última sala y, al recargar, vuelve a entrar con la misma identidad local.
 - Despliegue: `docs/DEPLOY_SUPABASE.md`.
 
+## Póker (Texas Hold'em)
+
+Estado: el motor compartido (bloque A de `TASKS.md`) está implementado en `src/domain/poker.ts` y `src/domain/pokerChips.ts`, con tests. Las propuestas están implementadas tal como se describen, pero siguen marcadas como «Propuesta» hasta que se confirmen. Las decisiones se confirmaron el 2026-12-01.
+
+### Modalidades y orden de construcción
+
+1. **Motor de póker compartido:** reglas No Limit, turnos, fases, ciegas, stacks, all-in, botes secundarios y validaciones, con tests.
+2. **Mesa física offline:** cartas reales y fichas virtuales; todos los jugadores usan un único móvil o tablet por turnos. Funciona sin conexión.
+3. **Sala física online:** cartas reales; cada jugador apuesta desde su móvil tras entrar con el código de sala. El anfitrión administra la partida. Sincroniza con Supabase.
+4. **Póker digital:** el motor reparte las cartas y resuelve las manos.
+
+Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aporta las cartas y quién decide el ganador de cada bote: en el modo físico, el administrador; en el digital, el motor.
+
+### Reglas comunes
+
+- Texas Hold'em No Limit para 2–9 jugadores.
+- Antes de empezar, el anfitrión configura el stack inicial y las ciegas (por defecto, 1.000 fichas y 10/20). Las ciegas no cambian durante la partida. Propuesta: sin ante.
+- Las fichas tienen denominaciones fijas de Card Games: 1, 5, 10, 25, 100, 500 y 1.000, cada una con su color. La app calcula y muestra la distribución en fichas de cada stack. Esa distribución es solo visual: el motor trabaja con importes enteros.
+- El botón de repartidor rota en cada mano entre los jugadores con fichas, y la ciega pequeña y la grande se colocan a su izquierda. Propuesta: en heads-up, el botón pone la ciega pequeña y habla primero en el preflop. Quien no tenga fichas para pagar la ciega la pone all-in.
+- Fases de cada mano: preflop, flop, turn, river y showdown, con el orden de acción estándar.
+- Acciones: retirarse, pasar, igualar, apostar, subir e ir all-in. La interfaz solo ofrece las válidas y el motor rechaza las demás.
+- La apuesta mínima es la ciega grande. La subida mínima es la última subida completa o, si aún no ha habido ninguna, la ciega grande. El máximo es el stack del jugador.
+- Un all-in que no llega a una subida completa no reabre la apuesta para quienes ya habían actuado: solo pueden igualar o retirarse. Quien todavía no había actuado sí puede subir.
+- Una ronda de apuestas termina cuando todos los jugadores activos han actuado y han igualado la apuesta o están all-in. Si solo queda un jugador, gana el bote sin showdown. Si como mucho uno puede seguir apostando, el resto de fases se juega sin apuestas.
+- Botes: un bote principal y botes secundarios por cada nivel de all-in. Las fichas de quien se retira cuentan para el bote, pero esa persona no opta a ganarlo. Lo apostado que nadie iguala se devuelve.
+- En un empate, el bote se reparte a partes iguales. Propuesta: la ficha sobrante va al primer jugador con derecho al bote a la izquierda del botón.
+- **Deshacer** (excepción autorizada a la regla general): un jugador solo puede deshacer su último movimiento, en los 10 segundos siguientes a confirmarlo. Además, nadie puede haber actuado después y no puede haberse revelado ninguna carta nueva (en el modo físico, no puede haberse avisado al repartidor de la siguiente fase). Al deshacer se restauran las fichas y las apuestas anteriores. Pasados los 10 segundos, el movimiento es definitivo. En la sala online, el plazo lo mide el servidor.
+- Intervenciones del administrador. Todas quedan registradas como eventos:
+  - Actuar por un ausente: solo puede pasar (si se puede) o retirarse; nunca apostar en su nombre.
+  - Corregir stacks: indicando siempre el motivo.
+  - Anular la mano: devuelve a cada jugador lo que había apostado y deja las fichas como al inicio de la mano.
+  - Expulsar: las fichas del jugador salen de la mesa y queda fuera de la partida. Propuesta: si está jugando una mano, se le retira y lo que ya había apostado se queda en el bote.
+  - Pausar y reanudar: mientras está pausada, no se puede hacer ninguna acción.
+- La partida termina cuando solo queda un jugador con fichas o cuando el anfitrión la finaliza. Se muestra la clasificación final, que pertenece solo a esa partida: no es historial ni estadísticas. En el modo físico no termina sola, porque quien está sin fichas puede pedir una recompra: la siguiente mano no empieza hasta que haya dos jugadores con fichas. Si se finaliza con una mano en curso, primero se anula. La clasificación ordena por fichas, deja a los expulsados al final e indica las recompras.
+- Detalles de implementación del motor: el administrador empieza cada mano (`start-hand`), salvo la primera, que empieza al crear la partida. Los stacks solo se corrigen entre manos. El botón avanza al siguiente jugador con fichas, sin botón muerto. Una apuesta o subida solo se permite si otro jugador puede responder. Si queda un único jugador sin retirarse, se lleva el bote sin pasar por el administrador.
+
+### Póker físico (offline y online)
+
+- Las cartas son siempre reales y la app no las conoce. Avisa al repartidor de cuándo repartir las cartas iniciales, el flop, el turn y el river.
+- En el showdown, la app calcula el bote principal y los secundarios. El administrador asigna uno o varios ganadores a cada bote (varios si hay empate), revisa el resumen y lo confirma. Después, la app reparte las fichas.
+- Quien se queda sin fichas puede pedir una recompra al administrador. Si la aprueba, recibe de nuevo el stack inicial. No hay límite de recompras mientras el administrador las apruebe. Propuesta: solo entre manos.
+- Se puede pedir entrar en una partida empezada, pero solo entre manos y hasta 9 jugadores. El administrador acepta o rechaza la petición. Quien entra recibe el stack inicial y juega desde la siguiente mano.
+- Propuesta para la mesa offline: el administrador es quien tiene el dispositivo. Las acciones de administración, las recompras y las entradas piden una confirmación explícita en pantalla. La partida se guarda en el dispositivo con un formato versionado, como el marcador de Chinchón.
+
+### Póker digital (fase 4)
+
+- Baraja americana de 52 cartas. La Edge Function reparte con aleatoriedad segura y las manos son privadas, con el mismo patrón que `room_game_hands`.
+- Resolución automática: la mejor mano de 5 cartas entre las 7 disponibles, con el ranking estándar y desempates por kickers.
+- Quien se queda sin fichas queda eliminado y no puede volver a entrar.
+
+### Arquitectura propuesta
+
+- Dominio puro y sin dependencias, siguiendo la convención de `src/domain/` (importaciones con extensión `.ts` para Deno):
+  - `src/domain/poker.ts`: estado de la mesa, configuración, acciones, turnos, fases, botes, deshacer e intervenciones del administrador. Expone `startPokerGame` y `applyPokerAction(state, actorId, action, now)`, que devuelve `{ ok, state }` o `{ ok: false, error }`, como en el Chinchón digital.
+  - `src/domain/pokerChips.ts`: denominaciones, colores y distribución de un importe en fichas.
+  - `src/domain/pokerHands.ts` (fase 4): evaluador de manos.
+  - El estado indica el origen de las cartas (`cards: 'physical' | 'digital'`). En el modo físico, el motor espera los avisos al repartidor y la acción del administrador que asigna los botes. En el digital, reparte y resuelve solo.
+- Mesa offline: la ruta `/fisico/poker`, una interfaz propia y almacenamiento local versionado en `src/infrastructure/storage/`.
+- Sala online:
+  - Una columna `game_type` en `rooms` (`chinchon`, `poker-physical` o `poker-digital`).
+  - Asientos de 0 a 8 y un límite de jugadores por juego en `join_private_room`.
+  - Peticiones de entrada entre manos que aprueba el administrador.
+  - Una Edge Function `poker-game` con el mismo patrón que `chinchon-game`. En el modo físico no hay secretos, así que basta con la vista común; en el digital se usan además las manos privadas.
+  - La función de guardado se generaliza o se duplica como `save_poker_game`. `npm run sync:edge` también copia el motor de póker.
+- Las ausencias y la pausa de la sala online reutilizan la política general de presencia, que todavía está pendiente en la Fase 4.
+
 ## Deshacer
 
 Se mantiene un historial de acciones dentro de la ronda:

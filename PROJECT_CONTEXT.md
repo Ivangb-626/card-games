@@ -18,8 +18,8 @@ El MVP se centra en experiencia de usuario, representación visual de cartas, ga
 |---|---|
 | Producto | Aplicación de cartas con modo físico y modo digital privado por invitación. |
 | Nombre temporal | Card Games. El nombre definitivo queda pendiente. |
-| Modalidad física | Marcador de Chinchón por rondas para 2–4 jugadores, ampliable a 5–6 con aviso; debe funcionar sin red mediante PWA. |
-| Modalidad digital | Chinchón será el primer hito y Texas Hold'em el siguiente hito digital. |
+| Modalidad física | Marcador de Chinchón por rondas para 2–4 jugadores, ampliable a 5–6 con aviso; debe funcionar sin red mediante PWA. Póker físico con cartas reales y fichas virtuales: mesa offline en un solo dispositivo y sala online con un móvil por jugador. |
+| Modalidad digital | Chinchón es el primer hito. El póker digital llega después del póker físico y reutiliza su motor. |
 | Barajas | Baraja española y baraja americana. |
 | Chinchón | 2-4 jugadores (el marcador físico admite 5–6 con aviso), 7 cartas por jugador y reglas configurables para admitir variantes. |
 | Cierre en chinchón | Se aparta una carta y, con las otras 7, solo puede quedar una carta suelta de 5 o menos (nunca un comodín). |
@@ -29,7 +29,13 @@ El MVP se centra en experiencia de usuario, representación visual de cartas, ga
 | Puntuación | Se contabilizan los puntos de las cartas que quedan sin combinar, con un máximo de 70 por ronda. |
 | Rondas digitales | La siguiente ronda la inicia el anfitrión o dos jugadores no anfitriones con «Listo» (uno si solo hay uno). |
 | Fin de partida | 100 puntos es el máximo para seguir en juego; con 101 o más, el jugador queda fuera. Termina cuando, al cierre de una ronda, solo queda un jugador con 100 puntos o menos, o cuando alguien llega a -50. Quien queda fuera puede reengancharse justo antes de la siguiente ronda con la puntuación del jugador en juego con más puntos, siempre que queden al menos dos jugadores en juego. |
-| Póker | Texas Hold'em digital básico completo: ciegas, fichas virtuales, reparto automático, turnos, apuestas, all-in y resolución automática de manos; 2-9 jugadores. Torneos, recompensas y variantes quedan fuera del alcance inicial. |
+| Póker | Texas Hold'em No Limit para 2-9 jugadores con un motor compartido por todos los modos. Orden: motor, mesa física offline, sala física online y póker digital (reparto y resolución automáticos). Torneos, recompensas y variantes quedan fuera del alcance inicial. |
+| Fichas y ciegas de póker | El anfitrión configura el stack inicial y las ciegas (por defecto 1.000 y 10/20), que no cambian durante la partida. Las fichas tienen denominaciones de 1, 5, 10, 25, 100, 500 y 1.000 con color propio, y la distribución de cada stack se calcula automáticamente. |
+| Póker físico | La app no conoce las cartas: guía turnos y fases, y avisa al repartidor. El administrador asigna el ganador de cada bote (con empates) y revisa el resultado antes de confirmarlo. Quien se queda sin fichas puede pedir recompras ilimitadas, siempre que el administrador las apruebe. Se puede entrar entre manos con aprobación, hasta 9 jugadores. |
+| Póker digital | Quien se queda sin fichas queda eliminado y no puede volver a entrar. |
+| Fin de partida de póker | Termina cuando solo queda un jugador con fichas o cuando el anfitrión la finaliza. Se muestra la clasificación final. |
+| Administración del póker | El administrador puede actuar por un ausente (solo pasar o retirarse), corregir stacks indicando el motivo, anular la mano devolviendo las apuestas, expulsar a un jugador (sus fichas salen de la mesa) y pausar o reanudar. Todo queda registrado. |
+| Deshacer en póker | Excepción a «Correcciones»: solo se puede deshacer el último movimiento propio, en los 10 segundos siguientes, si nadie ha actuado después y no se ha revelado ninguna carta. |
 | Invitados | Nombre temporal sin registro obligatorio e identidad persistida localmente en el mismo dispositivo para reincorporarse. |
 | Invitaciones | Código corto y enlace compartible con validez de 24 horas; QR queda como mejora futura. |
 | Login futuro | Opcional, destinado a añadir amigos y perfiles. No será obligatorio. |
@@ -55,6 +61,10 @@ Estas opciones no están decididas y deben resolverse antes de una implementaci�
 - Definición detallada del reenganche y su interacción con variantes de puntuación.
 - Qué comprobaciones de integridad pueden abortar o recuperar una partida.
 - Estrategia de sincronización offline/online para el modo físico PWA.
+- Póker: cómo se ordena la clasificación final cuando ha habido recompras (fichas finales o balance neto).
+- Póker digital: qué manos se enseñan en el showdown (todas o con opción de no mostrar la perdedora) y si se puede entrar entre manos.
+- Póker: temporizador de turno opcional o solo la pausa general por ausencia.
+- Póker: confirmar las propuestas marcadas en `TECHNICAL_DESIGN.md` (sin ante, reglas de heads-up, ficha sobrante, expulsión durante una mano, recompras solo entre manos y administración de la mesa offline).
 
 ## Principios de producto
 

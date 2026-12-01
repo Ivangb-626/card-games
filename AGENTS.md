@@ -28,7 +28,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 
 - Modos físico y digital privado por invitación.
 - Barajas española y americana.
-- Chinchón primero y Texas Hold'em como siguiente hito digital.
+- Chinchón primero. Después, póker Texas Hold'em No Limit con un motor compartido, en este orden: mesa física offline, sala física online y póker digital.
 - Chinchón para 2-4 jugadores y 7 cartas por jugador. El marcador físico admite además 5 o 6 jugadores, con un aviso de que no es lo tradicional.
 - Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), cierre con como mucho una carta suelta de 5 o menos, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
 - Póker Texas Hold'em para 2-9 jugadores.
@@ -40,7 +40,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Supabase Postgres para persistencia, Supabase Realtime para sincronización y RLS por pertenencia a sala.
 - Historial cronológico de eventos válidos con jugador, tipo, datos, versión y fecha; checkpoints por ronda para deshacer sin alterar el historial.
 - Tras 30 segundos sin volver, la partida queda pausada indefinidamente; el anfitrión puede jugar temporalmente por el ausente o expulsarlo, sin ventajas mecánicas.
-- Texas Hold'em digital inicial completo para 2-9 jugadores con ciegas, fichas, apuestas, turnos, all-in y resolución automática; torneos, recompensas y variantes quedan fuera de alcance.
+- Póker: el anfitrión configura stack y ciegas, que son constantes. En el modo físico, el administrador asigna los botes y aprueba recompras y entradas entre manos; en el digital, sin fichas se queda eliminado. Deshacer en póker: solo el último movimiento propio, en 10 segundos. Las intervenciones del administrador quedan registradas. Torneos, recompensas y variantes quedan fuera de alcance. Detalle en `TECHNICAL_DESIGN.md`, sección «Póker».
 - Sala expirada a los 30 minutos.
 - Persistencia tras cerrar el navegador.
 - Modo físico offline/PWA.
