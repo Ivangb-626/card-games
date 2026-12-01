@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { PokerAvailableActions, PokerBettingAction } from '../domain/poker'
 import {
   addChipCounts,
@@ -8,6 +8,7 @@ import {
   emptyChipCounts,
   exchangeChip,
   exchangeOptions,
+  fewestChips,
   splitChips,
   type ChipCounts,
   type ChipDenomination,
@@ -36,7 +37,10 @@ const copy = {
     returnChip: (value: number, count: number) => `Devolver una ficha de ${value} (hay ${count} en la apuesta)`,
     putting: (amount: number, total: number) => `Pones ${amount} · apuesta total ${total}`,
     presetMin: 'Mínimo',
+    presetCall: 'Igualar',
     presetHalf: '½ bote',
+    alreadyIn: (amount: number) => `Ya puestas en esta calle: ${amount}`,
+    minimumReady: 'Ya tienes puesto el mínimo para seguir: confírmalo o añade más fichas.',
     presetPot: 'Bote',
     clear: 'Recoger fichas',
     betTo: (amount: number) => `Apostar ${amount}`,
@@ -65,7 +69,10 @@ const copy = {
     returnChip: (value: number, count: number) => `Take back a ${value} chip (${count} in the bet)`,
     putting: (amount: number, total: number) => `Putting in ${amount} · total bet ${total}`,
     presetMin: 'Minimum',
+    presetCall: 'Call',
     presetHalf: '½ pot',
+    alreadyIn: (amount: number) => `Already in this street: ${amount}`,
+    minimumReady: 'The minimum to stay in is already in: confirm it or add more chips.',
     presetPot: 'Pot',
     clear: 'Take chips back',
     betTo: (amount: number) => `Bet ${amount}`,
@@ -120,12 +127,29 @@ export function chipBetDecision(
 }
 
 /**
+ * Lo mínimo para seguir en la mano, que la bandeja trae ya puesto: igualar si hay algo que igualar o, si
+ * nadie ha apostado en la calle, la apuesta mínima. Con la opción de la ciega grande no se pone nada.
+ */
+export function minimumPutting(available: PokerAvailableActions, stack: number, seatBet: number, currentBet: number): number {
+  const toCall = currentBet - seatBet
+  if (toCall > 0) return Math.min(toCall, stack)
+  if (currentBet === 0 && available.raise?.kind === 'bet') return Math.min(available.raise.min - seatBet, stack)
+  return 0
+}
+
+function initialChips(playerChips: ChipCounts, putting: number): Chips {
+  const split = splitChips(playerChips, putting)
+  return split ? { inventory: split.rest, tray: split.taken } : { inventory: playerChips, tray: emptyChipCounts() }
+}
+
+/**
  * Apuesta con fichas: el jugador ve las suyas, elige cuáles poner y puede cambiar una ficha por otras más
- * pequeñas. Nunca puede poner más de las que tiene. Se monta de nuevo en cada turno con la apuesta vacía.
+ * pequeñas. Nunca puede poner más de las que tiene. Se monta de nuevo en cada turno con lo mínimo ya puesto.
  */
 export function PokerBetControls({ language, available, chips: playerChips, seatBet, currentBet, potTotal, onChipsChange, onAction }: Props) {
   const t = copy[language]
-  const [chips, setChips] = useState<Chips>(() => ({ inventory: playerChips, tray: emptyChipCounts() }))
+  const minimum = minimumPutting(available, chipCountsTotal(playerChips), seatBet, currentBet)
+  const [chips, setChips] = useState<Chips>(() => initialChips(playerChips, minimum))
   const [exchanging, setExchanging] = useState(false)
   const [exchangeFrom, setExchangeFrom] = useState<ChipDenomination | null>(null)
   const rackRef = useRef<HTMLDivElement>(null)
@@ -133,6 +157,12 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   const stack = chipCountsTotal(chips.inventory) + chipCountsTotal(chips.tray)
   const putting = chipCountsTotal(chips.tray)
   const to = seatBet + putting
+
+  // Si para poner el mínimo ha hecho falta cambiar una ficha, el jugador tiene ahora otras fichas.
+  useEffect(() => {
+    const all = addChipCounts(chips.inventory, chips.tray)
+    if (CHIP_DENOMINATIONS.some((value) => all[value] !== playerChips[value])) onChipsChange(all)
+  }, [])
 
   /** El bote de la cabecera de la mesa, adonde van las fichas al confirmar la jugada. */
   const potElement = () => document.querySelector('.poker-pot')
@@ -193,11 +223,13 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
     : null
 
   const presets = (() => {
-    if (!available.raise) return []
-    const { min, max } = available.raise
     const toCall = currentBet - seatBet
+    const call = toCall > 0 ? [{ label: t.presetCall, value: seatBet + Math.min(toCall, stack) }] : []
+    if (!available.raise) return call
+    const { min, max } = available.raise
     const clamp = (value: number) => Math.min(max, Math.max(min, Math.round(value)))
     return [
+      ...call,
       { label: t.presetMin, value: min },
       { label: t.presetHalf, value: clamp(currentBet + (potTotal + toCall) / 2) },
       { label: t.presetPot, value: clamp(currentBet + potTotal + toCall) },
@@ -211,9 +243,7 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
     <div className="poker-bet">
       <div className="poker-action-buttons">
         <button className="button secondary" type="button" onClick={() => act({ type: 'fold' }, [])}>{t.fold}</button>
-        {available.canCheck
-          ? <button className="button secondary" type="button" onClick={() => act({ type: 'check' }, [])}>{t.check}</button>
-          : <button className="button secondary" type="button" onClick={() => act({ type: 'call' }, chipsForFlight(available.callAmount))}>{t.call(available.callAmount)}</button>}
+        {available.canCheck && <button className="button secondary" type="button" onClick={() => act({ type: 'check' }, [])}>{t.check}</button>}
         {available.canAllIn && (
           <button className="button secondary" type="button" onClick={() => act({ type: 'all-in' }, chipsForFlight(stack))}>{t.allIn(seatBet + stack)}</button>
         )}
@@ -267,6 +297,20 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
 
         <div ref={trayRef} className="poker-chip-tray">
           <p>{t.yourBet}</p>
+          {seatBet > 0 && (
+            <div className="poker-chip-locked">
+              <span className="poker-chip-buttons" aria-hidden="true">
+                {fewestChips(seatBet).map((stack) => (
+                  <span key={stack.denomination} className="chip-stack">
+                    {Array.from({ length: Math.min(stack.count, 3) }, (_, index) => (
+                      <span key={index} className={`chip chip-${CHIP_COLORS[stack.denomination]}`}>{CHIP_LABELS[stack.denomination]}</span>
+                    ))}
+                  </span>
+                ))}
+              </span>
+              <small>{t.alreadyIn(seatBet)}</small>
+            </div>
+          )}
           {putting === 0 ? <p className="poker-note">{t.emptyBet}</p> : (
             <div className="poker-chip-buttons">
               {denominations.filter((value) => chips.tray[value] > 0).map((value) => (
@@ -300,6 +344,7 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
         {putting > 0 && <button className="text-button" type="button" onClick={() => putAmount(0)}>{t.clear}</button>}
       </div>
 
+      {putting > 0 && putting === minimum && decision?.kind === 'action' && <p className="poker-note">{t.minimumReady}</p>}
       {hint && <p className="poker-note" role="status">{hint}</p>}
       {decision?.kind === 'action' && (
         <button className="button primary poker-bet-submit" type="button" onClick={() => act(decision.action, chipsOf(chips.tray), chips.inventory)}>{decisionLabel(decision.action)}</button>

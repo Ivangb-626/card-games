@@ -1,5 +1,4 @@
 import {
-  isValidPokerConfig,
   type PokerHand,
   type PokerHandSeat,
   type PokerLogEntry,
@@ -109,12 +108,10 @@ function readLog(value: unknown): PokerLogEntry[] | null {
 
 function readState(value: unknown): PokerState | null {
   if (!isRecord(value) || value.mode !== 'physical') return null
+  // Las partidas guardadas antes de fijar la ciega grande al doble de la pequeña se siguen pudiendo cargar.
   const config = value.config
-  if (!isRecord(config) || !isValidPokerConfig({
-    startingStack: config.startingStack as number,
-    smallBlind: config.smallBlind as number,
-    bigBlind: config.bigBlind as number,
-  })) return null
+  if (!isRecord(config) || !isChips(config.smallBlind) || config.smallBlind < 1 || !isChips(config.bigBlind)
+    || config.bigBlind < config.smallBlind || !isChips(config.startingStack) || config.startingStack < config.bigBlind) return null
   const players = readPlayers(value.players)
   if (!players) return null
   const playerIds = new Set(players.map((player) => player.id))

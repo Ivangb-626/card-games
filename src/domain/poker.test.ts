@@ -99,6 +99,7 @@ describe('poker setup', () => {
     expect(startPokerGame(seats, 'zoe')).toEqual({ ok: false, error: 'invalid-player' })
     for (const config of [
       { startingStack: 1000, smallBlind: 20, bigBlind: 10 },
+      { startingStack: 1000, smallBlind: 10, bigBlind: 25 },
       { startingStack: 10, smallBlind: 10, bigBlind: 20 },
       { startingStack: 1000, smallBlind: 0, bigBlind: 20 },
       { startingStack: 1000, smallBlind: 10.5, bigBlind: 20 },
@@ -356,14 +357,14 @@ describe('poker admin', () => {
 
   it('changes the blinds between hands from the next hand on', () => {
     let state = start()
-    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 })).toBe('invalid-phase')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 25 })).toBe('invalid-phase')
     state = act(state, 'ana', { type: 'fold' })
     state = act(state, 'beto', { type: 'fold' })
-    expect(errorOf(state, 'beto', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 })).toBe('not-host')
-    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 50, bigBlind: 25 })).toBe('invalid-config')
-    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 10, bigBlind: 2000 })).toBe('invalid-config')
-    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 10, bigBlind: 20 })).toBe('invalid-action')
-    state = act(state, 'ana', { type: 'change-blinds', smallBlind: 25, bigBlind: 50 }, 9)
+    expect(errorOf(state, 'beto', { type: 'change-blinds', smallBlind: 25 })).toBe('not-host')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 0 })).toBe('invalid-config')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 600 })).toBe('invalid-config')
+    expect(errorOf(state, 'ana', { type: 'change-blinds', smallBlind: 10 })).toBe('invalid-action')
+    state = act(state, 'ana', { type: 'change-blinds', smallBlind: 25 }, 9)
     expect(state.config).toEqual({ startingStack: 1000, smallBlind: 25, bigBlind: 50 })
     expect(last(state.log)).toMatchObject({
       type: 'change-blinds',
@@ -375,6 +376,44 @@ describe('poker admin', () => {
     expect(state.hand).toMatchObject({ currentBet: 50, minRaise: 50, smallBlindId: 'carla', bigBlindId: 'ana' })
     expect(state.hand!.seats.carla.bet).toBe(25)
     expect(pokerAvailableActions(state, 'beto')!.raise!.min).toBe(100)
+  })
+
+  it('lets the admin settle a hand by hand, correcting the pot and paying anyone seated', () => {
+    let state = act(start(), 'ana', { type: 'raise', to: 100 })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'carla', { type: 'fold' })
+    expect(errorOf(state, 'beto', { type: 'settle-manually', pot: 220, payouts: { ana: 220 }, reason: 'x' })).toBe('not-host')
+    expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: 220 }, reason: ' ' })).toBe('reason-required')
+    expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: 200 }, reason: 'x' })).toBe('invalid-amount')
+    expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { zoe: 220 }, reason: 'x' })).toBe('invalid-player')
+    expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: -1, beto: 221 }, reason: 'x' })).toBe('invalid-amount')
+
+    // El bote real es 220, pero faltaban 30 fichas de Carla por contar.
+    state = act(state, 'ana', { type: 'settle-manually', pot: 250, payouts: { ana: 150, carla: 100, beto: 0 }, reason: 'Bote mal contado' }, 4)
+    expect(state.phase).toBe('between-hands')
+    expect(state.players.map((player) => player.stack)).toEqual([1050, 900, 1080])
+    expect(state.lastResult).toMatchObject({
+      manual: true,
+      uncontested: false,
+      pots: [{ amount: 250, winners: ['ana', 'carla'] }],
+      awards: [{ playerId: 'carla', amount: 100 }, { playerId: 'ana', amount: 150 }],
+    })
+    expect(last(state.log)).toMatchObject({
+      type: 'settle-manually',
+      at: 4,
+      previousPot: 220,
+      pot: 250,
+      payouts: { ana: 150, carla: 100 },
+      reason: 'Bote mal contado',
+    })
+  })
+
+  it('brings back a player without chips when the manual settlement pays them', () => {
+    let state = withStacks(start(), { carla: 0 })
+    expect(state.hand!.order).toEqual(['beto', 'ana'])
+    state = act(state, 'ana', { type: 'settle-manually', pot: 40, payouts: { ana: 20, carla: 20 }, reason: 'Devolución' })
+    expect(state.players.find((player) => player.id === 'carla')).toMatchObject({ stack: 20, status: 'playing' })
+    expect(state.lastResult!.players.map((row) => row.playerId)).toEqual(['beto', 'ana', 'carla'])
   })
 
   it('voids a hand returning every bet and keeping the button', () => {

@@ -11,6 +11,7 @@ export const POKER_MAX_REASON_LENGTH = 200
 
 export type PokerMode = 'physical' | 'digital'
 
+/** La ciega grande es siempre el doble de la pequeña. */
 export type PokerConfig = {
   startingStack: number
   smallBlind: number
@@ -84,6 +85,8 @@ export type PokerHandResult = {
   handNumber: number
   /** La mano acabó porque todos los demás se retiraron, sin showdown. */
   uncontested: boolean
+  /** El administrador repartió el bote a mano (`settle-manually`). */
+  manual: boolean
   pots: { amount: number; winners: string[] }[]
   awards: PokerAward[]
   players: PokerHandPlayerResult[]
@@ -102,6 +105,7 @@ export type PokerAdminActionType =
   | 'approve-join'
   | 'reject-join'
   | 'change-blinds'
+  | 'settle-manually'
   | 'finish-game'
 
 /** Registro de las intervenciones del administrador, para que la partida sea transparente. */
@@ -118,6 +122,10 @@ export type PokerLogEntry = {
   winners?: string[][]
   previousBlinds?: { smallBlind: number; bigBlind: number }
   blinds?: { smallBlind: number; bigBlind: number }
+  /** Resolución a mano: bote real, bote corregido y fichas que recibe cada jugador. */
+  previousPot?: number
+  pot?: number
+  payouts?: Record<string, number>
 }
 
 export type PokerUndo = {
@@ -169,7 +177,8 @@ export type PokerAction =
   | { type: 'request-join'; name: string }
   | { type: 'approve-join'; playerId: string }
   | { type: 'reject-join'; playerId: string }
-  | { type: 'change-blinds'; smallBlind: number; bigBlind: number }
+  | { type: 'change-blinds'; smallBlind: number }
+  | { type: 'settle-manually'; pot: number; payouts: Record<string, number>; reason: string }
   | { type: 'finish-game' }
 
 export type PokerError =
@@ -223,8 +232,13 @@ function isChipAmount(value: number): boolean {
 
 export function isValidPokerConfig(config: PokerConfig): boolean {
   return isChipAmount(config.smallBlind) && config.smallBlind >= 1
-    && isChipAmount(config.bigBlind) && config.bigBlind >= config.smallBlind
+    && config.bigBlind === config.smallBlind * 2
     && isChipAmount(config.startingStack) && config.startingStack >= config.bigBlind
+}
+
+/** Configuración a partir de la ciega pequeña: la grande es el doble. */
+export function pokerConfigFor(startingStack: number, smallBlind: number): PokerConfig {
+  return { startingStack, smallBlind, bigBlind: smallBlind * 2 }
 }
 
 function findPlayer(state: PokerState, id: string): PokerPlayer | undefined {
@@ -337,21 +351,39 @@ function finishHand(state: PokerState, pots: { amount: number; winners: string[]
     const oddChips = pot.amount - share * winners.length
     winners.forEach((id, index) => won.set(id, (won.get(id) ?? 0) + share + (index < oddChips ? 1 : 0)))
   }
+  closeHand(state, won, pots, { uncontested, manual: false })
+}
+
+/**
+ * Paga a cada jugador lo que ha ganado y cierra la mano. Al resolverla a mano también puede cobrar alguien
+ * que no jugaba la mano, por ejemplo para devolverle fichas.
+ */
+function closeHand(
+  state: PokerState,
+  won: Map<string, number>,
+  pots: { amount: number; winners: string[] }[],
+  flags: { uncontested: boolean; manual: boolean },
+): void {
+  const hand = state.hand!
+  const ids = [...hand.order, ...[...won.keys()].filter((id) => !hand.order.includes(id))]
+  const before = new Map(ids.map((id) => [id, hand.startStacks[id] ?? findPlayer(state, id)!.stack]))
   for (const [id, amount] of won) findPlayer(state, id)!.stack += amount
-  for (const id of hand.order) {
+  for (const id of ids) {
     const player = findPlayer(state, id)!
     if (player.status === 'playing' && player.stack === 0) player.status = 'busted'
+    if (player.status === 'busted' && player.stack > 0) player.status = 'playing'
   }
   state.lastResult = {
     handNumber: hand.number,
-    uncontested,
+    uncontested: flags.uncontested,
+    manual: flags.manual,
     pots,
-    awards: hand.order.filter((id) => won.has(id)).map((id) => ({ playerId: id, amount: won.get(id)! })),
-    players: hand.order.map((id) => ({
+    awards: ids.filter((id) => won.has(id)).map((id) => ({ playerId: id, amount: won.get(id)! })),
+    players: ids.map((id) => ({
       playerId: id,
-      before: hand.startStacks[id],
+      before: before.get(id)!,
       after: findPlayer(state, id)!.stack,
-      folded: hand.seats[id].folded,
+      folded: hand.seats[id]?.folded ?? false,
     })),
   }
   state.hand = null
@@ -741,7 +773,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
     case 'change-blinds': {
       // Las ciegas solo cambian entre manos y se aplican desde la siguiente; el stack inicial no cambia.
       if (state.phase !== 'between-hands') return fail('invalid-phase')
-      const config = { ...state.config, smallBlind: action.smallBlind, bigBlind: action.bigBlind }
+      const config = pokerConfigFor(state.config.startingStack, action.smallBlind)
       if (!isValidPokerConfig(config)) return fail('invalid-config')
       if (config.smallBlind === state.config.smallBlind && config.bigBlind === state.config.bigBlind) return fail('invalid-action')
       log({
@@ -749,6 +781,26 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
         blinds: { smallBlind: config.smallBlind, bigBlind: config.bigBlind },
       })
       draft.config = config
+      return { ok: true, state: draft }
+    }
+    case 'settle-manually': {
+      // El administrador reparte el bote a mano; puede corregir su total, y la diferencia queda registrada.
+      if ((state.phase !== 'betting' && state.phase !== 'showdown') || !state.hand) return fail('invalid-phase')
+      const reason = typeof action.reason === 'string' ? action.reason.trim().slice(0, POKER_MAX_REASON_LENGTH) : ''
+      if (!reason) return fail('reason-required')
+      if (!isChipAmount(action.pot) || !action.payouts || typeof action.payouts !== 'object') return fail('invalid-amount')
+      const entries = Object.entries(action.payouts)
+      if (!entries.every(([id]) => {
+        const player = findPlayer(state, id)
+        return player !== undefined && player.status !== 'expelled'
+      })) return fail('invalid-player')
+      if (!entries.every(([, amount]) => isChipAmount(amount))) return fail('invalid-amount')
+      const paid = entries.filter(([, amount]) => amount > 0)
+      if (paid.reduce((sum, [, amount]) => sum + amount, 0) !== action.pot) return fail('invalid-amount')
+      const hand = state.hand
+      const previousPot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
+      log({ reason, previousPot, pot: action.pot, payouts: Object.fromEntries(paid) })
+      closeHand(draft, new Map(paid), [{ amount: action.pot, winners: paid.map(([id]) => id) }], { uncontested: false, manual: true })
       return { ok: true, state: draft }
     }
     case 'finish-game': {

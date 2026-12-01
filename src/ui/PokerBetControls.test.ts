@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PokerAvailableActions } from '../domain/poker'
-import { chipBetDecision } from './PokerBetControls'
+import { chipBetDecision, minimumPutting } from './PokerBetControls'
 
 const canRaise: PokerAvailableActions = { canCheck: false, callAmount: 20, raise: { kind: 'raise', min: 40, max: 1000 }, canAllIn: true }
 const onlyCall: PokerAvailableActions = { canCheck: false, callAmount: 50, raise: null, canAllIn: false }
@@ -29,5 +29,23 @@ describe('chipBetDecision', () => {
 
   it('accepts a short all-in call', () => {
     expect(chipBetDecision(onlyCall, 30, 100, 150, 30)).toEqual({ kind: 'action', action: { type: 'all-in' } })
+  })
+})
+
+describe('minimumPutting', () => {
+  it('puts in what is needed to call, capped by the stack', () => {
+    expect(minimumPutting(canRaise, 1000, 0, 20)).toBe(20)
+    expect(minimumPutting(canRaise, 990, 10, 20)).toBe(10)
+    expect(minimumPutting(onlyCall, 30, 100, 150)).toBe(30)
+  })
+
+  it('puts in the minimum bet when nobody has bet in the street', () => {
+    const open: PokerAvailableActions = { canCheck: true, callAmount: 0, raise: { kind: 'bet', min: 20, max: 500 }, canAllIn: true }
+    expect(minimumPutting(open, 500, 0, 0)).toBe(20)
+  })
+
+  it('leaves the tray empty when the big blind can check its option', () => {
+    const option: PokerAvailableActions = { canCheck: true, callAmount: 0, raise: { kind: 'raise', min: 40, max: 1000 }, canAllIn: true }
+    expect(minimumPutting(option, 980, 20, 20)).toBe(0)
   })
 })

@@ -40,7 +40,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Supabase Postgres para persistencia, Supabase Realtime para sincronización y RLS por pertenencia a sala.
 - Historial cronológico de eventos válidos con jugador, tipo, datos, versión y fecha; checkpoints por ronda para deshacer sin alterar el historial.
 - Tras 30 segundos sin volver, la partida queda pausada indefinidamente; el anfitrión puede jugar temporalmente por el ausente o expulsarlo, sin ventajas mecánicas.
-- Póker: el anfitrión configura stack y ciegas; el administrador puede cambiar las ciegas entre manos, con registro. En el modo físico, el administrador asigna los botes y aprueba recompras y entradas entre manos; en el digital, sin fichas se queda eliminado. Deshacer en póker: solo el último movimiento propio, en 10 segundos. Las intervenciones del administrador quedan registradas. Torneos, recompensas y variantes quedan fuera de alcance. Detalle en `TECHNICAL_DESIGN.md`, sección «Póker».
+- Póker: el anfitrión configura stack y ciegas (la grande es siempre el doble de la pequeña); el administrador puede cambiar las ciegas entre manos y resolver una mano a mano, con registro. En el modo físico, el administrador asigna los botes y aprueba recompras y entradas entre manos; en el digital, sin fichas se queda eliminado. Deshacer en póker: solo el último movimiento propio, en 10 segundos. Las intervenciones del administrador quedan registradas. Torneos, recompensas y variantes quedan fuera de alcance. Detalle en `TECHNICAL_DESIGN.md`, sección «Póker».
 - Sala expirada a los 30 minutos.
 - Persistencia tras cerrar el navegador.
 - Modo físico offline/PWA.
