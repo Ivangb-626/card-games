@@ -12,7 +12,19 @@ import {
   type PokerSeat,
   type PokerState,
 } from './poker'
-import { CHIP_COLORS, CHIP_DENOMINATIONS, chipBreakdown } from './pokerChips'
+import {
+  adjustChips,
+  CHIP_COLORS,
+  CHIP_DENOMINATIONS,
+  chipBreakdown,
+  chipCountsTotal,
+  emptyChipCounts,
+  exchangeChip,
+  exchangeOptions,
+  fewestChips,
+  splitChips,
+  toChipCounts,
+} from './pokerChips'
 
 const seats: PokerSeat[] = [
   { id: 'ana', name: 'Ana' },
@@ -235,6 +247,14 @@ describe('poker pots and showdown', () => {
       [300, 'playing'], [0, 'busted'], [600, 'playing'],
     ])
     expect(done.lastResult!.awards).toEqual([{ playerId: 'carla', amount: 400 }, { playerId: 'ana', amount: 300 }])
+    expect(done.lastResult).toMatchObject({
+      uncontested: false,
+      players: [
+        { playerId: 'beto', before: 300, after: 0, folded: false },
+        { playerId: 'carla', before: 500, after: 600, folded: false },
+        { playerId: 'ana', before: 100, after: 300, folded: false },
+      ],
+    })
     expect(last(done.log)).toMatchObject({ type: 'award-pots', actorId: 'ana', at: 5, handNumber: 1 })
   })
 
@@ -255,6 +275,14 @@ describe('poker pots and showdown', () => {
     expect(state.phase).toBe('between-hands')
     expect(stackOf(state, 'carla')).toBe(1010)
     expect(state.lastResult!.awards).toEqual([{ playerId: 'carla', amount: 30 }])
+    expect(state.lastResult).toMatchObject({
+      uncontested: true,
+      players: [
+        { playerId: 'beto', before: 1000, after: 990, folded: true },
+        { playerId: 'carla', before: 1000, after: 1010, folded: false },
+        { playerId: 'ana', before: 1000, after: 1000, folded: true },
+      ],
+    })
     expect(pokerStandings(state).map((player) => player.id)).toEqual(['carla', 'ana', 'beto'])
 
     expect(errorOf(state, 'beto', { type: 'start-hand' })).toBe('not-host')
@@ -398,6 +426,30 @@ describe('poker admin', () => {
     expect(errorOf(digital, 'dani', { type: 'request-join', name: 'Dani' })).toBe('not-available-in-mode')
   })
 
+  it('lets an expelled player come back to the same seat with the starting stack', () => {
+    let state = act(start(), 'ana', { type: 'expel', playerId: 'beto' })
+    state = act(state, 'beto', { type: 'request-join', name: 'Beto' })
+    expect(errorOf(state, 'ana', { type: 'approve-join', playerId: 'beto' })).toBe('invalid-phase')
+    state = act(state, 'ana', { type: 'void-hand' })
+    state = act(state, 'ana', { type: 'approve-join', playerId: 'beto' })
+    expect(state.players.map((player) => [player.id, player.stack, player.status])).toEqual([
+      ['ana', 1000, 'playing'], ['beto', 1000, 'playing'], ['carla', 1000, 'playing'],
+    ])
+    expect(errorOf(state, 'beto', { type: 'request-join', name: 'Beto' })).toBe('invalid-player')
+    expect(act(state, 'ana', { type: 'start-hand' }).hand!.order).toEqual(['beto', 'carla', 'ana'])
+  })
+
+  it('seats a new player after the admin has expelled everyone else', () => {
+    let state = act(start(), 'ana', { type: 'expel', playerId: 'beto' })
+    state = act(state, 'ana', { type: 'expel', playerId: 'carla' })
+    expect(state.phase).toBe('between-hands')
+    expect(errorOf(state, 'ana', { type: 'start-hand' })).toBe('not-enough-players')
+    state = act(state, 'dani', { type: 'request-join', name: 'Beto' })
+    state = act(state, 'ana', { type: 'approve-join', playerId: 'dani' })
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.hand).toMatchObject({ order: ['ana', 'dani'], activePlayerId: 'dani' })
+  })
+
   it('does not seat more than nine players', () => {
     const nine = Array.from({ length: 9 }, (_, index) => ({ id: index === 0 ? 'ana' : `p${index}`, name: `P${index}` }))
     let state = act(start(nine), 'ana', { type: 'void-hand' })
@@ -410,6 +462,7 @@ describe('poker admin', () => {
   it('finishes the game returning the bets of the hand in progress', () => {
     let state = act(start(), 'ana', { type: 'raise', to: 300 })
     expect(errorOf(state, 'beto', { type: 'finish-game' })).toBe('not-host')
+    expect(act(act(state, 'ana', { type: 'pause' }), 'ana', { type: 'finish-game' }).phase).toBe('finished')
     state = act(state, 'ana', { type: 'finish-game' })
     expect(state.phase).toBe('finished')
     expect(state.hand).toBeNull()
@@ -435,6 +488,49 @@ describe('poker chips', () => {
       expect(total).toBe(amount)
     }
     expect(chipBreakdown(0)).toEqual([])
+  })
+
+  it('pushes a bet with the fewest chips', () => {
+    expect(fewestChips(40)).toEqual([{ denomination: 25, count: 1 }, { denomination: 10, count: 1 }, { denomination: 5, count: 1 }])
+    expect(fewestChips(1630)).toEqual([
+      { denomination: 1000, count: 1 },
+      { denomination: 500, count: 1 },
+      { denomination: 100, count: 1 },
+      { denomination: 25, count: 1 },
+      { denomination: 5, count: 1 },
+    ])
+    expect(chipCountsTotal(toChipCounts(fewestChips(987)))).toBe(987)
+  })
+
+  it('takes an amount from a pile, breaking a chip when it does not fit', () => {
+    const pile = { ...emptyChipCounts(), 100: 2, 25: 1 }
+    expect(splitChips(pile, 125)).toEqual({ taken: { ...emptyChipCounts(), 100: 1, 25: 1 }, rest: { ...emptyChipCounts(), 100: 1 } })
+    const broken = splitChips(pile, 30)!
+    expect(chipCountsTotal(broken.taken)).toBe(30)
+    expect(chipCountsTotal(broken.rest)).toBe(195)
+    expect(broken.rest[100]).toBe(1)
+    expect(splitChips(pile, 300)).toBeNull()
+  })
+
+  it('keeps the chips of a player in line with the stack', () => {
+    const pile = { ...emptyChipCounts(), 100: 2, 5: 1 }
+    expect(adjustChips(pile, 205)).toBe(pile)
+    expect(adjustChips(pile, 240)).toEqual({ ...pile, 25: 1, 10: 1 })
+    expect(chipCountsTotal(adjustChips(pile, 12))).toBe(12)
+  })
+
+  it('exchanges a chip for smaller ones of the same value', () => {
+    expect(exchangeOptions(100)).toEqual([
+      { denomination: 25, count: 4 },
+      { denomination: 10, count: 10 },
+      { denomination: 5, count: 20 },
+    ])
+    expect(exchangeOptions(1000)).toEqual([{ denomination: 500, count: 2 }, { denomination: 100, count: 10 }])
+    expect(exchangeOptions(1)).toEqual([])
+    const pile = { ...emptyChipCounts(), 100: 1 }
+    expect(exchangeChip(pile, 100, 25)).toEqual({ ...emptyChipCounts(), 25: 4 })
+    expect(exchangeChip(pile, 100, 1)).toBeNull()
+    expect(exchangeChip(pile, 500, 100)).toBeNull()
   })
 
   it('gives each denomination its own colour', () => {

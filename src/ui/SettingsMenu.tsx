@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { Language } from './language'
 
 const copy = {
-  es: { open: 'Ajustes', title: 'Ajustes', animations: 'Animaciones', animationsHint: 'Movimiento de las cartas y avisos de la mesa.' },
-  en: { open: 'Settings', title: 'Settings', animations: 'Animations', animationsHint: 'Card movement and table cues.' },
+  es: { open: 'Ajustes', title: 'Ajustes', animations: 'Animaciones', animationsHint: 'Movimiento de cartas y fichas, y avisos de la mesa.' },
+  en: { open: 'Settings', title: 'Settings', animations: 'Animations', animationsHint: 'Card and chip movement, and table cues.' },
 } as const
 
 type Props = {

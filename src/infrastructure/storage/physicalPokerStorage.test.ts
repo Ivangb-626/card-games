@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { applyPokerAction, startPokerGame, type PokerState } from '../../domain/poker'
-import { clearPhysicalPoker, loadPhysicalPoker, savePhysicalPoker } from './physicalPokerStorage'
+import { emptyChipCounts } from '../../domain/pokerChips'
+import { clearPhysicalPoker, loadPhysicalPoker, loadPokerChips, savePhysicalPoker, savePokerChips } from './physicalPokerStorage'
 
 const STORAGE_KEY = 'card-games:physical-poker'
 const seats = [{ id: 'ana', name: 'Ana' }, { id: 'beto', name: 'Beto' }, { id: 'carla', name: 'Carla' }]
@@ -65,9 +66,19 @@ describe('Physical poker storage', () => {
     expect(loadPhysicalPoker()).toEqual({ ok: false, error: 'invalid-data' })
   })
 
-  it('clears the saved table', () => {
+  it('clears the saved table and its chips', () => {
     savePhysicalPoker(started())
+    savePokerChips({ ana: { ...emptyChipCounts(), 100: 10 } })
     clearPhysicalPoker()
     expect(loadPhysicalPoker()).toEqual({ ok: true, state: null })
+    expect(loadPokerChips()).toEqual({})
+  })
+
+  it('saves the chips of each player and skips invalid entries', () => {
+    const chips = { ana: { ...emptyChipCounts(), 100: 8, 25: 8 } }
+    savePokerChips(chips)
+    expect(loadPokerChips()).toEqual(chips)
+    window.localStorage.setItem('card-games:physical-poker-chips', JSON.stringify({ version: 1, chips: { ...chips, beto: { 100: -1 } } }))
+    expect(loadPokerChips()).toEqual(chips)
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   applyPokerAction,
   canUndo,
@@ -15,14 +15,23 @@ import {
   startPokerGame,
   type PokerAction,
   type PokerError,
+  type PokerHandResult,
   type PokerLogEntry,
   type PokerPlayer,
   type PokerState,
   type PokerStreet,
 } from '../domain/poker'
-import { CHIP_COLORS, chipBreakdown, type ChipDenomination } from '../domain/pokerChips'
-import { clearPhysicalPoker, loadPhysicalPoker, savePhysicalPoker } from '../infrastructure/storage/physicalPokerStorage'
+import { adjustChips, CHIP_COLORS, CHIP_DENOMINATIONS, chipBreakdown, toChipCounts, type ChipCounts } from '../domain/pokerChips'
+import {
+  clearPhysicalPoker,
+  loadPhysicalPoker,
+  loadPokerChips,
+  savePhysicalPoker,
+  savePokerChips,
+} from '../infrastructure/storage/physicalPokerStorage'
 import type { Language } from './language'
+import { PokerBetControls } from './PokerBetControls'
+import { CHIP_LABELS, chipsForFlight, flyChips } from './pokerChipVisuals'
 
 type StorageStatus = 'loading' | 'ready' | 'unavailable' | 'invalid-data' | 'save-failed'
 type SetupError = 'names-empty' | 'names-duplicate' | 'config'
@@ -31,6 +40,7 @@ type Dialog =
   | { kind: 'finish' }
   | { kind: 'new-game' }
   | { kind: 'join' }
+  | { kind: 'rejoin'; playerId: string }
   | { kind: 'expel'; playerId: string }
   | { kind: 'rebuy'; playerId: string }
   | { kind: 'adjust'; playerId: string }
@@ -68,16 +78,6 @@ const copy = {
     pot: 'Bote',
     turnOf: (name: string) => `Turno de ${name}`,
     passDevice: 'Pásale el dispositivo.',
-    fold: 'Retirarse',
-    check: 'Pasar',
-    call: (amount: number) => `Igualar ${amount}`,
-    bet: (amount: number) => `Apostar ${amount}`,
-    raise: (amount: number) => `Subir a ${amount}`,
-    allIn: (amount: number) => `All-in ${amount}`,
-    amount: 'Cantidad',
-    presetMin: 'Mínimo',
-    presetHalf: '½ bote',
-    presetPot: 'Bote',
     undo: (name: string, seconds: number) => `Deshacer la jugada de ${name} (${seconds} s)`,
     button: 'Botón',
     smallBlindBadge: 'CP',
@@ -98,11 +98,31 @@ const copy = {
     correct: 'Corregir',
     lastResult: (number: number) => `Mano ${number}`,
     wins: (name: string, amount: number) => `${name} gana ${amount}`,
+    tabsLabel: 'Entre manos',
+    summaryTab: (number: number) => `Resumen de la mano ${number}`,
+    tableTab: 'Mesa',
+    summaryTitle: (number: number) => `Mano ${number} terminada`,
+    uncontestedText: (name: string) => `Todos los demás se retiraron: ${name} se lleva el bote sin enseñar las cartas.`,
+    showdownText: 'La mano se resolvió en el showdown.',
+    totalPot: 'Bote total',
+    potsTitle: 'Botes',
+    potTo: (label: string, amount: number, names: string) => `${label} · ${amount} → ${names}`,
+    and: ' y ',
+    chipsTitle: 'Fichas de cada jugador',
+    colPlayer: 'Jugador',
+    colBefore: 'Antes',
+    colAfter: 'Después',
+    colDiff: 'Diferencia',
+    winner: 'Gana',
     nextHand: (number: number) => `Empezar mano ${number}`,
     notEnough: 'Hacen falta al menos dos jugadores con fichas. Aprueba una recompra o termina la partida.',
     addLatePlayer: 'Añadir jugador',
     joinName: 'Nombre del nuevo jugador',
     joinConfirm: (amount: number) => `Sentarlo con ${amount} fichas`,
+    joinHint: 'Si escribes el nombre de un jugador expulsado, vuelve a su asiento.',
+    outOfTable: 'Fuera de la mesa',
+    rejoin: (name: string) => `Volver a sentar a ${name}`,
+    rejoinConfirm: (name: string, amount: number) => `${name} vuelve a su asiento con ${amount} fichas y juega desde la siguiente mano.`,
     adminTitle: 'Administración',
     pause: 'Pausar',
     resume: 'Reanudar',
@@ -123,7 +143,22 @@ const copy = {
     confirm: 'Confirmar',
     log: (count: number) => `Registro del administrador (${count})`,
     logEmpty: 'Todavía no hay intervenciones.',
-    finishedTitle: 'Clasificación final',
+    finishedTitle: 'Partida terminada',
+    winnerText: (name: string, amount: number) => `Gana ${name} con ${amount} fichas.`,
+    tieText: (names: string, amount: number) => `Empate con ${amount} fichas entre ${names}.`,
+    noWinnerText: 'Nadie terminó con fichas.',
+    statsHands: (count: number) => count === 1 ? '1 mano jugada' : `${count} manos jugadas`,
+    statsBlinds: (small: number, big: number) => `Ciegas ${small}/${big}`,
+    statsStack: (amount: number) => `${amount} fichas iniciales`,
+    standingsTitle: 'Clasificación',
+    colChips: 'Fichas',
+    colNet: 'Balance',
+    colRebuys: 'Recompras',
+    netHint: 'Balance: fichas finales menos todo lo que ha recibido (stack inicial y recompras).',
+    rematch: 'Revancha con los mismos jugadores',
+    setupAgain: 'Preparar otra mesa',
+    newGameRunning: 'Se borra la partida en curso y vuelves a preparar la mesa con los mismos jugadores.',
+    gameTools: 'Partida',
     rebuys: (count: number) => count === 1 ? '1 recompra' : `${count} recompras`,
     expelled: 'Expulsado',
     newGame: 'Nueva partida',
@@ -193,16 +228,6 @@ const copy = {
     pot: 'Pot',
     turnOf: (name: string) => `${name}'s turn`,
     passDevice: 'Hand them the device.',
-    fold: 'Fold',
-    check: 'Check',
-    call: (amount: number) => `Call ${amount}`,
-    bet: (amount: number) => `Bet ${amount}`,
-    raise: (amount: number) => `Raise to ${amount}`,
-    allIn: (amount: number) => `All-in ${amount}`,
-    amount: 'Amount',
-    presetMin: 'Minimum',
-    presetHalf: '½ pot',
-    presetPot: 'Pot',
     undo: (name: string, seconds: number) => `Undo ${name}'s move (${seconds} s)`,
     button: 'Button',
     smallBlindBadge: 'SB',
@@ -223,11 +248,31 @@ const copy = {
     correct: 'Change',
     lastResult: (number: number) => `Hand ${number}`,
     wins: (name: string, amount: number) => `${name} wins ${amount}`,
+    tabsLabel: 'Between hands',
+    summaryTab: (number: number) => `Hand ${number} summary`,
+    tableTab: 'Table',
+    summaryTitle: (number: number) => `Hand ${number} finished`,
+    uncontestedText: (name: string) => `Everyone else folded: ${name} takes the pot without showing.`,
+    showdownText: 'The hand was settled at showdown.',
+    totalPot: 'Total pot',
+    potsTitle: 'Pots',
+    potTo: (label: string, amount: number, names: string) => `${label} · ${amount} → ${names}`,
+    and: ' and ',
+    chipsTitle: 'Chips of each player',
+    colPlayer: 'Player',
+    colBefore: 'Before',
+    colAfter: 'After',
+    colDiff: 'Change',
+    winner: 'Wins',
     nextHand: (number: number) => `Start hand ${number}`,
     notEnough: 'At least two players need chips. Approve a rebuy or finish the game.',
     addLatePlayer: 'Add player',
     joinName: 'New player name',
     joinConfirm: (amount: number) => `Seat them with ${amount} chips`,
+    joinHint: 'If you type the name of a removed player, they go back to their seat.',
+    outOfTable: 'Off the table',
+    rejoin: (name: string) => `Seat ${name} again`,
+    rejoinConfirm: (name: string, amount: number) => `${name} goes back to their seat with ${amount} chips and plays from the next hand.`,
     adminTitle: 'Admin',
     pause: 'Pause',
     resume: 'Resume',
@@ -248,7 +293,22 @@ const copy = {
     confirm: 'Confirm',
     log: (count: number) => `Admin log (${count})`,
     logEmpty: 'No interventions yet.',
-    finishedTitle: 'Final standings',
+    finishedTitle: 'Game over',
+    winnerText: (name: string, amount: number) => `${name} wins with ${amount} chips.`,
+    tieText: (names: string, amount: number) => `Tie at ${amount} chips between ${names}.`,
+    noWinnerText: 'Nobody finished with chips.',
+    statsHands: (count: number) => count === 1 ? '1 hand played' : `${count} hands played`,
+    statsBlinds: (small: number, big: number) => `Blinds ${small}/${big}`,
+    statsStack: (amount: number) => `${amount} starting chips`,
+    standingsTitle: 'Standings',
+    colChips: 'Chips',
+    colNet: 'Net',
+    colRebuys: 'Rebuys',
+    netHint: 'Net: final chips minus everything received (starting stack and rebuys).',
+    rematch: 'Rematch with the same players',
+    setupAgain: 'Set up another table',
+    newGameRunning: 'The current game is deleted and you set up the table again with the same players.',
+    gameTools: 'Game',
     rebuys: (count: number) => count === 1 ? '1 rebuy' : `${count} rebuys`,
     expelled: 'Removed',
     newGame: 'New game',
@@ -289,19 +349,111 @@ const copy = {
   },
 }
 
-const CHIP_LABELS: Record<ChipDenomination, string> = { 1: '1', 5: '5', 10: '10', 25: '25', 100: '100', 500: '500', 1000: '1K' }
-
-/** Fichas que representan un importe; el número se muestra aparte para los lectores de pantalla. */
-function ChipPile({ amount }: { amount: number }) {
+/** Fichas de un jugador; el importe se muestra aparte para los lectores de pantalla. */
+function ChipPile({ counts }: { counts: ChipCounts }) {
   return (
     <span className="chip-pile" aria-hidden="true">
-      {chipBreakdown(amount).map((stack) => (
-        <span className="chip-column" key={stack.denomination}>
-          <span className={`chip chip-${CHIP_COLORS[stack.denomination]}`}>{CHIP_LABELS[stack.denomination]}</span>
-          {stack.count > 1 && <small>×{stack.count}</small>}
+      {[...CHIP_DENOMINATIONS].reverse().filter((value) => counts[value] > 0).map((value) => (
+        <span className="chip-column" key={value}>
+          <span className={`chip chip-${CHIP_COLORS[value]}`}>{CHIP_LABELS[value]}</span>
+          {counts[value] > 1 && <small>×{counts[value]}</small>}
         </span>
       ))}
     </span>
+  )
+}
+
+/** Fichas de un jugador ajustadas a su stack; sin fichas guardadas, se reparten a partir del stack. */
+function chipsFor(saved: ChipCounts | undefined, stack: number): ChipCounts {
+  return adjustChips(saved ?? toChipCounts(chipBreakdown(stack)), stack)
+}
+
+type Copy = (typeof copy)[Language]
+
+/**
+ * Resumen de una mano terminada: cómo acabó, quién se llevó cada bote y cuántas fichas ganó o perdió cada
+ * jugador. Al mostrarse por primera vez, las fichas vuelan del bote a cada ganador.
+ */
+function HandSummary({ t, result, nameOf, animatedHand }: {
+  t: Copy
+  result: PokerHandResult
+  nameOf: (id?: string) => string
+  /** Última mano animada, para no repetir la animación al volver a la pestaña. */
+  animatedHand: { current: number | null }
+}) {
+  const potRef = useRef<HTMLParagraphElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const total = result.pots.reduce((sum, pot) => sum + pot.amount, 0)
+  const winners = new Set(result.awards.map((award) => award.playerId))
+
+  useEffect(() => {
+    if (animatedHand.current === result.handNumber) return
+    animatedHand.current = result.handNumber
+    result.awards.forEach((award, index) => {
+      const target = tableRef.current?.querySelector(`[data-player="${CSS.escape(award.playerId)}"] .poker-summary-diff`) ?? null
+      flyChips(potRef.current, target, chipsForFlight(award.amount), { delay: 250 + index * 350, stagger: 80 })
+    })
+  }, [result.handNumber])
+
+  return (
+    <section className="poker-summary" aria-labelledby="poker-summary-title">
+      <div className="poker-summary-head">
+        <div>
+          <h2 id="poker-summary-title">{t.summaryTitle(result.handNumber)}</h2>
+          <p className="poker-note">
+            {result.uncontested ? t.uncontestedText(nameOf(result.awards[0]?.playerId)) : t.showdownText}
+          </p>
+        </div>
+        <p className="poker-pot" ref={potRef}><span>{t.totalPot}</span> <strong>{total}</strong></p>
+      </div>
+      {!result.uncontested && (
+        <>
+          <h3>{t.potsTitle}</h3>
+          <ul className="poker-summary-pots">
+            {result.pots.map((pot, index) => (
+              <li key={index}>{t.potTo(index === 0 ? t.mainPot : t.sidePot(index), pot.amount, pot.winners.map(nameOf).join(t.and))}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>{t.chipsTitle}</h3>
+      <table className="poker-summary-table" ref={tableRef}>
+        <thead>
+          <tr>
+            <th scope="col">{t.colPlayer}</th>
+            <th scope="col">{t.colBefore}</th>
+            <th scope="col">{t.colAfter}</th>
+            <th scope="col">{t.colDiff}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.players.map((row) => {
+            const diff = row.after - row.before
+            const award = result.awards.findIndex((candidate) => candidate.playerId === row.playerId)
+            return (
+              <tr
+                key={row.playerId}
+                data-player={row.playerId}
+                className={award >= 0 ? 'is-winner' : undefined}
+                style={award >= 0 ? { animationDelay: `${700 + award * 350}ms` } : undefined}
+              >
+                <th scope="row">
+                  {nameOf(row.playerId)}
+                  {winners.has(row.playerId) && <span className="poker-badges"><span>{t.winner}</span></span>}
+                  {row.folded && <span className="poker-badges"><span>{t.folded}</span></span>}
+                  {row.after === 0 && <span className="poker-badges"><span>{t.busted}</span></span>}
+                </th>
+                <td>{row.before}</td>
+                <td>{row.after}</td>
+                <td className={`poker-summary-diff${diff > 0 ? ' is-up' : diff < 0 ? ' is-down' : ''}`}>
+                  {diff > 0 ? `+${diff}` : diff}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
   )
 }
 
@@ -323,14 +475,17 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
   const [actionError, setActionError] = useState<PokerError | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [dialogText, setDialogText] = useState({ amount: '', reason: '', name: '' })
-  const [amountDraft, setAmountDraft] = useState('')
   const [awardWinners, setAwardWinners] = useState<string[][]>([])
   const [reviewingAward, setReviewingAward] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  const [chipSets, setChipSets] = useState<Record<string, ChipCounts>>({})
+  const [betweenTab, setBetweenTab] = useState<'summary' | 'table'>('summary')
+  const animatedHand = useRef<number | null>(null)
 
   useEffect(() => {
     const result = loadPhysicalPoker()
     if (result.ok) {
+      setChipSets(loadPokerChips())
       setGame(result.state)
       setStorageStatus('ready')
     } else {
@@ -342,6 +497,33 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     if (!game || storageStatus === 'loading' || storageStatus === 'unavailable') return
     setStorageStatus(savePhysicalPoker(game) ? 'ready' : 'save-failed')
   }, [game])
+
+  // Las fichas de cada jugador siguen a su stack: al ganar un bote se añaden y al pagar se retiran.
+  useEffect(() => {
+    if (!game) return
+    setChipSets((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const player of game.players) {
+        const counts = chipsFor(current[player.id], player.stack)
+        if (counts !== current[player.id]) {
+          next[player.id] = counts
+          changed = true
+        }
+      }
+      return changed ? next : current
+    })
+  }, [game])
+
+  useEffect(() => {
+    if (!game || storageStatus === 'loading' || storageStatus === 'unavailable') return
+    savePokerChips(chipSets)
+  }, [chipSets])
+
+  // Al terminar cada mano se abre su resumen.
+  useEffect(() => {
+    if (game?.lastResult) setBetweenTab('summary')
+  }, [game?.lastResult?.handNumber])
 
   // Mientras se puede deshacer, el contador se actualiza cada medio segundo y el botón desaparece al acabar.
   const undo = game?.undo ?? null
@@ -358,15 +540,15 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
   const hand = game?.hand ?? null
   const available = game && hand?.activePlayerId ? pokerAvailableActions(game, hand.activePlayerId) : null
 
+  // La selección se rehace si cambian los botes, por ejemplo al expulsar a alguien en el showdown.
+  const potsKey = game?.phase === 'showdown' && hand
+    ? pokerPots(hand).map((pot) => `${pot.amount}:${pot.eligible.join(',')}`).join('|')
+    : ''
   useEffect(() => {
-    setAmountDraft(available?.raise ? String(available.raise.min) : '')
-  }, [hand?.number, hand?.street, hand?.activePlayerId, hand?.currentBet])
-
-  useEffect(() => {
-    if (game?.phase !== 'showdown' || !game.hand) return
-    setAwardWinners(pokerPots(game.hand).map((pot) => pot.eligible.length === 1 ? [...pot.eligible] : []))
+    if (!potsKey || !hand) return
+    setAwardWinners(pokerPots(hand).map((pot) => pot.eligible.length === 1 ? [...pot.eligible] : []))
     setReviewingAward(false)
-  }, [game?.phase, game?.handNumber])
+  }, [potsKey])
 
   const nameOf = (id?: string) => game?.players.find((player) => player.id === id)?.name ?? '—'
   const errorText = (error: PokerError) => t.errors[error] ?? t.genericError
@@ -417,12 +599,40 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     setGame(result.state)
   }
 
+  /** Borra la partida y vuelve a la preparación, con los jugadores y fichas de la anterior ya escritos. */
   const newGame = () => {
+    if (game) {
+      setNames(game.players.filter((player) => player.status !== 'expelled').map((player) => player.name))
+      setConfigDraft({
+        startingStack: String(game.config.startingStack),
+        smallBlind: String(game.config.smallBlind),
+        bigBlind: String(game.config.bigBlind),
+      })
+    }
     clearPhysicalPoker()
+    setChipSets({})
     setGame(null)
     setDialog(null)
     setActionError(null)
+    setSetupError(null)
     if (storageStatus !== 'unavailable') setStorageStatus('ready')
+  }
+
+  /** Empieza otra partida con los mismos jugadores sentados y la misma configuración. */
+  const rematch = () => {
+    if (!game) return
+    const seats = game.players.filter((player) => player.status !== 'expelled').map((player) => ({ id: player.id, name: player.name }))
+    const hostId = seats.some((seat) => seat.id === game.hostId) ? game.hostId : seats[0]?.id
+    const result = startPokerGame(seats, hostId ?? '', game.config, 'physical')
+    if (!result.ok) {
+      setActionError(result.error)
+      return
+    }
+    setChipSets({})
+    setDialog(null)
+    setActionError(null)
+    setBetweenTab('summary')
+    setGame(result.state)
   }
 
   const storageMessage = storageStatus === 'unavailable' || storageStatus === 'invalid-data' || storageStatus === 'save-failed'
@@ -515,29 +725,67 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
   )
 
   if (game.phase === 'finished') {
+    const standings = pokerStandings(game)
+    const best = standings.find((player) => player.status !== 'expelled' && player.stack > 0)?.stack
+    const topPlayers = best === undefined ? [] : standings.filter((player) => player.status !== 'expelled' && player.stack === best)
     return (
-      <div className="physical-panel game-summary-panel poker-panel">
+      <div className="physical-panel game-summary-panel poker-panel poker-final">
         {storageMessage}
         <p className="eyebrow">{t.eyebrow}</p>
         <h1>{t.finishedTitle}</h1>
-        <ol className="summary-standings poker-standings">
-          {pokerStandings(game).map((player, index) => (
-            <li key={player.id} className={index === 0 && player.status !== 'expelled' ? 'is-winner' : player.status === 'expelled' ? 'is-eliminated' : undefined}>
-              <strong>{player.name}</strong>
-              <span>{player.status === 'expelled' ? t.expelled : t.chips(player.stack)}</span>
-              <span>{player.rebuys > 0 ? t.rebuys(player.rebuys) : ''}</span>
-            </li>
-          ))}
-        </ol>
+        <p className="summary-winner" role="status">
+          {topPlayers.length === 0
+            ? t.noWinnerText
+            : topPlayers.length === 1
+              ? <><span aria-hidden="true">🏆</span> {t.winnerText(topPlayers[0].name, topPlayers[0].stack)}</>
+              : t.tieText(topPlayers.map((player) => player.name).join(t.and), topPlayers[0].stack)}
+        </p>
+        <ul className="poker-final-stats">
+          <li>{t.statsHands(game.handNumber)}</li>
+          <li>{t.statsBlinds(game.config.smallBlind, game.config.bigBlind)}</li>
+          <li>{t.statsStack(game.config.startingStack)}</li>
+        </ul>
+        <h2>{t.standingsTitle}</h2>
+        <table className="poker-summary-table poker-final-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.colPlayer}</th>
+              <th scope="col">{t.colChips}</th>
+              <th scope="col">{t.colNet}</th>
+              <th scope="col">{t.colRebuys}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {standings.map((player, index) => {
+              const net = player.stack - game.config.startingStack * (1 + player.rebuys)
+              const isTop = topPlayers.includes(player)
+              return (
+                <tr key={player.id} className={isTop ? 'is-winner' : undefined} style={{ animationDelay: `${index * 90}ms` }}>
+                  <th scope="row">
+                    <span className="poker-final-position">{index + 1}</span> {player.name}
+                    {player.status === 'expelled' && <span className="poker-badges"><span>{t.expelled}</span></span>}
+                  </th>
+                  <td>{player.stack}</td>
+                  <td className={`poker-summary-diff${net > 0 ? ' is-up' : net < 0 ? ' is-down' : ''}`}>{net > 0 ? `+${net}` : net}</td>
+                  <td>{player.rebuys}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <p className="poker-note">{t.netHint}</p>
         {logList}
-        {dialog?.kind === 'new-game'
-          ? confirmPanel(t.newGameConfirm, newGame, t.newGame)
-          : <button className="button primary" type="button" onClick={() => openDialog({ kind: 'new-game' })}>{t.newGame}</button>}
+        {actionError && <p className="form-error" role="alert">{errorText(actionError)}</p>}
+        <div className="poker-action-buttons poker-final-actions">
+          <button className="button primary" type="button" onClick={rematch} disabled={standings.filter((player) => player.status !== 'expelled').length < POKER_MIN_PLAYERS}>{t.rematch}</button>
+          <button className="button secondary" type="button" onClick={newGame}>{t.setupAgain}</button>
+        </div>
       </div>
     )
   }
 
   const seated = game.players.filter((player) => player.status !== 'expelled')
+  const expelledPlayers = game.players.filter((player) => player.status === 'expelled')
   const potTotal = hand ? hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0) : 0
   const activePlayer = hand?.activePlayerId ? game.players.find((player) => player.id === hand.activePlayerId) : undefined
   const pots = game.phase === 'showdown' && hand ? pokerPots(hand) : []
@@ -546,6 +794,8 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     : null
   const betweenHands = game.phase === 'between-hands'
   const canStartHand = playersWithChips(game).length >= POKER_MIN_PLAYERS
+  const lastResult = betweenHands ? game.lastResult : null
+  const showSummary = lastResult !== null && betweenTab === 'summary'
 
   const seatBadges = (player: PokerPlayer) => {
     const badges: string[] = []
@@ -559,24 +809,6 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     if (player.status === 'busted') badges.push(t.busted)
     return badges
   }
-
-  const raiseTo = (to: number) => {
-    if (!hand || !activePlayer || !available?.raise) return
-    run([activePlayer.id, { type: available.raise.kind, to }])
-  }
-
-  const presets = (() => {
-    if (!hand || !activePlayer || !available?.raise) return []
-    const { min, max } = available.raise
-    const toCall = hand.currentBet - hand.seats[activePlayer.id].bet
-    const potRaise = (fraction: number) => Math.round(hand.currentBet + (potTotal + toCall) * fraction)
-    const clamp = (value: number) => Math.min(max, Math.max(min, value))
-    return [
-      { label: t.presetMin, value: min },
-      { label: t.presetHalf, value: clamp(potRaise(0.5)) },
-      { label: t.presetPot, value: clamp(potRaise(1)) },
-    ]
-  })()
 
   const awardPreview = reviewingAward
     ? applyPokerAction(game, game.hostId, { type: 'award-pots', winners: awardWinners }, Date.now())
@@ -592,6 +824,12 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
         </div>
         {hand && <p className="poker-pot"><span>{t.pot}</span> <strong>{potTotal}</strong></p>}
       </div>
+      <div className="poker-game-tools" role="group" aria-label={t.gameTools}>
+        <button className="text-button" type="button" onClick={() => openDialog({ kind: 'new-game' })}>{t.newGame}</button>
+        <button className="text-button" type="button" onClick={() => openDialog({ kind: 'finish' })}>{t.finish}</button>
+      </div>
+      {dialog?.kind === 'new-game' && confirmPanel(t.newGameRunning, newGame, t.newGame)}
+      {dialog?.kind === 'finish' && confirmPanel(t.finishConfirm, () => runDialog([game.hostId, { type: 'finish-game' }]), t.finish)}
 
       {game.paused && (
         <div className="poker-banner is-paused" role="status">
@@ -608,6 +846,35 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
         </p>
       )}
 
+      {lastResult && (
+        <div className="poker-tabs" role="tablist" aria-label={t.tabsLabel}>
+          {(['summary', 'table'] as const).map((tab) => (
+            <button
+              key={tab}
+              id={`poker-tab-${tab}`}
+              className="poker-tab"
+              type="button"
+              role="tab"
+              aria-selected={betweenTab === tab}
+              aria-controls="poker-tab-panel"
+              onClick={() => setBetweenTab(tab)}
+            >{tab === 'summary' ? t.summaryTab(lastResult.handNumber) : t.tableTab}</button>
+          ))}
+        </div>
+      )}
+
+      {showSummary ? (
+        <div id="poker-tab-panel" role="tabpanel" aria-labelledby="poker-tab-summary">
+          <HandSummary t={t} result={lastResult} nameOf={nameOf} animatedHand={animatedHand} />
+          {actionError && <p className="form-error" role="alert">{errorText(actionError)}</p>}
+          {!canStartHand && <p className="poker-note">{t.notEnough}</p>}
+          <div className="poker-action-buttons poker-summary-actions">
+            <button className="button primary" type="button" disabled={!canStartHand || game.paused} onClick={() => run([game.hostId, { type: 'start-hand' }])}>{t.nextHand(game.handNumber + 1)}</button>
+            <button className="button secondary" type="button" onClick={() => setBetweenTab('table')}>{t.tableTab}</button>
+          </div>
+        </div>
+      ) : (
+      <div id={lastResult ? 'poker-tab-panel' : undefined} role={lastResult ? 'tabpanel' : undefined} aria-labelledby={lastResult ? 'poker-tab-table' : undefined}>
       <ul className="poker-seats">
         {seated.map((player) => {
           const seat = hand?.seats[player.id]
@@ -623,7 +890,7 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
                 <span className="poker-badges">{seatBadges(player).map((badge) => <span key={badge}>{badge}</span>)}</span>
               </div>
               <div className="poker-seat-chips">
-                <ChipPile amount={player.stack} />
+                <ChipPile counts={chipsFor(chipSets[player.id], player.stack)} />
                 <span>{t.chips(player.stack)}</span>
               </div>
               {seat && seat.bet > 0 && <p className="poker-seat-bet">{t.betLabel}: <strong>{seat.bet}</strong></p>}
@@ -645,7 +912,6 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
         () => runDialog([dialog.playerId, { type: 'request-rebuy' }], [game.hostId, { type: 'approve-rebuy', playerId: dialog.playerId }]),
       )}
       {dialog?.kind === 'void' && confirmPanel(t.voidConfirm, () => runDialog([game.hostId, { type: 'void-hand' }]))}
-      {dialog?.kind === 'finish' && confirmPanel(t.finishConfirm, () => runDialog([game.hostId, { type: 'finish-game' }]), t.finish)}
       {dialog?.kind === 'adjust' && (
         <form
           className="poker-form"
@@ -665,76 +931,25 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
           </div>
         </form>
       )}
-      {dialog?.kind === 'join' && (
-        <form
-          className="poker-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const id = crypto.randomUUID()
-            runDialog([id, { type: 'request-join', name: dialogText.name }], [game.hostId, { type: 'approve-join', playerId: id }])
-          }}
-        >
-          <label htmlFor="poker-join-name">{t.joinName}</label>
-          <input id="poker-join-name" value={dialogText.name} maxLength={POKER_MAX_NAME_LENGTH} autoComplete="off" onChange={(event) => setDialogText((current) => ({ ...current, name: event.target.value }))} autoFocus />
-          <div>
-            <button className="button primary" type="submit">{t.joinConfirm(game.config.startingStack)}</button>
-            <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
-          </div>
-        </form>
-      )}
 
       {game.phase === 'betting' && activePlayer && available && !game.paused && (
         <section className="poker-actions" aria-labelledby="poker-turn">
           <h2 id="poker-turn" aria-live="polite">{t.turnOf(activePlayer.name)} <small>{t.passDevice}</small></h2>
-          <div className="poker-action-buttons">
-            <button className="button secondary" type="button" onClick={() => run([activePlayer.id, { type: 'fold' }])}>{t.fold}</button>
-            {available.canCheck
-              ? <button className="button secondary" type="button" onClick={() => run([activePlayer.id, { type: 'check' }])}>{t.check}</button>
-              : <button className="button primary" type="button" onClick={() => run([activePlayer.id, { type: 'call' }])}>{t.call(available.callAmount)}</button>}
-            {available.canAllIn && (
-              <button className="button secondary" type="button" onClick={() => run([activePlayer.id, { type: 'all-in' }])}>
-                {t.allIn(hand!.seats[activePlayer.id].bet + activePlayer.stack)}
-              </button>
-            )}
-          </div>
-          {available.raise && (
-            <form
-              className="poker-raise"
-              onSubmit={(event) => {
-                event.preventDefault()
-                raiseTo(parseChips(amountDraft))
-              }}
-            >
-              <label htmlFor="poker-amount">{t.amount}</label>
-              <input
-                id="poker-amount"
-                type="number"
-                inputMode="numeric"
-                min={available.raise.min}
-                max={available.raise.max}
-                step={1}
-                value={amountDraft}
-                onChange={(event) => setAmountDraft(event.target.value)}
-              />
-              <input
-                type="range"
-                aria-label={t.amount}
-                min={available.raise.min}
-                max={available.raise.max}
-                step={1}
-                value={Number(amountDraft) || available.raise.min}
-                onChange={(event) => setAmountDraft(event.target.value)}
-              />
-              <div className="poker-presets">
-                {presets.map((preset) => (
-                  <button key={preset.label} className="text-button" type="button" onClick={() => setAmountDraft(String(preset.value))}>{preset.label}</button>
-                ))}
-              </div>
-              <button className="button primary" type="submit">
-                {available.raise.kind === 'bet' ? t.bet(parseChips(amountDraft) || 0) : t.raise(parseChips(amountDraft) || 0)}
-              </button>
-            </form>
-          )}
+          <PokerBetControls
+            key={`${hand!.number}-${hand!.street}-${activePlayer.id}-${hand!.currentBet}`}
+            language={language}
+            available={available}
+            chips={chipsFor(chipSets[activePlayer.id], activePlayer.stack)}
+            seatBet={hand!.seats[activePlayer.id].bet}
+            currentBet={hand!.currentBet}
+            potTotal={potTotal}
+            onChipsChange={(counts) => setChipSets((current) => ({ ...current, [activePlayer.id]: counts }))}
+            onAction={(action, chipsLeft) => {
+              if (run([activePlayer.id, action]) && chipsLeft) {
+                setChipSets((current) => ({ ...current, [activePlayer.id]: chipsLeft }))
+              }
+            }}
+          />
         </section>
       )}
 
@@ -809,7 +1024,54 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
               <button className="button secondary" type="button" onClick={() => openDialog({ kind: 'join' })}>{t.addLatePlayer}</button>
             )}
           </div>
+          {dialog?.kind === 'join' && (
+            <form
+              className="poker-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                // Un expulsado que vuelve conserva su asiento y su identidad en la clasificación.
+                const returning = expelledPlayers.find((player) =>
+                  player.name.toLocaleLowerCase() === dialogText.name.trim().toLocaleLowerCase())
+                const id = returning?.id ?? crypto.randomUUID()
+                runDialog([id, { type: 'request-join', name: dialogText.name }], [game.hostId, { type: 'approve-join', playerId: id }])
+              }}
+            >
+              <label htmlFor="poker-join-name">{t.joinName}</label>
+              <input id="poker-join-name" value={dialogText.name} maxLength={POKER_MAX_NAME_LENGTH} autoComplete="off" onChange={(event) => setDialogText((current) => ({ ...current, name: event.target.value }))} autoFocus />
+              {expelledPlayers.length > 0 && <p className="poker-note">{t.joinHint}</p>}
+              <div>
+                <button className="button primary" type="submit">{t.joinConfirm(game.config.startingStack)}</button>
+                <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+              </div>
+            </form>
+          )}
+          {expelledPlayers.length > 0 && !game.paused && (
+            <div className="poker-out">
+              <p>{t.outOfTable}</p>
+              <div className="poker-action-buttons">
+                {expelledPlayers.map((player) => (
+                  <button
+                    key={player.id}
+                    className="text-button"
+                    type="button"
+                    disabled={seated.length >= POKER_MAX_PLAYERS}
+                    onClick={() => openDialog({ kind: 'rejoin', playerId: player.id })}
+                  >{t.rejoin(player.name)}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {dialog?.kind === 'rejoin' && confirmPanel(
+            t.rejoinConfirm(nameOf(dialog.playerId), game.config.startingStack),
+            () => runDialog(
+              [dialog.playerId, { type: 'request-join', name: nameOf(dialog.playerId) }],
+              [game.hostId, { type: 'approve-join', playerId: dialog.playerId }],
+            ),
+          )}
         </section>
+      )}
+
+      </div>
       )}
 
       <details className="poker-admin">
@@ -817,7 +1079,6 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
         <div className="poker-action-buttons">
           {!game.paused && <button className="text-button" type="button" onClick={() => run([game.hostId, { type: 'pause' }])}>{t.pause}</button>}
           {hand && !game.paused && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'void' })}>{t.voidHand}</button>}
-          {!game.paused && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'finish' })}>{t.finish}</button>}
         </div>
         {logList}
       </details>

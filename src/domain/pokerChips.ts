@@ -22,6 +22,35 @@ export type ChipStack = { denomination: ChipDenomination; count: number }
 /** Fichas de cada denominación inferior que se reservan para tener cambio. */
 const CHANGE_RESERVE = 5
 
+export type ChipCounts = Record<ChipDenomination, number>
+
+export function emptyChipCounts(): ChipCounts {
+  return { 1: 0, 5: 0, 10: 0, 25: 0, 100: 0, 500: 0, 1000: 0 }
+}
+
+export function toChipCounts(stacks: ChipStack[]): ChipCounts {
+  const counts = emptyChipCounts()
+  for (const stack of stacks) counts[stack.denomination] += stack.count
+  return counts
+}
+
+export function chipCountsTotal(counts: ChipCounts): number {
+  return CHIP_DENOMINATIONS.reduce((sum, denomination) => sum + denomination * counts[denomination], 0)
+}
+
+/** Un importe con el menor número de fichas posible, como al empujar una apuesta: 40 da 25, 10 y 5. */
+export function fewestChips(amount: number): ChipStack[] {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return []
+  const stacks: ChipStack[] = []
+  let remaining = amount
+  for (const denomination of [...CHIP_DENOMINATIONS].reverse()) {
+    const count = Math.floor(remaining / denomination)
+    if (count > 0) stacks.push({ denomination, count })
+    remaining -= count * denomination
+  }
+  return stacks
+}
+
 /**
  * Reparte un importe en fichas, de mayor a menor denominación. Solo usa denominaciones de como mucho una
  * quinta parte del importe y reserva fichas pequeñas para apostar con comodidad: 1.000 da 8×100, 6×25,
@@ -40,4 +69,61 @@ export function chipBreakdown(amount: number): ChipStack[] {
     remaining -= count * denomination
   })
   return stacks
+}
+
+export function addChipCounts(first: ChipCounts, second: ChipCounts): ChipCounts {
+  const counts = emptyChipCounts()
+  for (const denomination of CHIP_DENOMINATIONS) counts[denomination] = first[denomination] + second[denomination]
+  return counts
+}
+
+/**
+ * Saca un importe de un montón de fichas, de mayor a menor. Si no sale exacto, cambia la ficha más pequeña
+ * que lo cubre, como se haría en la mesa. Devuelve `null` si el montón no llega.
+ */
+export function splitChips(counts: ChipCounts, amount: number): { taken: ChipCounts; rest: ChipCounts } | null {
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > chipCountsTotal(counts)) return null
+  const taken = emptyChipCounts()
+  const rest = { ...counts }
+  let remaining = amount
+  for (const denomination of [...CHIP_DENOMINATIONS].reverse()) {
+    const count = Math.min(rest[denomination], Math.floor(remaining / denomination))
+    rest[denomination] -= count
+    taken[denomination] += count
+    remaining -= count * denomination
+  }
+  if (remaining > 0) {
+    const broken = CHIP_DENOMINATIONS.find((denomination) => denomination > remaining && rest[denomination] > 0)!
+    rest[broken] -= 1
+    return {
+      taken: addChipCounts(taken, toChipCounts(fewestChips(remaining))),
+      rest: addChipCounts(rest, toChipCounts(fewestChips(broken - remaining))),
+    }
+  }
+  return { taken, rest }
+}
+
+/** Ajusta las fichas de un jugador a su stack: añade lo que ha ganado o retira lo que ha pagado. */
+export function adjustChips(counts: ChipCounts, stack: number): ChipCounts {
+  const total = chipCountsTotal(counts)
+  if (total === stack) return counts
+  if (total < stack) return addChipCounts(counts, toChipCounts(fewestChips(stack - total)))
+  return splitChips(counts, total - stack)!.rest
+}
+
+/** Cambios posibles de una ficha por otras más pequeñas iguales, sin pasar de 20 fichas. */
+export const MAX_EXCHANGE_CHIPS = 20
+
+export function exchangeOptions(denomination: ChipDenomination): ChipStack[] {
+  return CHIP_DENOMINATIONS
+    .filter((smaller) => smaller < denomination && denomination % smaller === 0 && denomination / smaller <= MAX_EXCHANGE_CHIPS)
+    .reverse()
+    .map((smaller) => ({ denomination: smaller, count: denomination / smaller }))
+}
+
+/** Cambia una ficha por varias más pequeñas; `null` si no tiene esa ficha o el cambio no es válido. */
+export function exchangeChip(counts: ChipCounts, from: ChipDenomination, to: ChipDenomination): ChipCounts | null {
+  const option = exchangeOptions(from).find((candidate) => candidate.denomination === to)
+  if (!option || counts[from] === 0) return null
+  return { ...counts, [from]: counts[from] - 1, [to]: counts[to] + option.count }
 }

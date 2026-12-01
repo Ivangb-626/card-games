@@ -72,10 +72,21 @@ export type PokerPot = { amount: number; eligible: string[] }
 
 export type PokerAward = { playerId: string; amount: number }
 
+export type PokerHandPlayerResult = {
+  playerId: string
+  /** Fichas al empezar la mano y al terminarla, ya cobrados los botes. */
+  before: number
+  after: number
+  folded: boolean
+}
+
 export type PokerHandResult = {
   handNumber: number
+  /** La mano acabó porque todos los demás se retiraron, sin showdown. */
+  uncontested: boolean
   pots: { amount: number; winners: string[] }[]
   awards: PokerAward[]
+  players: PokerHandPlayerResult[]
 }
 
 export type PokerAdminActionType =
@@ -313,7 +324,7 @@ function finishIfDigitalWinner(state: PokerState): void {
  * Reparte los botes. En un empate se divide a partes iguales y cada ficha sobrante va al primer ganador
  * a la izquierda del botón.
  */
-function finishHand(state: PokerState, pots: { amount: number; winners: string[] }[]): void {
+function finishHand(state: PokerState, pots: { amount: number; winners: string[] }[], uncontested = false): void {
   const hand = state.hand!
   const won = new Map<string, number>()
   for (const pot of pots) {
@@ -329,8 +340,15 @@ function finishHand(state: PokerState, pots: { amount: number; winners: string[]
   }
   state.lastResult = {
     handNumber: hand.number,
+    uncontested,
     pots,
     awards: hand.order.filter((id) => won.has(id)).map((id) => ({ playerId: id, amount: won.get(id)! })),
+    players: hand.order.map((id) => ({
+      playerId: id,
+      before: hand.startStacks[id],
+      after: findPlayer(state, id)!.stack,
+      folded: hand.seats[id].folded,
+    })),
   }
   state.hand = null
   state.phase = 'between-hands'
@@ -347,7 +365,7 @@ function settle(state: PokerState, afterId: string | null): void {
   const live = hand.order.filter((id) => !hand.seats[id].folded)
   if (live.length === 1) {
     const total = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
-    finishHand(state, [{ amount: total, winners: live }])
+    finishHand(state, [{ amount: total, winners: live }], true)
     return
   }
   if (state.phase !== 'betting') return
@@ -563,11 +581,13 @@ function requestJoin(state: PokerState, actorId: string, name: string): PokerRes
 export function applyPokerAction(state: PokerState, actorId: string, action: PokerAction, now: number): PokerResult {
   const actor = findPlayer(state, actorId)
   if (action.type === 'request-join') {
-    return actor ? fail('invalid-player') : requestJoin(state, actorId, action.name)
+    // Pueden pedir entrar jugadores nuevos y también los expulsados, que vuelven a su asiento.
+    return actor && actor.status !== 'expelled' ? fail('invalid-player') : requestJoin(state, actorId, action.name)
   }
   if (!actor || actor.status === 'expelled') return fail('not-a-player')
   if (state.phase === 'finished') return fail('invalid-phase')
-  if (state.paused && action.type !== 'resume') return fail('paused')
+  // En pausa solo se puede reanudar o terminar la partida.
+  if (state.paused && action.type !== 'resume' && action.type !== 'finish-game') return fail('paused')
 
   if (action.type === 'undo') {
     if (!canUndo(state, actorId, now)) return fail('undo-unavailable')
@@ -701,7 +721,14 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       if (action.type === 'approve-join') {
         if (state.phase !== 'between-hands') return fail('invalid-phase')
         if (seatedCount(state) >= POKER_MAX_PLAYERS) return fail('table-full')
-        draft.players.push({ ...request, stack: state.config.startingStack, status: 'playing', rebuys: 0 })
+        const returning = draft.players.find((player) => player.id === request.id)
+        if (returning) {
+          returning.name = request.name
+          returning.stack = state.config.startingStack
+          returning.status = 'playing'
+        } else {
+          draft.players.push({ ...request, stack: state.config.startingStack, status: 'playing', rebuys: 0 })
+        }
       }
       log({ playerId: action.playerId })
       draft.joinRequests = draft.joinRequests.filter((candidate) => candidate.id !== action.playerId)

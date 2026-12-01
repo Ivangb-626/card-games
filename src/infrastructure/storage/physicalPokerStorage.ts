@@ -9,9 +9,12 @@ import {
   type PokerState,
   type PokerStreet,
 } from '../../domain/poker'
+import { CHIP_DENOMINATIONS, emptyChipCounts, type ChipCounts } from '../../domain/pokerChips'
 
 const STORAGE_KEY = 'card-games:physical-poker'
 const STORAGE_VERSION = 1
+const CHIPS_KEY = 'card-games:physical-poker-chips'
+const CHIPS_VERSION = 1
 /** Asientos guardados como máximo, contando a los expulsados que siguen en la clasificación. */
 const MAX_STORED_PLAYERS = 64
 
@@ -129,7 +132,12 @@ function readState(value: unknown): PokerState | null {
   const joinRequests = value.joinRequests.map(readSeat)
   if (joinRequests.some((seat) => !seat)) return null
   const log = readLog(value.log)
-  if (!log || (value.lastResult !== null && !isRecord(value.lastResult))) return null
+  if (!log) return null
+  // Un resultado de una versión anterior, sin el resumen por jugador, no se muestra.
+  const lastResult = isRecord(value.lastResult) && Array.isArray(value.lastResult.players)
+    && Array.isArray(value.lastResult.pots) && Array.isArray(value.lastResult.awards)
+    ? value.lastResult as PokerState['lastResult']
+    : null
 
   return {
     mode: 'physical',
@@ -146,7 +154,7 @@ function readState(value: unknown): PokerState | null {
     // El plazo para deshacer es de segundos: no sobrevive a una recarga.
     undo: null,
     log,
-    lastResult: value.lastResult as PokerState['lastResult'],
+    lastResult,
   }
 }
 
@@ -180,7 +188,49 @@ export function savePhysicalPoker(state: PokerState): boolean {
 export function clearPhysicalPoker(): void {
   try {
     window.localStorage.removeItem(STORAGE_KEY)
+    window.localStorage.removeItem(CHIPS_KEY)
   } catch {
     // Sin almacenamiento no hay nada que borrar.
+  }
+}
+
+function readChipCounts(value: unknown): ChipCounts | null {
+  if (!isRecord(value)) return null
+  const counts = emptyChipCounts()
+  for (const denomination of CHIP_DENOMINATIONS) {
+    const count = value[denomination]
+    if (!isChips(count)) return null
+    counts[denomination] = count
+  }
+  return counts
+}
+
+/**
+ * Fichas concretas de cada jugador (por ejemplo, tras cambiar una de 100 por cuatro de 25). Si faltan o no
+ * son válidas se devuelve un objeto vacío: la mesa las vuelve a calcular a partir de cada stack.
+ */
+export function loadPokerChips(): Record<string, ChipCounts> {
+  try {
+    const raw = window.localStorage.getItem(CHIPS_KEY)
+    if (raw === null) return {}
+    const stored = JSON.parse(raw) as { version?: unknown; chips?: unknown }
+    if (stored.version !== CHIPS_VERSION || !isRecord(stored.chips)) return {}
+    const chips: Record<string, ChipCounts> = {}
+    for (const [id, value] of Object.entries(stored.chips)) {
+      const counts = readChipCounts(value)
+      if (isId(id) && counts) chips[id] = counts
+    }
+    return chips
+  } catch {
+    return {}
+  }
+}
+
+export function savePokerChips(chips: Record<string, ChipCounts>): boolean {
+  try {
+    window.localStorage.setItem(CHIPS_KEY, JSON.stringify({ version: CHIPS_VERSION, chips }))
+    return true
+  } catch {
+    return false
   }
 }
