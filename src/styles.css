@@ -785,3 +785,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .room-bots { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 18px; }
 .room-bots .dc-hint { flex: 1 1 220px; margin: 0; }
 .host-badge.is-bot { color: var(--lilac); border-color: var(--lilac); background: rgba(170, 164, 255, .12); }
+
+.error-panel details { margin: 16px 0; color: var(--muted); }
+.error-panel pre { overflow-x: auto; padding: 10px; white-space: pre-wrap; background: #10131d; border-radius: 8px; }

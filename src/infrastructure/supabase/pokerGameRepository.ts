@@ -1,4 +1,4 @@
-import type { DigitalPokerAction, DigitalPokerPublicView } from '../../domain/digitalPoker'
+import { DEFAULT_POKER_HINTS, type DigitalPokerAction, type DigitalPokerPublicView } from '../../domain/digitalPoker'
 import type { PokerCard } from '../../domain/pokerCards'
 import { getSupabaseClient } from './client'
 import { invokeGameFunction, type GameActionResult } from './gameRepository'
@@ -11,6 +11,17 @@ export type PokerGameSnapshot = {
   /** Cartas propias; vacío para quien solo mira. */
   cards: PokerCard[]
   version: number
+}
+
+/** Las partidas guardadas antes de los avisos y de enseñar la propia mano no traen esos campos. */
+function withDefaults(view: DigitalPokerPublicView): DigitalPokerPublicView {
+  return {
+    ...view,
+    hints: view.hints ?? DEFAULT_POKER_HINTS,
+    lastDeal: view.lastDeal ?? null,
+    shown: view.shown ?? {},
+    showdown: view.showdown ?? null,
+  }
 }
 
 export function sendPokerAction(roomId: string, action: PokerGameAction): Promise<GameActionResult> {
@@ -26,7 +37,7 @@ export async function loadPokerSnapshot(roomId: string, memberId: string): Promi
   ])
   if (publicResult.error || !publicResult.data) return null
   return {
-    view: publicResult.data.view as DigitalPokerPublicView,
+    view: withDefaults(publicResult.data.view as DigitalPokerPublicView),
     cards: (handResult.data?.cards ?? []) as PokerCard[],
     version: Number(publicResult.data.version),
   }

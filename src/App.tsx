@@ -500,8 +500,11 @@ function App() {
 
   // La pantalla de entrada al modo digital lleva directamente a la sala en la que ya estás.
   useEffect(() => {
-    if ((route.name === 'digital' || route.name === 'digital-poker') && digitalRoom) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
-  }, [route.name, digitalRoom?.code, goTo])
+    // Solo si la sala es del juego elegido: con una sala de Chinchón guardada se puede preparar una de póker.
+    const roomGame = digitalRoom?.gameType ?? 'chinchon'
+    const routeGame = route.name === 'digital' ? 'chinchon' : route.name === 'digital-poker' ? 'poker' : null
+    if (digitalRoom && routeGame === roomGame) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
+  }, [route.name, digitalRoom?.code, digitalRoom?.gameType, goTo])
 
   // Un enlace de sala rellena el código de invitación.
   useEffect(() => {

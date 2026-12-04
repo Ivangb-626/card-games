@@ -143,7 +143,7 @@ function finishedDeal(state: DigitalPokerState): DigitalPokerDeal | null {
 
 /** Jugada de una mano enseñada: la del showdown o, si la mano acabó antes, la mejor con las cartas de la mesa. */
 function shownValue(state: DigitalPokerState, deal: DigitalPokerDeal, id: string): PokerHandValue | null {
-  const fromShowdown = state.showdown?.handNumber === deal.handNumber ? state.showdown.values[id] : undefined
+  const fromShowdown = state.showdown?.handNumber === deal.handNumber ? state.showdown.values?.[id] : undefined
   if (fromShowdown) return fromShowdown
   return deal.board.length >= 3 ? evaluatePokerHand([...deal.holes[id], ...deal.board]) : null
 }
@@ -170,8 +170,9 @@ export function applyDigitalPokerAction(
   if (action.type === 'show-hand') {
     // Cualquiera que jugara la mano puede enseñar sus cartas al terminarla; solo las suyas.
     const deal = finishedDeal(state)
-    if (!deal || !deal.holes[actorId] || deal.shown.includes(actorId)) return { ok: false, error: 'nothing-to-show' }
-    return { ok: true, state: { ...state, deal: { ...deal, shown: [...deal.shown, actorId] } } }
+    const shown = deal?.shown ?? []
+    if (!deal || !deal.holes[actorId] || shown.includes(actorId)) return { ok: false, error: 'nothing-to-show' }
+    return { ok: true, state: { ...state, deal: { ...deal, shown: [...shown, actorId] } } }
   }
   if (action.type === 'set-hand-hints') {
     if (actorId !== state.poker.hostId) return { ok: false, error: 'not-host' }
@@ -198,7 +199,7 @@ export function digitalPokerPublicView(state: DigitalPokerState): DigitalPokerPu
     hints,
     lastDeal: deal && { handNumber: deal.handNumber, players: Object.keys(deal.holes) },
     shown: deal
-      ? Object.fromEntries(deal.shown.map((id) => [id, { cards: deal.holes[id], value: hints.end ? shownValue(state, deal, id) : null }]))
+      ? Object.fromEntries((deal.shown ?? []).map((id) => [id, { cards: deal.holes[id], value: hints.end ? shownValue(state, deal, id) : null }]))
       : {},
     showdown: showdown && { handNumber: showdown.handNumber, contenders: showdown.contenders },
   }
