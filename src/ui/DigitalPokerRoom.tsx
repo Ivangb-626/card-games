@@ -130,13 +130,18 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const botTurn = poker?.phase === 'betting' && !poker.paused && hand?.activePlayerId
     ? (view?.bots ?? []).includes(hand.activePlayerId)
     : false
+  // Si la jugada del bot falla (por ejemplo, sin conexión), la mesa no cambia: se vuelve a pedir al rato.
+  const [botRetry, setBotRetry] = useState(0)
   useEffect(() => {
-    if (!botTurn) return
+    if (!botTurn || botRetry >= 10) return
     const timer = window.setTimeout(() => {
-      void sendPokerAction(room.id, { type: 'bot-step' }).then(() => reload())
-    }, BOT_DELAY_MS + Math.random() * 300)
+      void sendPokerAction(room.id, { type: 'bot-step' }).then((result) => {
+        setBotRetry((current) => result.ok ? 0 : current + 1)
+        return reload()
+      })
+    }, BOT_DELAY_MS * (botRetry > 0 ? 2 : 1) + Math.random() * 300)
     return () => window.clearTimeout(timer)
-  }, [botTurn, snapshot?.version, room.id, reload])
+  }, [botTurn, snapshot?.version, botRetry, room.id, reload])
 
   const changeBots = async (change: () => ReturnType<typeof addBotInSupabase>) => {
     setPending(true)

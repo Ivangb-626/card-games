@@ -150,6 +150,26 @@ export function bestArrangement(hand: ChinchonCard[], pins: JokerPins = {}): Han
     ?? { melds: [], loose: [...hand], points: sumPoints(hand) }
 }
 
+/**
+ * Reparto con las combinaciones que el jugador ha fijado a mano (ids de carta). Las que ya no son válidas o tienen
+ * cartas que no están en la mano se ignoran, igual que las que repiten carta; el resto de cartas se reparte de la
+ * mejor forma. Solo cambia cómo se muestra la mano: cerrar y puntuar siguen usando el mejor reparto posible.
+ */
+export function arrangementWithFixedMelds(hand: ChinchonCard[], fixed: string[][], pins: JokerPins = {}): HandArrangement {
+  const used = new Set<string>()
+  const melds: ChinchonCard[][] = []
+  for (const ids of fixed) {
+    const cards = ids.map((id) => hand.find((card) => card.id === id))
+    if (cards.some((card) => !card) || ids.some((id) => used.has(id))) continue
+    const meld = cards as ChinchonCard[]
+    if (!isValidMeld(meld)) continue
+    melds.push(meld)
+    ids.forEach((id) => used.add(id))
+  }
+  const rest = bestArrangement(hand.filter((card) => !used.has(card.id)), pins)
+  return { melds: [...melds, ...rest.melds], loose: rest.loose, points: rest.points }
+}
+
 /** Indica si el comodín puede combinarse con esa carta de la mano. */
 export function canPinJoker(hand: ChinchonCard[], jokerId: string, anchorId: string): boolean {
   return activePins(hand, { [jokerId]: anchorId }).length > 0 && searchArrangement(hand, () => true, { [jokerId]: anchorId }) !== null
@@ -170,6 +190,18 @@ function canCloseWith(loose: ChinchonCard[]): boolean {
 export function closingArrangement(hand: ChinchonCard[], pins: JokerPins = {}): HandArrangement | null {
   return (activePins(hand, pins).length > 0 ? searchArrangement(hand, canCloseWith, pins) : null)
     ?? searchArrangement(hand, canCloseWith)
+}
+
+/**
+ * Cierre con las combinaciones que el jugador ha fijado, si con ellas también puede cerrar y no puntúa peor que con
+ * el mejor cierre; si no, el mejor cierre. Así, lo que queda en la mesa para ligar es lo que el jugador eligió.
+ */
+export function preferredClosingArrangement(hand: ChinchonCard[], fixed: string[][], pins: JokerPins = {}): HandArrangement | null {
+  const best = closingArrangement(hand, pins)
+  if (!best || fixed.length === 0) return best
+  const preferred = arrangementWithFixedMelds(hand, fixed, pins)
+  if (!canCloseWith(preferred.loose)) return best
+  return closingPoints(hand, preferred) <= closingPoints(hand, best) ? preferred : best
 }
 
 /** Chinchón: las 7 cartas seguidas del mismo palo, sin comodín. */

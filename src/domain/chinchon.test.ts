@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  arrangementWithFixedMelds,
   bestArrangement,
   canPinJoker,
   closingArrangement,
@@ -11,6 +12,7 @@ import {
   jokerSuitOptions,
   orderedMeldCards,
   placeMeld,
+  preferredClosingArrangement,
   isValidMeld,
   minimumUnmatchedPoints,
   type ChinchonCard,
@@ -173,5 +175,50 @@ describe('Chinchón hand evaluation', () => {
     const withJoker = [card('espadas', 1), card('espadas', 2), joker(), card('espadas', 4), card('espadas', 5), card('espadas', 6), card('espadas', 7)]
     expect(isChinchon(withJoker)).toBe(false)
     expect(closingPoints(withJoker, bestArrangement(withJoker))).toBe(-10)
+  })
+})
+
+describe('Chinchón melds fixed by the player', () => {
+  // 7 de oros, copas y espadas ya ligados en trío, más el 5 y el 6 de oros.
+  const hand = [card('oros', 7), card('copas', 7), card('espadas', 7), card('oros', 5), card('oros', 6), card('bastos', 1), card('copas', 2)]
+
+  it('groups the trio on its own because it leaves fewer loose points', () => {
+    const arrangement = bestArrangement(hand)
+    expect(arrangement.melds.map((meld) => meld.map((item) => item.id).sort())).toEqual([['copas-7', 'espadas-7', 'oros-7']])
+  })
+
+  it('keeps the run the player chooses and arranges the rest', () => {
+    const arrangement = arrangementWithFixedMelds(hand, [['oros-5', 'oros-6', 'oros-7']])
+    expect(arrangement.melds.map((meld) => meld.map((item) => item.id))).toEqual([['oros-5', 'oros-6', 'oros-7']])
+    expect(arrangement.loose.map((item) => item.id).sort()).toEqual(['bastos-1', 'copas-2', 'copas-7', 'espadas-7'])
+    expect(arrangement.points).toBe(17)
+  })
+
+  it('ignores invalid, repeated or missing fixed melds', () => {
+    const arrangement = arrangementWithFixedMelds(hand, [
+      ['oros-5', 'oros-6', 'bastos-1'],
+      ['oros-5', 'oros-6', 'oros-7'],
+      ['oros-7', 'copas-7', 'espadas-7'],
+      ['oros-1', 'oros-2', 'oros-3'],
+    ])
+    expect(arrangement.melds.map((meld) => meld.map((item) => item.id))).toEqual([['oros-5', 'oros-6', 'oros-7']])
+  })
+})
+
+describe('Chinchón closing with the melds the player fixed', () => {
+  // Al cerrar quedan 777 y 5-6-7 de oros posibles; con el 1 de bastos suelto cierra igual de bien de las dos formas.
+  const hand = [card('oros', 7), card('copas', 7), card('espadas', 7), card('bastos', 7), card('oros', 5), card('oros', 6), card('bastos', 1)]
+
+  it('lays out the fixed run when it scores as well as the best closing', () => {
+    const preferred = preferredClosingArrangement(hand, [['oros-5', 'oros-6', 'oros-7']])!
+    expect(preferred.melds.map((meld) => meld.map((item) => item.id))).toContainEqual(['oros-5', 'oros-6', 'oros-7'])
+    expect(closingPoints(hand, preferred)).toBe(closingPoints(hand, closingArrangement(hand)!))
+  })
+
+  it('keeps the best closing when the fixed melds would score worse or cannot close', () => {
+    // Con el trío fijado, el 5 y el 6 quedarían sueltos: no se puede cerrar así.
+    const fallback = preferredClosingArrangement(hand, [['oros-7', 'copas-7', 'espadas-7']])!
+    expect(fallback.loose.length).toBeLessThanOrEqual(1)
+    expect(preferredClosingArrangement(hand, [])).toEqual(closingArrangement(hand))
   })
 })

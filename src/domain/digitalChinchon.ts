@@ -2,7 +2,7 @@
 // solo importa módulos sin dependencias y con extensión explícita para que Deno los resuelva.
 import {
   bestArrangement,
-  closingArrangement,
+  preferredClosingArrangement,
   closingPoints,
   createSpanishDeck,
   extendMeld,
@@ -91,7 +91,15 @@ export type DigitalAction =
   | { type: 'draw-deck' }
   | { type: 'draw-discard' }
   | { type: 'discard'; cardId: string }
-  | { type: 'close'; cardId: string; jokerEnd?: JokerEnd; jokerPins?: JokerPins; jokerSuit?: SpanishSuit }
+  | {
+      type: 'close'
+      cardId: string
+      jokerEnd?: JokerEnd
+      jokerPins?: JokerPins
+      jokerSuit?: SpanishSuit
+      /** Combinaciones que el jugador ha fijado a mano: se usan al cerrar si puntúan igual de bien. */
+      melds?: string[][]
+    }
   | { type: 'lay-off'; cardId: string; meldIndex: number }
   | { type: 'take-back'; cardId: string }
   | { type: 'lay-off-ready' }
@@ -264,12 +272,13 @@ function closeWith(
   jokerEnd: JokerEnd = 'low',
   jokerPins: JokerPins = {},
   jokerSuit?: SpanishSuit,
+  fixedMelds: string[][] = [],
 ): DigitalResult {
   const hand = state.hands[playerId]
   const closingCard = hand.find((candidate) => candidate.id === cardId)
   if (!closingCard) return fail('card-not-in-hand')
   const remaining = hand.filter((candidate) => candidate.id !== cardId)
-  const arrangement = closingArrangement(remaining, jokerPins)
+  const arrangement = preferredClosingArrangement(remaining, fixedMelds, jokerPins)
   if (!arrangement) return fail('cannot-close')
 
   const closing: DigitalClosing = {
@@ -417,7 +426,7 @@ export function applyDigitalAction(
       if (!state.hasDrawn) return fail('must-draw-first')
       return action.type === 'discard'
         ? discardCard(state, playerId, action.cardId)
-        : closeWith(state, playerId, action.cardId, action.jokerEnd, action.jokerPins, action.jokerSuit)
+        : closeWith(state, playerId, action.cardId, action.jokerEnd, action.jokerPins, action.jokerSuit, action.melds)
     }
     case 'lay-off':
     case 'take-back':

@@ -41,6 +41,15 @@ function secureRandom(): number {
   return value[0] / 2 ** 32
 }
 
+/** Combinaciones fijadas por el jugador: como mucho 3 de hasta 7 ids de carta cortos. */
+function readFixedMelds(value: unknown): string[][] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > 3) return null
+  const valid = value.every((meld) => Array.isArray(meld) && meld.length >= 3 && meld.length <= 7
+    && meld.every((id) => typeof id === 'string' && id.length > 0 && id.length < 40))
+  return valid ? value as string[][] : null
+}
+
 /** Anclajes de comodín: como mucho uno por comodín, con ids de carta cortos. */
 function readJokerPins(value: unknown): Record<string, string> | null {
   if (value === undefined) return {}
@@ -75,6 +84,8 @@ function readAction(value: unknown): GameAction | null {
       if (candidate.jokerEnd !== undefined && candidate.jokerEnd !== 'low' && candidate.jokerEnd !== 'high') return null
       const jokerPins = readJokerPins(candidate.jokerPins)
       if (!jokerPins) return null
+      const melds = readFixedMelds(candidate.melds)
+      if (!melds) return null
       const suits = ['oros', 'copas', 'espadas', 'bastos']
       if (candidate.jokerSuit !== undefined && !suits.includes(candidate.jokerSuit as string)) return null
       return {
@@ -83,6 +94,7 @@ function readAction(value: unknown): GameAction | null {
         jokerEnd: candidate.jokerEnd as 'low' | 'high' | undefined,
         jokerPins,
         jokerSuit: candidate.jokerSuit as 'oros' | 'copas' | 'espadas' | 'bastos' | undefined,
+        melds,
       }
     }
     case 'lay-off':
