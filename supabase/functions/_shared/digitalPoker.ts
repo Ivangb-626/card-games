@@ -15,6 +15,7 @@ import {
 } from './poker.ts'
 import { createAmericanDeck, shufflePokerCards, type PokerCard } from './pokerCards.ts'
 import { bestPokerHands, evaluatePokerHand, type PokerHandValue } from './pokerHands.ts'
+import { choosePokerBotAction } from './pokerBot.ts'
 
 type Random = () => number
 
@@ -57,6 +58,8 @@ export type DigitalPokerState = {
   showdown: DigitalPokerShowdown | null
   /** Las partidas empezadas antes de existir los avisos no lo indican: los tienen activados. */
   hints?: DigitalPokerHints
+  /** Jugadores que juega el servidor (`pokerBot.ts`). */
+  bots?: string[]
 }
 
 export type DigitalPokerAction =
@@ -78,6 +81,7 @@ export type DigitalPokerPublicView = {
   poker: Omit<PokerState, 'undo'> & { undo: { playerId: string; at: number } | null }
   board: PokerCard[]
   hints: DigitalPokerHints
+  bots: string[]
   /** Mano terminada cuyas cartas se pueden enseñar, o `null` durante una mano o tras anularla. */
   lastDeal: { handNumber: number; players: string[] } | null
   shown: Record<string, DigitalPokerShownHand>
@@ -153,10 +157,17 @@ export function startDigitalPoker(
   hostId: string,
   config?: PokerConfig,
   random: Random = Math.random,
+  bots: string[] = [],
 ): DigitalPokerResult {
   const started = startPokerGame(seats, hostId, config, 'digital')
   if (!started.ok) return started
-  const initial: DigitalPokerState = { poker: started.state, deal: null, showdown: null, hints: DEFAULT_POKER_HINTS }
+  const initial: DigitalPokerState = {
+    poker: started.state,
+    deal: null,
+    showdown: null,
+    hints: DEFAULT_POKER_HINTS,
+    bots: bots.filter((id) => seats.some((seat) => seat.id === id) && id !== hostId),
+  }
   return { ok: true, state: syncCards(initial, random) }
 }
 
@@ -197,12 +208,22 @@ export function digitalPokerPublicView(state: DigitalPokerState): DigitalPokerPu
     poker: { ...poker, undo: undo ? { playerId: undo.playerId, at: undo.at } : null },
     board: state.deal?.board ?? [],
     hints,
+    bots: state.bots ?? [],
     lastDeal: deal && { handNumber: deal.handNumber, players: Object.keys(deal.holes) },
     shown: deal
       ? Object.fromEntries((deal.shown ?? []).map((id) => [id, { cards: deal.holes[id], value: hints.end ? shownValue(state, deal, id) : null }]))
       : {},
     showdown: showdown && { handNumber: showdown.handNumber, contenders: showdown.contenders },
   }
+}
+
+/** Siguiente jugada de un bot, o `null` si no le toca a ninguno. El bot solo decide en su turno de apuestas. */
+export function nextPokerBotAction(state: DigitalPokerState, random: Random = Math.random): { botId: string; action: DigitalPokerAction } | null {
+  const { poker, deal } = state
+  const botId = poker.hand?.activePlayerId
+  if (poker.phase !== 'betting' || poker.paused || !botId || !deal || !(state.bots ?? []).includes(botId)) return null
+  const action = choosePokerBotAction(poker, botId, deal.holes[botId], deal.board, random)
+  return action ? { botId, action } : null
 }
 
 /** Cartas de cada jugador sentado; quien no juega la mano recibe una lista vacía para borrar las anteriores. */

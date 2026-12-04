@@ -5,20 +5,23 @@ import {
   applyDigitalPokerAction,
   digitalPokerPrivateHands,
   digitalPokerPublicView,
+  nextPokerBotAction,
   startDigitalPoker,
   type DigitalPokerAction,
   type DigitalPokerState,
 } from '../_shared/digitalPoker.ts'
 import { POKER_MAX_PLAYERS, pokerConfigFor } from '../_shared/poker.ts'
 
-type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number }
+/** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
+type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
 
 type Member = {
   id: string
   display_name: string
   seat: number
-  auth_user_id: string
+  auth_user_id: string | null
   is_host: boolean
+  is_bot: boolean
 }
 
 const corsHeaders = {
@@ -67,6 +70,7 @@ function readAction(value: unknown): GameAction | null {
     case 'resume':
     case 'finish-game':
     case 'show-hand':
+    case 'bot-step':
       return { type: candidate.type }
     case 'bet':
     case 'raise':
@@ -170,11 +174,11 @@ Deno.serve(async (request) => {
 
   const { data: memberRows } = await admin
     .from('room_members')
-    .select('id, display_name, seat, auth_user_id, is_host')
+    .select('id, display_name, seat, auth_user_id, is_host, is_bot')
     .eq('room_id', roomId)
     .order('seat')
   const members = (memberRows ?? []) as Member[]
-  const me = members.find((member) => member.auth_user_id === userData.user.id)
+  const me = members.find((member) => !member.is_bot && member.auth_user_id === userData.user.id)
   if (!me) return json({ error: 'not-a-player' }, 403)
 
   if (action.type === 'start-game') {
@@ -182,13 +186,23 @@ Deno.serve(async (request) => {
     if (room.status !== 'waiting') return json({ error: 'invalid-phase' }, 409)
     const seats = members.slice(0, POKER_MAX_PLAYERS).map((member) => ({ id: member.id, name: member.display_name }))
     const config = pokerConfigFor(action.startingStack, action.smallBlind)
-    const started = startDigitalPoker(seats, me.id, config, secureRandom)
+    const bots = members.filter((member) => member.is_bot).map((member) => member.id)
+    const started = startDigitalPoker(seats, me.id, config, secureRandom, bots)
     if (!started.ok) return json({ error: started.error }, 400)
     return saveGame(admin, roomId, 0, started.state, me.id, 'poker_game_started', { ...config })
   }
 
   const { data: game } = await admin.from('room_games').select('state, version').eq('room_id', roomId).maybeSingle()
   if (!game) return json({ error: 'game-not-started' }, 409)
+
+  if (action.type === 'bot-step') {
+    const state = game.state as DigitalPokerState
+    const move = nextPokerBotAction(state, secureRandom)
+    if (!move) return json({ ok: true, version: game.version, idle: true })
+    const played = applyDigitalPokerAction(state, move.botId, move.action, Date.now(), secureRandom)
+    if (!played.ok) return json({ error: played.error }, 400)
+    return saveGame(admin, roomId, Number(game.version), played.state, move.botId, `poker_${move.action.type}`, publicEventData(move.action))
+  }
 
   const playerAction: DigitalPokerAction = action.type === 'request-join' ? { type: 'request-join', name: me.display_name } : action
   const result = applyDigitalPokerAction(game.state as DigitalPokerState, me.id, playerAction, Date.now(), secureRandom)

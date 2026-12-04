@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DOMAttributes, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DOMAttributes, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   bestArrangement,
   canPinJoker,
@@ -30,7 +30,7 @@ import {
 import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
-import { useCardMotion } from './useCardMotion'
+import { motionEnabled, useCardMotion } from './useCardMotion'
 
 const GAME_REFRESH_MS = 4000
 /** Píxeles que hay que mover el comodín para que cuente como arrastre y no como clic. */
@@ -66,6 +66,8 @@ const copy = {
     deck: (count: number) => `Mazo · ${count}`,
     drawDeck: 'Robar del mazo',
     drawDiscard: 'Coger del descarte',
+    drewDeck: (name: string) => `${name} roba del mazo`,
+    drewDiscard: (name: string, card: string) => `${name} coge del descarte: ${card}`,
     emptyDiscard: 'Descarte vacío',
     yourTurnDraw: 'Tu turno: roba del mazo o coge la carta del descarte.',
     yourTurnDiscard: 'Elige una carta para descartar o cerrar.',
@@ -157,6 +159,8 @@ const copy = {
     deck: (count: number) => `Deck · ${count}`,
     drawDeck: 'Draw from deck',
     drawDiscard: 'Take the discard',
+    drewDeck: (name: string) => `${name} draws from the deck`,
+    drewDiscard: (name: string, card: string) => `${name} takes from the discard: ${card}`,
     emptyDiscard: 'Empty discard',
     yourTurnDraw: 'Your turn: draw from the deck or take the discard.',
     yourTurnDiscard: 'Choose a card to discard or to close with.',
@@ -308,6 +312,49 @@ type Props = {
   onRoomChange?: (room: DigitalRoom) => void
 }
 
+/** Robo que acaba de hacer un jugador: de dónde y, si era del descarte, qué carta (que todos veían). */
+type DrawEvent = { playerId: string; source: 'deck' | 'discard'; card: ChinchonCard | null }
+
+/**
+ * Compara la mesa con la anterior para saber si alguien acaba de robar. Del descarte, si ha cambiado la carta
+ * visible sin que baje el mazo; si no, del mazo.
+ */
+function detectDraw(previous: DigitalPublicView | null, next: DigitalPublicView): DrawEvent | null {
+  if (!previous || previous.phase !== 'playing' || next.phase !== 'playing' || !next.hasDrawn) return null
+  if (previous.hasDrawn && previous.activePlayerId === next.activePlayerId) return null
+  const fromDiscard = previous.discardTop !== null && next.discardTop?.id !== previous.discardTop.id && next.deckCount === previous.deckCount
+  return { playerId: next.activePlayerId, source: fromDiscard ? 'discard' : 'deck', card: fromDiscard ? previous.discardTop : null }
+}
+
+const DRAW_NOTICE_MS = 2600
+
+/** Carta que vuela del mazo (boca abajo) o del descarte (boca arriba) al asiento de quien la ha cogido. */
+function FlyingCard({ draw }: { draw: DrawEvent & { key: number } }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const element = ref.current
+    const from = document.querySelector(`[data-flip-anchor="${draw.source}"]`)
+    const to = document.querySelector(`[data-flip-anchor="seat-${draw.playerId}"]`)
+    if (!element || !from || !to) return
+    const start = from.getBoundingClientRect()
+    const end = to.getBoundingClientRect()
+    Object.assign(element.style, { left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px` })
+    const dx = end.left + end.width / 2 - (start.left + start.width / 2)
+    const dy = end.top + end.height / 2 - (start.top + start.height / 2)
+    element.animate([
+      { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(.85) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.45) rotate(0deg)`, opacity: 1, offset: 0.85 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: 0 },
+    ], { duration: 1100, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' })
+  }, [draw.key])
+  return (
+    <span ref={ref} className="dc-flying-card" aria-hidden="true">
+      {draw.card ? <SpanishCardFace card={draw.card} /> : <CardBack />}
+    </span>
+  )
+}
+
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
 const BOT_DELAY_MS = 900
 
@@ -406,6 +453,18 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   }
 
   const view = snapshot?.view ?? null
+
+  // Robo de otro jugador o propio en este render: la carta vuela desde donde se cogió y un aviso lo cuenta.
+  const previousView = useRef<DigitalPublicView | null>(null)
+  const draw = view ? detectDraw(previousView.current, view) : null
+  useEffect(() => { previousView.current = view })
+  const [lastDraw, setLastDraw] = useState<(DrawEvent & { key: number }) | null>(null)
+  useEffect(() => {
+    if (!draw) return
+    setLastDraw({ ...draw, key: Date.now() })
+    const timer = window.setTimeout(() => setLastDraw(null), DRAW_NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [snapshot?.version])
   const round = view?.scoreboard.round ?? 0
   // Los comodines colocados a mano solo valen para la ronda en curso.
   useEffect(() => {
@@ -761,6 +820,13 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         })}
       </ol>
 
+      {lastDraw && lastDraw.playerId !== me && motionEnabled() && <FlyingCard key={lastDraw.key} draw={lastDraw} />}
+      {lastDraw && lastDraw.playerId !== me && (
+        <p className={`dc-draw-notice is-${lastDraw.source}`} role="status" key={lastDraw.key}>
+          {lastDraw.card ? t.drewDiscard(nameOf(lastDraw.playerId), cardName(lastDraw.card, language)) : t.drewDeck(nameOf(lastDraw.playerId))}
+        </p>
+      )}
+
       {statusText && (
         <p className={`dc-status${isMyTurn || layingOff ? ' is-my-turn' : ''}`} role="status" key={statusText}>
           {(isMyTurn || layingOff) && <span className="dc-status-icon" aria-hidden="true">▶</span>}
@@ -771,7 +837,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       {view.phase === 'playing' && (
         <section className="dc-piles">
           <button
-            className="dc-pile dc-deck"
+            className={`dc-pile dc-deck${lastDraw?.source === 'deck' ? ' is-drawn-from' : ''}`}
             type="button"
             onClick={() => void run({ type: 'draw-deck' })}
             disabled={!canDraw}
@@ -781,6 +847,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
             <CardBack />
             <span className="dc-pile-count" aria-hidden="true">{t.deck(view.deckCount)}</span>
           </button>
+          <span className={`dc-discard${lastDraw?.source === 'discard' ? ' is-drawn-from' : ''}`} data-flip-anchor="discard" key={lastDraw?.source === 'discard' ? lastDraw.key : 'discard'}>
           {view.discardTop ? (
             <CardFace
               card={view.discardTop}
@@ -791,6 +858,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               flipFrom={discarder ? `seat-${discarder}` : undefined}
             />
           ) : <span className="dc-pile is-empty">{t.emptyDiscard}</span>}
+          </span>
         </section>
       )}
 
@@ -849,7 +917,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
                       // El comodín se puede colocar en cualquier momento, aunque no sea tu turno.
                       disabled={pending || (!joker && !canPlayCard && !layingOff)}
                       className={`${joker ? 'is-draggable' : ''}${target}`}
-                      flipFrom="deck"
+                      // La carta recién robada llega del mazo o del descarte, según de dónde la cogiste.
+                      flipFrom={draw?.playerId === me && draw.source === 'discard' ? 'discard' : 'deck'}
                       dragHandlers={joker ? jokerDrag(card.id) : undefined}
                     />
                   )

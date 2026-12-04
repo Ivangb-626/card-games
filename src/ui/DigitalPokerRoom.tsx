@@ -6,6 +6,7 @@ import {
   pokerAvailableActions,
   pokerConfigFor,
   pokerStandings,
+  POKER_MAX_PLAYERS,
   POKER_MAX_REASON_LENGTH,
   POKER_MIN_PLAYERS,
   POKER_UNDO_WINDOW_MS,
@@ -17,6 +18,7 @@ import { evaluatePokerHand } from '../domain/pokerHands'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
 import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import {
   loadPokerSnapshot,
   sendPokerAction,
@@ -51,7 +53,12 @@ type Props = {
   language: Language
   onLeave: () => void
   onGoHome: () => void
+  /** La sala actualizada tras añadir o quitar un bot, sin esperar al aviso de Realtime. */
+  onRoomChange?: (room: DigitalRoom) => void
 }
+
+/** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
+const BOT_DELAY_MS = 1100
 
 function Card({ card, language, className }: { card: PokerCard | null; language: Language; className?: string }) {
   const t = digitalPokerCopy[language]
@@ -70,7 +77,7 @@ function parseChips(value: string): number {
  * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
  * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
  */
-export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }: Props) {
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange }: Props) {
   const t = pokerCopy[language]
   const d = digitalPokerCopy[language]
   const [snapshot, setSnapshot] = useState<PokerGameSnapshot | null>(null)
@@ -117,6 +124,31 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
     const interval = window.setInterval(() => setNow(Date.now()), 500)
     return () => window.clearInterval(interval)
   }, [undo?.at])
+
+  // Cuando le toca a un bot, cualquier jugador de la sala pide al servidor que juegue; si dos lo piden a la vez,
+  // el servidor solo acepta una jugada.
+  const botTurn = poker?.phase === 'betting' && !poker.paused && hand?.activePlayerId
+    ? (view?.bots ?? []).includes(hand.activePlayerId)
+    : false
+  useEffect(() => {
+    if (!botTurn) return
+    const timer = window.setTimeout(() => {
+      void sendPokerAction(room.id, { type: 'bot-step' }).then(() => reload())
+    }, BOT_DELAY_MS + Math.random() * 300)
+    return () => window.clearTimeout(timer)
+  }, [botTurn, snapshot?.version, room.id, reload])
+
+  const changeBots = async (change: () => ReturnType<typeof addBotInSupabase>) => {
+    setPending(true)
+    const result = await change()
+    if (result.ok) {
+      setError(null)
+      onRoomChange?.(result.room)
+    } else {
+      setError(errorText(result.error))
+    }
+    setPending(false)
+  }
 
   const errorText = (code: string) => d.errors[code] ?? t.errors[code as keyof typeof t.errors] ?? t.genericError
 
@@ -166,9 +198,23 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
                   <strong>{member.name}{member.id === memberId ? ` (${d.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{d.host}</span>}
+                  {member.isBot && <span className="host-badge is-bot">{d.bot}</span>}
+                  {member.isBot && isHost && (
+                    <button className="text-button" type="button" disabled={pending} onClick={() => void changeBots(() => removeBotInSupabase(room.id, member.id))}>
+                      {d.removeBot(member.name)}
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
+            {isHost && room.members.length < POKER_MAX_PLAYERS && (
+              <div className="room-bots">
+                <button className="button secondary" type="button" disabled={pending} onClick={() => void changeBots(() => addBotInSupabase(room.id))}>
+                  <span aria-hidden="true">+</span> {d.addBot}
+                </button>
+                <p className="dc-hint">{d.botHint}</p>
+              </div>
+            )}
             {isHost ? (
               <form
                 className="pk-config"
@@ -384,6 +430,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
   const seatBadges = (player: PokerPlayer) => {
     const badges: { label: string; tone?: string }[] = []
     if (player.id === poker.hostId) badges.push({ label: d.host, tone: 'is-admin' })
+    if (view.bots.includes(player.id)) badges.push({ label: d.bot, tone: 'is-bot' })
     if (hand?.buttonId === player.id) badges.push({ label: t.button, tone: 'is-dealer' })
     if (hand?.smallBlindId === player.id) badges.push({ label: t.smallBlindBadge })
     if (hand?.bigBlindId === player.id) badges.push({ label: t.bigBlindBadge })

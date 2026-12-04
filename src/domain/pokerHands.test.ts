@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createAmericanDeck, pokerCardFromId, shufflePokerCards, type PokerCard } from './pokerCards'
-import { bestPokerHands, comparePokerHands, evaluatePokerHand } from './pokerHands'
+import { bestPokerHands, comparePokerHands, evaluatePokerHand, pokerHandScore } from './pokerHands'
 
 function cards(ids: string): PokerCard[] {
   return ids.split(' ').map((id) => {
@@ -64,5 +64,22 @@ describe('poker hand evaluator', () => {
       carla: evaluate('Ac Kd Qh Js 8c 2d 3h'),
     }
     expect(bestPokerHands(values, ['ana', 'beto', 'carla'])).toEqual(['ana', 'beto'])
+  })
+})
+
+describe('fast poker hand score', () => {
+  it('orders random hands exactly like the full evaluation', () => {
+    let seed = 11
+    const random = () => {
+      seed = (seed * 16807) % 2147483647
+      return (seed - 1) / 2147483646
+    }
+    for (let round = 0; round < 3000; round += 1) {
+      const deck = shufflePokerCards(createAmericanDeck(), random)
+      const first = deck.slice(0, 7)
+      const second = [...deck.slice(7, 9), ...first.slice(2)]
+      const byValue = Math.sign(comparePokerHands(evaluatePokerHand(first), evaluatePokerHand(second)))
+      expect(Math.sign(pokerHandScore(first) - pokerHandScore(second))).toBe(byValue)
+    }
   })
 })

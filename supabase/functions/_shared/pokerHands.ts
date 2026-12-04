@@ -71,21 +71,83 @@ export function comparePokerHands(first: PokerHandValue, second: PokerHandValue)
   return 0
 }
 
-/** Mejor jugada de 5 cartas entre 5, 6 o 7. */
-export function evaluatePokerHand(cards: PokerCard[]): PokerHandValue {
-  if (cards.length < 5 || cards.length > 7) throw new Error('evaluatePokerHand necesita entre 5 y 7 cartas')
-  return fiveCardCombinations(cards)
-    .map(evaluateFive)
-    .reduce((best, value) => comparePokerHands(value, best) > 0 ? value : best)
+/** Posiciones de cada combinación de 5 cartas entre 5, 6 o 7, calculadas una sola vez. */
+const COMBINATIONS: Record<number, number[][]> = Object.fromEntries([5, 6, 7].map((size) => {
+  const combinations: number[][] = []
+  const pick = (start: number, chosen: number[]) => {
+    if (chosen.length === 5) {
+      combinations.push(chosen)
+      return
+    }
+    for (let index = start; index <= size - (5 - chosen.length); index += 1) pick(index + 1, [...chosen, index])
+  }
+  pick(0, [])
+  return [size, combinations]
+}))
+
+/**
+ * Puntuación numérica de 5 cartas: mayor es mejor y empatan las manos que empatan. Equivale a la categoría y el
+ * desempate de `evaluateFive`, pero sin crear objetos, para las simulaciones del bot.
+ */
+function scoreFive(cards: PokerCard[], positions: number[]): number {
+  const ranks = positions.map((position) => cards[position].rank as number)
+  // Orden de mayor a menor por inserción: son 5 cartas.
+  for (let index = 1; index < 5; index += 1) {
+    const rank = ranks[index]
+    let slot = index - 1
+    while (slot >= 0 && ranks[slot] < rank) {
+      ranks[slot + 1] = ranks[slot]
+      slot -= 1
+    }
+    ranks[slot + 1] = rank
+  }
+  const suit = cards[positions[0]].suit
+  const flush = positions.every((position) => cards[position].suit === suit)
+  const distinct = ranks[0] !== ranks[1] && ranks[1] !== ranks[2] && ranks[2] !== ranks[3] && ranks[3] !== ranks[4]
+  const high = !distinct ? 0 : ranks[0] - ranks[4] === 4 ? ranks[0] : ranks[0] === 14 && ranks[1] === 5 ? 5 : 0
+  const encode = (category: number, tiebreak: number[]) => {
+    let score = category
+    for (let index = 0; index < 5; index += 1) score = score * 15 + (tiebreak[index] ?? 0)
+    return score
+  }
+  if (high) return encode(flush ? 8 : 4, [high])
+  if (flush) return encode(5, ranks)
+  // Grupos de cartas iguales, ya juntas por estar ordenadas: [cantidad, rango].
+  const groups: [number, number][] = []
+  for (const rank of ranks) {
+    const last = groups[groups.length - 1]
+    if (last && last[1] === rank) last[0] += 1
+    else groups.push([1, rank])
+  }
+  groups.sort((first, second) => second[0] - first[0] || second[1] - first[1])
+  const top = groups[0][0]
+  const category = top === 4 ? 7 : top === 3 ? (groups[1][0] === 2 ? 6 : 3) : top === 2 ? (groups[1][0] === 2 ? 2 : 1) : 0
+  return encode(category, groups.map((group) => group[1]))
 }
 
-function fiveCardCombinations(cards: PokerCard[], start = 0, chosen: PokerCard[] = []): PokerCard[][] {
-  if (chosen.length === 5) return [chosen]
-  const combinations: PokerCard[][] = []
-  for (let index = start; index <= cards.length - (5 - chosen.length); index += 1) {
-    combinations.push(...fiveCardCombinations(cards, index + 1, [...chosen, cards[index]]))
+/** Puntuación de la mejor jugada de 5 entre 5, 6 o 7 cartas: sirve para comparar manos rápidamente. */
+export function pokerHandScore(cards: PokerCard[]): number {
+  const combinations = COMBINATIONS[cards.length]
+  if (!combinations) throw new Error('pokerHandScore necesita entre 5 y 7 cartas')
+  let best = -1
+  for (const positions of combinations) best = Math.max(best, scoreFive(cards, positions))
+  return best
+}
+
+/** Mejor jugada de 5 cartas entre 5, 6 o 7. */
+export function evaluatePokerHand(cards: PokerCard[]): PokerHandValue {
+  const combinations = COMBINATIONS[cards.length]
+  if (!combinations) throw new Error('evaluatePokerHand necesita entre 5 y 7 cartas')
+  let best = combinations[0]
+  let bestScore = -1
+  for (const positions of combinations) {
+    const score = scoreFive(cards, positions)
+    if (score > bestScore) {
+      best = positions
+      bestScore = score
+    }
   }
-  return combinations
+  return evaluateFive(best.map((position) => cards[position]))
 }
 
 /** Ids de los jugadores con la mejor mano (varios si empatan). */

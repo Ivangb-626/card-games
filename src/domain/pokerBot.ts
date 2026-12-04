@@ -1,0 +1,78 @@
+// Bot del póker digital. Juega con la misma información que un jugador: sus dos cartas, la mesa y las apuestas.
+// Nunca mira la baraja ni las cartas ajenas. Lo ejecuta la Edge Function.
+import { pokerAvailableActions, type PokerBettingAction, type PokerState } from './poker.ts'
+import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
+import { pokerHandScore } from './pokerHands.ts'
+
+type Random = () => number
+
+/** Manos simuladas para estimar la probabilidad de ganar. */
+export const POKER_BOT_SIMULATIONS = 400
+
+/**
+ * Probabilidad de ganar la mano contra `opponents` rivales con cartas desconocidas: reparte al azar las cartas de
+ * los rivales y lo que falta de mesa, muchas veces, y cuenta las victorias (un empate cuenta la parte que toca).
+ */
+export function pokerEquity(hole: PokerCard[], board: PokerCard[], opponents: number, random: Random, simulations = POKER_BOT_SIMULATIONS): number {
+  if (opponents <= 0) return 1
+  const known = new Set([...hole, ...board].map((card) => card.id))
+  const unseen = createAmericanDeck().filter((card) => !known.has(card.id))
+  const needed = opponents * 2 + (5 - board.length)
+  let won = 0
+  for (let run = 0; run < simulations; run += 1) {
+    // Fisher-Yates parcial: solo se barajan las cartas que hacen falta.
+    const pool = [...unseen]
+    for (let index = 0; index < needed; index += 1) {
+      const pick = index + Math.floor(random() * (pool.length - index))
+      ;[pool[index], pool[pick]] = [pool[pick], pool[index]]
+    }
+    const fullBoard = [...board, ...pool.slice(opponents * 2, needed)]
+    const mine = pokerHandScore([...hole, ...fullBoard])
+    let beaten = false
+    let ties = 0
+    for (let opponent = 0; opponent < opponents && !beaten; opponent += 1) {
+      const theirs = pokerHandScore([pool[opponent * 2], pool[opponent * 2 + 1], ...fullBoard])
+      if (theirs > mine) beaten = true
+      else if (theirs === mine) ties += 1
+    }
+    if (!beaten) won += 1 / (ties + 1)
+  }
+  return won / simulations
+}
+
+/**
+ * Decisión del bot en su turno. Mide su fuerza frente a lo que le tocaría en un reparto justo (1 entre los que
+ * siguen en la mano): apuesta o sube con manos claramente mejores, iguala si la probabilidad de ganar compensa lo
+ * que cuesta (las «pot odds») y si no, pasa o se retira.
+ */
+export function choosePokerBotAction(state: PokerState, botId: string, hole: PokerCard[], board: PokerCard[], random: Random): PokerBettingAction | null {
+  const hand = state.hand
+  const available = pokerAvailableActions(state, botId)
+  if (!hand || !available) return null
+  const opponents = hand.order.filter((id) => id !== botId && !hand.seats[id].folded).length
+  const equity = pokerEquity(hole, board, opponents, random)
+  const strength = equity * (opponents + 1)
+  const pot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
+  const toCall = available.callAmount
+
+  const raiseTo = (fraction: number): PokerBettingAction | null => {
+    const raise = available.raise
+    if (!raise) return null
+    const target = Math.round(hand.currentBet + Math.max(state.config.bigBlind, (pot + toCall) * fraction))
+    const to = Math.min(raise.max, Math.max(raise.min, target))
+    return to >= raise.max ? { type: 'all-in' } : { type: raise.kind, to }
+  }
+
+  if (toCall === 0) {
+    // Nadie ha apostado: apuesta con una mano fuerte, y más cuanto más fuerte.
+    if (strength >= 1.6) return raiseTo(0.8) ?? { type: 'check' }
+    if (strength >= 1.25) return raiseTo(0.5) ?? { type: 'check' }
+    return { type: 'check' }
+  }
+
+  const potOdds = toCall / (pot + toCall)
+  if (strength >= 1.8 || equity >= 0.85) return raiseTo(0.9) ?? { type: 'call' }
+  if (strength >= 1.4 && equity >= potOdds * 1.5) return raiseTo(0.6) ?? { type: 'call' }
+  if (equity >= potOdds) return { type: 'call' }
+  return available.canCheck ? { type: 'check' } : { type: 'fold' }
+}

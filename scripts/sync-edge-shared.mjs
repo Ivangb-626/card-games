@@ -12,6 +12,7 @@ export const SHARED_DOMAIN_FILES = [
   'poker.ts',
   'pokerCards.ts',
   'pokerHands.ts',
+  'pokerBot.ts',
   'digitalPoker.ts',
 ]
 

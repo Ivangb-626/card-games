@@ -87,12 +87,12 @@ const copy = {
     physical: 'Modo físico',
     physicalText: 'Lleva la puntuación de una partida presencial, incluso sin red.',
     digital: 'Modo digital',
-    digitalText: 'Juega en una sala privada por invitación.',
+    digitalText: 'Juega en una sala privada por invitación, con amigos o contra bots.',
     appName: 'Card Games',
     homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
     roomTitle: (code: string) => `Sala ${code}`,
     digitalEntryTitle: 'Crear o entrar en una sala',
-    digitalEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 4 jugadores.',
+    digitalEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 4 jugadores, y en la sala puedes añadir bots.',
     inviteIntro: (code: string) => `Te han invitado a la sala ${code}. Escribe tu nombre temporal y pulsa «Entrar».`,
     supabaseMissing: 'Falta la configuración pública de Supabase en este entorno. No se abrirá una sala simulada.',
     restoringRoom: (code: string) => `Volviendo a la sala ${code}…`,
@@ -143,11 +143,14 @@ const copy = {
     gameSelectionTitle: 'Elige un juego',
     gameSelectionPhysicalIntro: 'Selecciona el juego que quieres gestionar en una partida física.',
     gameSelectionDigitalIntro: 'Selecciona el juego con el que quieres preparar una partida digital.',
+    botsIntro: 'Cada uno juega desde su móvil. Si no sois suficientes, al preparar la sala el anfitrión puede añadir bots: juegan solos, con las mismas reglas y sin ver las cartas de nadie.',
+    spanishDeckGroup: 'Baraja española',
+    englishDeckGroup: 'Baraja inglesa',
     chinchonText: 'Marcador físico para partidas de 2 a 4 jugadores (hasta 6 si queréis).',
     chinchonDigitalText: 'Partida privada por invitación, de 2 a 4 jugadores.',
     pokerDigitalText: "Texas Hold'em en una sala privada: cada uno ve sus cartas y apuesta desde su móvil.",
     pokerDigitalTitle: 'Póker digital',
-    pokerEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 9 jugadores, y se puede entrar a mirar con la partida empezada.',
+    pokerEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 9 jugadores, puedes añadir bots en la sala y se puede entrar a mirar con la partida empezada.',
     selectGame: 'Seleccionar',
     chinchonDigitalTitle: 'Chinchón digital',
     chinchonDigitalIntro: 'La navegación está lista. Las reglas y las salas privadas se incorporarán en una fase posterior.',
@@ -238,12 +241,12 @@ const copy = {
     physical: 'Physical mode',
     physicalText: 'Keep score for an in-person game, even offline.',
     digital: 'Digital mode',
-    digitalText: 'Play in a private invite-only room.',
+    digitalText: 'Play in a private invite-only room, with friends or against bots.',
     appName: 'Card Games',
     homeIntro: 'Keep score for a game at the table or play a private game with friends.',
     roomTitle: (code: string) => `Room ${code}`,
     digitalEntryTitle: 'Create or join a room',
-    digitalEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 4 players.',
+    digitalEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 4 players, and you can add bots in the room.',
     inviteIntro: (code: string) => `You have been invited to room ${code}. Enter your temporary name and press "Join".`,
     supabaseMissing: 'The public Supabase configuration is missing here. No simulated room will be opened.',
     restoringRoom: (code: string) => `Returning to room ${code}…`,
@@ -294,11 +297,14 @@ const copy = {
     gameSelectionTitle: 'Choose a game',
     gameSelectionPhysicalIntro: 'Choose the game you want to manage for an in-person match.',
     gameSelectionDigitalIntro: 'Choose the game you want to use for a private digital match.',
+    botsIntro: "Everyone plays from their own phone. If you are short of players, the host can add bots when setting up the room: they play on their own, with the same rules and without seeing anyone's cards.",
+    spanishDeckGroup: 'Spanish deck',
+    englishDeckGroup: 'English deck',
     chinchonText: 'Physical scorekeeper for 2 to 4 players (up to 6 if you like).',
     chinchonDigitalText: 'Private invite-only game for 2 to 4 players.',
     pokerDigitalText: "Texas Hold'em in a private room: everyone sees their own cards and bets from their phone.",
     pokerDigitalTitle: 'Digital poker',
-    pokerEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 9 players, and people can come in to watch mid-game.',
+    pokerEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 9 players, you can add bots in the room and people can come in to watch mid-game.',
     selectGame: 'Select',
     chinchonDigitalTitle: 'Digital Chinchón',
     chinchonDigitalIntro: 'The navigation is ready. Rules and private rooms will be added in a later phase.',
@@ -887,27 +893,37 @@ function App() {
                   <h1>{t.gameSelectionTitle}</h1>
                   <p>{t.gameSelectionPhysicalIntro}</p>
                 </div>
-                <div className="game-selection-grid">
-                  <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
-                    <span className="game-selection-icon" aria-hidden="true">♧</span>
-                    <span className="game-selection-copy">
-                      <span className="eyebrow">{t.playerRange}</span>
-                      <strong>Chinchón</strong>
-                      <span>{t.chinchonText}</span>
-                    </span>
-                    <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                  </a>
-                  <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
-                    <span className="game-selection-icon" aria-hidden="true">♠</span>
-                    <span className="game-selection-copy">
-                      <span className="eyebrow">{t.pokerPlayerRange}</span>
-                      <strong>{t.pokerTitle}</strong>
-                      <span>{t.pokerPhysicalText}</span>
-                    </span>
-                    <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                  </a>
+                <div className="game-deck-groups">
+                  <section className="game-deck-group" aria-labelledby="deck-group-spanish">
+                    <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
+                    <div className="game-selection-grid">
+                      <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
+                        <span className="game-selection-icon" aria-hidden="true">♧</span>
+                        <span className="game-selection-copy">
+                          <span className="eyebrow">{t.playerRange}</span>
+                          <strong>Chinchón</strong>
+                          <span>{t.chinchonText}</span>
+                        </span>
+                        <span className="arrow" aria-hidden="true">↗</span>
+                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                      </a>
+                    </div>
+                  </section>
+                  <section className="game-deck-group" aria-labelledby="deck-group-english">
+                    <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
+                    <div className="game-selection-grid">
+                      <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
+                        <span className="game-selection-icon" aria-hidden="true">♠</span>
+                        <span className="game-selection-copy">
+                          <span className="eyebrow">{t.pokerPlayerRange}</span>
+                          <strong>{t.pokerTitle}</strong>
+                          <span>{t.pokerPhysicalText}</span>
+                        </span>
+                        <span className="arrow" aria-hidden="true">↗</span>
+                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                      </a>
+                    </div>
+                  </section>
                 </div>
               </>
             ) : view === 'physical-poker' ? (
@@ -918,28 +934,39 @@ function App() {
                   <p className="eyebrow">02 · {t.digital}</p>
                   <h1>{t.gameSelectionTitle}</h1>
                   <p>{t.gameSelectionDigitalIntro}</p>
+                  <p className="bots-intro"><span aria-hidden="true">◈</span> {t.botsIntro}</p>
                 </div>
-                <div className="game-selection-grid">
-                  <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
-                    <span className="game-selection-icon" aria-hidden="true">◈</span>
-                    <span className="game-selection-copy">
-                      <span className="eyebrow">{t.playerRange}</span>
-                      <strong>Chinchón</strong>
-                      <span>{t.chinchonDigitalText}</span>
-                    </span>
-                    <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                  </a>
-                  <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
-                    <span className="game-selection-icon" aria-hidden="true">♠</span>
-                    <span className="game-selection-copy">
-                      <span className="eyebrow">{t.pokerPlayerRange}</span>
-                      <strong>{t.pokerTitle}</strong>
-                      <span>{t.pokerDigitalText}</span>
-                    </span>
-                    <span className="arrow" aria-hidden="true">↗</span>
-                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                  </a>
+                <div className="game-deck-groups">
+                  <section className="game-deck-group" aria-labelledby="deck-group-spanish">
+                    <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
+                    <div className="game-selection-grid">
+                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
+                        <span className="game-selection-icon" aria-hidden="true">◈</span>
+                        <span className="game-selection-copy">
+                          <span className="eyebrow">{t.playerRange}</span>
+                          <strong>Chinchón</strong>
+                          <span>{t.chinchonDigitalText}</span>
+                        </span>
+                        <span className="arrow" aria-hidden="true">↗</span>
+                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                      </a>
+                    </div>
+                  </section>
+                  <section className="game-deck-group" aria-labelledby="deck-group-english">
+                    <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
+                    <div className="game-selection-grid">
+                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
+                        <span className="game-selection-icon" aria-hidden="true">♠</span>
+                        <span className="game-selection-copy">
+                          <span className="eyebrow">{t.pokerPlayerRange}</span>
+                          <strong>{t.pokerTitle}</strong>
+                          <span>{t.pokerDigitalText}</span>
+                        </span>
+                        <span className="arrow" aria-hidden="true">↗</span>
+                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                      </a>
+                    </div>
+                  </section>
                 </div>
               </>
             ) : view === 'physical' ? (
@@ -1219,6 +1246,7 @@ function App() {
                     language={language}
                     onLeave={() => leaveDigitalRoom('digital-poker')}
                     onGoHome={() => leaveDigitalRoom('home')}
+                    onRoomChange={setDigitalRoom}
                   />
               ) : showingRoom && digitalRoom ? (
                   <DigitalChinchonRoom
