@@ -20,7 +20,7 @@ import {
   type PokerPlayer,
   type PokerState,
 } from '../domain/poker'
-import { adjustChips, CHIP_COLORS, CHIP_DENOMINATIONS, chipBreakdown, toChipCounts, type ChipCounts } from '../domain/pokerChips'
+import type { ChipCounts } from '../domain/pokerChips'
 import {
   clearPhysicalPoker,
   loadPhysicalPoker,
@@ -32,7 +32,8 @@ import type { Language } from './language'
 import { pokerCopy, type SetupError } from './physicalPokerCopy'
 import { PokerAdminLog } from './PokerAdminLog'
 import { PokerBetControls } from './PokerBetControls'
-import { CHIP_LABELS, chipsForFlight, flyChips } from './pokerChipVisuals'
+import { ChipPile, chipsFor } from './PokerChipPile'
+import { chipsForFlight, flyChips } from './pokerChipVisuals'
 import { PokerHandSummary } from './PokerHandSummary'
 import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
@@ -50,25 +51,6 @@ type Dialog =
   | { kind: 'rebuy'; playerId: string }
   | { kind: 'adjust'; playerId: string }
 type Step = [actorId: string, action: PokerAction]
-
-/** Fichas de un jugador; el importe se muestra aparte para los lectores de pantalla. */
-function ChipPile({ counts }: { counts: ChipCounts }) {
-  return (
-    <span className="chip-pile" aria-hidden="true">
-      {[...CHIP_DENOMINATIONS].reverse().filter((value) => counts[value] > 0).map((value) => (
-        <span className="chip-column" key={value}>
-          <span className={`chip chip-${CHIP_COLORS[value]}`}>{CHIP_LABELS[value]}</span>
-          {counts[value] > 1 && <small>×{counts[value]}</small>}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-/** Fichas de un jugador ajustadas a su stack; sin fichas guardadas, se reparten a partir del stack. */
-function chipsFor(saved: ChipCounts | undefined, stack: number): ChipCounts {
-  return adjustChips(saved ?? toChipCounts(chipBreakdown(stack)), stack)
-}
 
 function parseChips(value: string): number {
   return value.trim() === '' ? Number.NaN : Number(value)

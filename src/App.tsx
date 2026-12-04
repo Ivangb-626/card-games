@@ -32,6 +32,7 @@ import type { DigitalRoom } from './domain/room'
 import { loadGuestIdentity, saveGuestIdentity } from './infrastructure/storage/guestIdentityStorage'
 import { clearSavedDigitalRoom, loadSavedDigitalRoom, saveDigitalRoom } from './infrastructure/storage/digitalRoomStorage'
 import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
+import { DigitalPokerRoom } from './ui/DigitalPokerRoom'
 import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
 import { readSupabasePublicConfig } from './infrastructure/supabase/config'
 import {
@@ -143,6 +144,9 @@ const copy = {
     gameSelectionDigitalIntro: 'Selecciona el juego con el que quieres preparar una partida digital.',
     chinchonText: 'Marcador físico para partidas de 2 a 4 jugadores (hasta 6 si queréis).',
     chinchonDigitalText: 'Partida privada por invitación, de 2 a 4 jugadores.',
+    pokerDigitalText: "Texas Hold'em en una sala privada: cada uno ve sus cartas y apuesta desde su móvil.",
+    pokerDigitalTitle: 'Póker digital',
+    pokerEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 9 jugadores, y se puede entrar a mirar con la partida empezada.',
     selectGame: 'Seleccionar',
     chinchonDigitalTitle: 'Chinchón digital',
     chinchonDigitalIntro: 'La navegación está lista. Las reglas y las salas privadas se incorporarán en una fase posterior.',
@@ -290,6 +294,9 @@ const copy = {
     gameSelectionDigitalIntro: 'Choose the game you want to use for a private digital match.',
     chinchonText: 'Physical scorekeeper for 2 to 4 players (up to 6 if you like).',
     chinchonDigitalText: 'Private invite-only game for 2 to 4 players.',
+    pokerDigitalText: "Texas Hold'em in a private room: everyone sees their own cards and bets from their phone.",
+    pokerDigitalTitle: 'Digital poker',
+    pokerEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 9 players, and people can come in to watch mid-game.',
     selectGame: 'Select',
     chinchonDigitalTitle: 'Digital Chinchón',
     chinchonDigitalIntro: 'The navigation is ready. Rules and private rooms will be added in a later phase.',
@@ -380,7 +387,11 @@ function App() {
   const [animations, setAnimations] = useState(() =>
     loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const { route, navigate: goTo, linkProps } = useRoute()
-  const view: View = route.name === 'room' ? 'digital' : route.name
+  const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
+  // Una sala abre la pantalla de su juego; las salas antiguas, sin tipo, son de Chinchón.
+  const view: View = route.name === 'room' ? (digitalRoom?.gameType === 'poker' ? 'digital-poker' : 'digital') : route.name
+  const digitalView = view === 'digital' || view === 'digital-poker'
+  const digitalGameType = view === 'digital-poker' ? 'poker' : 'chinchon'
   const mainRef = useRef<HTMLElement>(null)
   const [playerNames, setPlayerNames] = useState(['', ''])
   const [physicalGame, setPhysicalGame] = useState<PhysicalGame | null>(null)
@@ -396,7 +407,6 @@ function App() {
   const [storageStatus, setStorageStatus] = useState<'loading' | 'ready' | 'saved' | 'unavailable' | 'invalid-data' | 'save-failed'>('loading')
   const [guestName, setGuestName] = useState('')
   const [joinCode, setJoinCode] = useState('')
-  const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
   const [digitalIdentityId, setDigitalIdentityId] = useState<string | null>(null)
   const [digitalError, setDigitalError] = useState<DigitalError | null>(null)
   const [digitalPending, setDigitalPending] = useState<'create' | 'join' | null>(null)
@@ -432,6 +442,7 @@ function App() {
       'physical-poker': t.pokerTitle,
       'digital-games': t.digital,
       digital: t.chinchonDigitalTitle,
+      'digital-poker': t.pokerDigitalTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
     }
     document.title = route.name === 'home' ? t.appName : `${titles[route.name]} · ${t.appName}`
@@ -487,7 +498,7 @@ function App() {
 
   // La pantalla de entrada al modo digital lleva directamente a la sala en la que ya estás.
   useEffect(() => {
-    if (route.name === 'digital' && digitalRoom) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
+    if ((route.name === 'digital' || route.name === 'digital-poker') && digitalRoom) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
   }, [route.name, digitalRoom?.code, goTo])
 
   // Un enlace de sala rellena el código de invitación.
@@ -715,7 +726,7 @@ function App() {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
     // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
-    goTo({ name: target }, { replace: target === 'digital' })
+    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' })
   }
 
   const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
@@ -739,7 +750,7 @@ function App() {
       setDigitalPending(null)
       return
     }
-    const result = await createRoomInSupabase(identity.id, identity.name)
+    const result = await createRoomInSupabase(identity.id, identity.name, digitalGameType)
     if (!result.ok) {
       setDigitalError(roomError(result.error, result.detail, t.createFailed))
     } else {
@@ -857,7 +868,7 @@ function App() {
             <div className="subpage-bar">
               <a
                 className="back-link"
-                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : view === 'digital' ? 'digital-games' : 'home' })}
+                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : digitalView ? 'digital-games' : 'home' })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
@@ -910,6 +921,16 @@ function App() {
                       <span className="eyebrow">{t.playerRange}</span>
                       <strong>Chinchón</strong>
                       <span>{t.chinchonDigitalText}</span>
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
+                    <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                  </a>
+                  <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
+                    <span className="game-selection-icon" aria-hidden="true">♠</span>
+                    <span className="game-selection-copy">
+                      <span className="eyebrow">{t.pokerPlayerRange}</span>
+                      <strong>{t.pokerTitle}</strong>
+                      <span>{t.pokerDigitalText}</span>
                     </span>
                     <span className="arrow" aria-hidden="true">↗</span>
                     <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
@@ -1186,6 +1207,14 @@ function App() {
                     </>
                   )}
                 </div>
+              ) : showingRoom && digitalRoom?.gameType === 'poker' ? (
+                  <DigitalPokerRoom
+                    room={digitalRoom}
+                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
+                    language={language}
+                    onLeave={() => leaveDigitalRoom('digital-poker')}
+                    onGoHome={() => leaveDigitalRoom('home')}
+                  />
               ) : showingRoom && digitalRoom ? (
                   <DigitalChinchonRoom
                     room={digitalRoom}
@@ -1196,9 +1225,9 @@ function App() {
                   />
               ) : (
                   <div className="digital-room-panel">
-                    <p className="eyebrow">02 · {t.digital} · Chinchón</p>
+                    <p className="eyebrow">02 · {t.digital}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : 'Chinchón'}`}</p>
                     <h1>{t.digitalEntryTitle}</h1>
-                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : t.digitalEntryIntro}</p>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : digitalGameType === 'poker' ? t.pokerEntryIntro : t.digitalEntryIntro}</p>
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
                     )}

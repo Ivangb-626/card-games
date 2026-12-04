@@ -7,9 +7,13 @@ export type RoomMember = {
   seat: number
 }
 
+export type RoomGameType = 'chinchon' | 'poker'
+
 export type DigitalRoom = {
   id: string
   code: string
+  /** Las salas creadas antes de existir el póker no lo indican: son de Chinchón. */
+  gameType?: RoomGameType
   hostMemberId: string
   status: 'waiting' | 'playing' | 'finished' | 'expired'
   expiresAt: string

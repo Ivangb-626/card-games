@@ -1,4 +1,4 @@
-import type { DigitalRoom } from '../../domain/room'
+import type { DigitalRoom, RoomGameType } from '../../domain/room'
 import { getSupabaseClient } from './client'
 
 export type RoomRepositoryError =
@@ -48,8 +48,8 @@ async function callRoomRpc(name: string, args: Record<string, string>): Promise<
   return { ok: true, room: data as DigitalRoom }
 }
 
-export function createRoomInSupabase(identityId: string, name: string): Promise<RoomRepositoryResult> {
-  return callRoomRpc('create_private_room', { p_identity_id: identityId, p_display_name: name })
+export function createRoomInSupabase(identityId: string, name: string, gameType: RoomGameType = 'chinchon'): Promise<RoomRepositoryResult> {
+  return callRoomRpc('create_private_room', { p_identity_id: identityId, p_display_name: name, p_game_type: gameType })
 }
 
 export function joinRoomInSupabase(code: string, identityId: string, name: string): Promise<RoomRepositoryResult> {

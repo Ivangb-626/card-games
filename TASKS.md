@@ -162,10 +162,11 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [x] Eliminación sin recompra ni vuelta; entrada entre manos con aprobación.
 - [x] Migración: tipo de juego en `rooms`, asientos de 0 a 8 y límite por juego (aplicada el 2026-12-04).
 - [x] Edge Function `poker-game` y guardado atómico con versión (desplegada el 2026-12-04).
-- [ ] Crear la sala de póker y elegir stack y ciegas.
-- [ ] Componente de carta americana.
-- [ ] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
-- [ ] Peticiones de entrada y herramientas del anfitrión.
+- [x] Crear la sala de póker y elegir stack y ciegas.
+- [x] Componente de carta americana.
+- [x] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
+- [x] Peticiones de entrada y herramientas del anfitrión.
+- [ ] Verificar la mesa en el navegador con varios jugadores (móvil y escritorio).
 - [ ] Ausencias y pausa con la política general de presencia.
 
 ### D. Sala física online

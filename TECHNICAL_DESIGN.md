@@ -217,6 +217,7 @@ Decisiones confirmadas el 2026-12-04:
 - Sin temporizador de turno: las ausencias usan la pausa general (30 s sin volver) y el anfitrión puede pasar o retirarse por el ausente.
 - Apuestas con la misma bandeja de fichas que la mesa física (`PokerBetControls`).
 - El anfitrión puede cambiar las ciegas, corregir stacks, anular la mano, resolverla a mano, pausar, expulsar y actuar por un ausente. Todo queda registrado.
+- Interfaz: la ruta `/digital/poker` crea salas de póker (`create_private_room` con `p_game_type = 'poker'`) y `/sala/CÓDIGO` abre la mesa del juego de la sala (`src/ui/DigitalPokerRoom.tsx`). La mesa lee la vista común y las cartas propias (`src/infrastructure/supabase/pokerGameRepository.ts`) y envía cada jugada a `poker-game`. Reutiliza la bandeja de fichas, el resumen de la mano, el registro y las ventanas de la mesa física. Las cartas americanas tienen diseño propio en SVG (`src/ui/AmericanCard.tsx`). El contador para deshacer empieza cuando llega la jugada al dispositivo; el plazo real lo mide el servidor.
 - Implementación del dominio: `src/domain/digitalPoker.ts` envuelve el motor compartido con el reparto (`deal`) y el showdown. `digitalPokerPublicView` quita la baraja, las cartas ocultas y el estado guardado para deshacer; `digitalPokerPrivateHands` da a cada jugador solo sus cartas. Al deshacer no cambia el reparto, porque solo se puede dentro de la misma calle.
 
 ### Arquitectura propuesta

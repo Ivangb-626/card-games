@@ -16,10 +16,15 @@ export type GameActionResult =
   | { ok: false; error: string }
 
 /** Envía una jugada a la Edge Function, que es quien la valida y la guarda. */
-export async function sendGameAction(roomId: string, action: GameAction): Promise<GameActionResult> {
+export function sendGameAction(roomId: string, action: GameAction): Promise<GameActionResult> {
+  return invokeGameFunction('chinchon-game', roomId, action)
+}
+
+/** Llama a la Edge Function de un juego y traduce su respuesta de error. */
+export async function invokeGameFunction(name: string, roomId: string, action: unknown): Promise<GameActionResult> {
   const supabase = getSupabaseClient()
   if (!supabase) return { ok: false, error: 'not-configured' }
-  const { error } = await supabase.functions.invoke('chinchon-game', { body: { roomId, action } })
+  const { error } = await supabase.functions.invoke(name, { body: { roomId, action } })
   if (!error) return { ok: true }
   try {
     const response = (error as { context?: Response }).context

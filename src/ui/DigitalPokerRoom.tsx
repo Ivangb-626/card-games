@@ -1,0 +1,586 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  DEFAULT_POKER_CONFIG,
+  isValidPokerConfig,
+  playersWithChips,
+  pokerAvailableActions,
+  pokerConfigFor,
+  pokerStandings,
+  POKER_MAX_REASON_LENGTH,
+  POKER_MIN_PLAYERS,
+  POKER_UNDO_WINDOW_MS,
+  type PokerPlayer,
+  type PokerState,
+} from '../domain/poker'
+import type { PokerCard } from '../domain/pokerCards'
+import { evaluatePokerHand } from '../domain/pokerHands'
+import type { ChipCounts } from '../domain/pokerChips'
+import type { DigitalRoom } from '../domain/room'
+import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import {
+  loadPokerSnapshot,
+  sendPokerAction,
+  type PokerGameAction,
+  type PokerGameSnapshot,
+} from '../infrastructure/supabase/pokerGameRepository'
+import { AmericanCardFace, americanCardName } from './AmericanCard'
+import { digitalPokerCopy, handValueName } from './digitalPokerCopy'
+import type { Language } from './language'
+import { pokerCopy } from './physicalPokerCopy'
+import { PokerAdminLog } from './PokerAdminLog'
+import { PokerBetControls } from './PokerBetControls'
+import { ChipPile, chipsFor } from './PokerChipPile'
+import { PokerHandSummary } from './PokerHandSummary'
+import { PokerManualSettlement } from './PokerManualSettlement'
+import { PokerModal } from './PokerModal'
+import { CardBack } from './SpanishCard'
+
+const GAME_REFRESH_MS = 5000
+const BOARD_SLOTS = 5
+
+type Dialog =
+  | { kind: 'void' }
+  | { kind: 'finish' }
+  | { kind: 'blinds' }
+  | { kind: 'settle' }
+  | { kind: 'expel'; playerId: string }
+  | { kind: 'adjust'; playerId: string }
+
+type Props = {
+  room: DigitalRoom
+  memberId: string | null
+  language: Language
+  onLeave: () => void
+  onGoHome: () => void
+}
+
+function Card({ card, language, className }: { card: PokerCard | null; language: Language; className?: string }) {
+  const t = digitalPokerCopy[language]
+  return (
+    <span className={`dc-card pk-card${className ? ` ${className}` : ''}`} role="img" aria-label={card ? americanCardName(card, language) : t.cardBack}>
+      {card ? <AmericanCardFace card={card} /> : <CardBack />}
+    </span>
+  )
+}
+
+function parseChips(value: string): number {
+  return value.trim() === '' ? Number.NaN : Number(value)
+}
+
+/**
+ * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
+ * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
+ */
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }: Props) {
+  const t = pokerCopy[language]
+  const d = digitalPokerCopy[language]
+  const [snapshot, setSnapshot] = useState<PokerGameSnapshot | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [configDraft, setConfigDraft] = useState({
+    startingStack: String(DEFAULT_POKER_CONFIG.startingStack),
+    smallBlind: String(DEFAULT_POKER_CONFIG.smallBlind),
+  })
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialogText, setDialogText] = useState({ amount: '', reason: '', small: '' })
+  const [chipSets, setChipSets] = useState<Record<string, ChipCounts>>({})
+  const [now, setNow] = useState(() => Date.now())
+  const animatedHand = useRef<number | null>(null)
+
+  const reload = useCallback(async () => {
+    if (!memberId) return
+    const next = await loadPokerSnapshot(room.id, memberId)
+    if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
+  }, [room.id, memberId])
+
+  useEffect(() => {
+    void reload()
+    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
+    // Respaldo por si se pierde algún aviso de Realtime.
+    const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
+    return () => {
+      unsubscribe?.()
+      window.clearInterval(interval)
+    }
+  }, [reload, room.id, room.status])
+
+  const view = snapshot?.view ?? null
+  const poker = view?.poker ?? null
+  const hand = poker?.hand ?? null
+
+  // El plazo para deshacer lo mide el servidor; aquí se cuenta desde que llega la jugada, para no depender del reloj del dispositivo.
+  const undo = poker?.undo ?? null
+  const undoSeenAt = useRef<{ at: number; seen: number } | null>(null)
+  if (undo && undoSeenAt.current?.at !== undo.at) undoSeenAt.current = { at: undo.at, seen: Date.now() }
+  useEffect(() => {
+    if (!undo) return
+    setNow(Date.now())
+    const interval = window.setInterval(() => setNow(Date.now()), 500)
+    return () => window.clearInterval(interval)
+  }, [undo?.at])
+
+  const errorText = (code: string) => d.errors[code] ?? t.errors[code as keyof typeof t.errors] ?? t.genericError
+
+  const run = async (action: PokerGameAction): Promise<boolean> => {
+    setPending(true)
+    const result = await sendPokerAction(room.id, action)
+    setError(result.ok ? null : errorText(result.error))
+    await reload()
+    setPending(false)
+    return result.ok
+  }
+
+  const runDialog = async (action: PokerGameAction) => {
+    if (await run(action)) setDialog(null)
+  }
+
+  const openDialog = (next: Dialog) => {
+    setError(null)
+    setDialog(next)
+    const player = 'playerId' in next ? poker?.players.find((candidate) => candidate.id === next.playerId) : undefined
+    setDialogText({ amount: player ? String(player.stack) : '', reason: '', small: String(poker?.config.smallBlind ?? '') })
+  }
+
+  const names = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member.name])), [room.members])
+  const nameOf = (id?: string) => (id && (names[id] ?? poker?.players.find((player) => player.id === id)?.name)) || '—'
+  const isHost = memberId !== null && memberId === (poker?.hostId ?? room.hostMemberId)
+
+  if (!view || !poker) {
+    const smallBlind = parseChips(configDraft.smallBlind)
+    const config = pokerConfigFor(parseChips(configDraft.startingStack), smallBlind)
+    const configValid = isValidPokerConfig(config)
+    return (
+      <div className="digital-room-panel pk-room">
+        <p className="eyebrow">{d.eyebrow}</p>
+        {room.status === 'waiting' ? (
+          <>
+            <h1>{d.room(room.code)}</h1>
+            <p>{d.shareCode}</p>
+            <div className="room-members" aria-label={d.players}>
+              {room.members.map((member) => (
+                <article className="room-member" key={member.id}>
+                  <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
+                  <strong>{member.name}{member.id === memberId ? ` (${d.you})` : ''}</strong>
+                  {member.isHost && <span className="host-badge">{d.host}</span>}
+                </article>
+              ))}
+            </div>
+            {isHost ? (
+              <form
+                className="pk-config"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind })
+                }}
+              >
+                <h2>{d.configTitle}</h2>
+                <div className="poker-config">
+                  {([['startingStack', t.startingStack], ['smallBlind', t.smallBlind]] as const).map(([key, label]) => (
+                    <div className="player-field" key={key}>
+                      <label htmlFor={`pk-${key}`}>{label}</label>
+                      <div>
+                        <input
+                          id={`pk-${key}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          step={1}
+                          value={configDraft[key]}
+                          aria-invalid={!configValid}
+                          onChange={(event) => setConfigDraft((current) => ({ ...current, [key]: event.target.value }))}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {Number.isSafeInteger(smallBlind) && smallBlind > 0 && <p className="poker-note">{t.bigBlindIs(smallBlind * 2)}</p>}
+                {!configValid && <p className="form-error" role="alert">{t.setupErrors.config}</p>}
+                {room.members.length < POKER_MIN_PLAYERS && <p className="dc-hint">{d.needPlayers}</p>}
+                <button className="button primary" type="submit" disabled={pending || !configValid || room.members.length < POKER_MIN_PLAYERS}>
+                  {d.startGame}
+                </button>
+              </form>
+            ) : (
+              <p className="room-status" role="status">{d.waitingHost}</p>
+            )}
+          </>
+        ) : <p role="status">{d.loading}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button secondary dc-leave" type="button" onClick={onLeave}>{d.leave}</button>
+      </div>
+    )
+  }
+
+  const state = { ...poker, undo: null } as PokerState
+  const me = poker.players.find((player) => player.id === memberId)
+  const seated = poker.players.filter((player) => player.status !== 'expelled')
+  const potTotal = hand ? hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0) : 0
+  const available = memberId ? pokerAvailableActions(state, memberId) : null
+  const betweenHands = poker.phase === 'between-hands'
+  const canStartHand = playersWithChips(state).length >= POKER_MIN_PLAYERS
+  const lastResult = betweenHands ? poker.lastResult : null
+  const showdown = view.showdown && lastResult && view.showdown.handNumber === lastResult.handNumber ? view.showdown : null
+  const undoSeconds = undo && undo.playerId === memberId && undoSeenAt.current && !poker.paused
+    ? Math.ceil((POKER_UNDO_WINDOW_MS - (now - undoSeenAt.current.seen)) / 1000)
+    : 0
+  const myCards = snapshot?.cards ?? []
+  const myValue = myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
+  const requested = poker.joinRequests.some((request) => request.id === memberId)
+
+  const confirmModal = (title: string, text: string, action: PokerGameAction, label: string, tone: 'default' | 'danger' = 'default') => (
+    <PokerModal title={title} closeLabel={t.close} onClose={() => setDialog(null)} tone={tone}>
+      <p className="poker-modal-text">{text}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="poker-modal-actions">
+        <button className={tone === 'danger' ? 'button primary danger' : 'button primary'} type="button" disabled={pending} onClick={() => void runDialog(action)} autoFocus>{label}</button>
+        <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+      </div>
+    </PokerModal>
+  )
+
+  const renderDialog = (): ReactNode => {
+    if (!dialog || !isHost) return null
+    switch (dialog.kind) {
+      case 'void':
+        return confirmModal(t.voidTitle, t.voidConfirm, { type: 'void-hand' }, t.voidHand)
+      case 'finish':
+        return confirmModal(t.finishTitle, d.finishConfirm, { type: 'finish-game' }, t.finish, 'danger')
+      case 'expel':
+        return confirmModal(t.expelTitle(nameOf(dialog.playerId)), d.expelConfirm(nameOf(dialog.playerId)), { type: 'expel', playerId: dialog.playerId }, t.expel, 'danger')
+      case 'adjust':
+        return (
+          <PokerModal title={t.adjustTitle(nameOf(dialog.playerId))} closeLabel={t.close} onClose={() => setDialog(null)}>
+            <form
+              className="poker-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void runDialog({ type: 'adjust-stack', playerId: dialog.playerId, stack: parseChips(dialogText.amount), reason: dialogText.reason })
+              }}
+            >
+              <label htmlFor="pk-adjust-amount">{t.adjustAmount}</label>
+              <input id="pk-adjust-amount" type="number" inputMode="numeric" min={0} step={1} value={dialogText.amount} onChange={(event) => setDialogText((current) => ({ ...current, amount: event.target.value }))} autoFocus />
+              <label htmlFor="pk-adjust-reason">{t.reason}</label>
+              <input id="pk-adjust-reason" value={dialogText.reason} maxLength={POKER_MAX_REASON_LENGTH} onChange={(event) => setDialogText((current) => ({ ...current, reason: event.target.value }))} />
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <div className="poker-modal-actions">
+                <button className="button primary" type="submit" disabled={pending}>{t.save}</button>
+                <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+              </div>
+            </form>
+          </PokerModal>
+        )
+      case 'blinds': {
+        const small = parseChips(dialogText.small)
+        return (
+          <PokerModal title={t.changeBlinds} closeLabel={t.close} onClose={() => setDialog(null)}>
+            <form
+              className="poker-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void runDialog({ type: 'change-blinds', smallBlind: small })
+              }}
+            >
+              <label htmlFor="pk-new-small">{t.smallBlind}</label>
+              <input id="pk-new-small" type="number" inputMode="numeric" min={1} step={1} value={dialogText.small} onChange={(event) => setDialogText((current) => ({ ...current, small: event.target.value }))} autoFocus />
+              {Number.isSafeInteger(small) && small > 0 && <p className="poker-note poker-big-blind">{t.bigBlindIs(small * 2)}</p>}
+              <p className="poker-note">{t.blindsHint}</p>
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <div className="poker-modal-actions">
+                <button className="button primary" type="submit" disabled={pending}>{t.saveBlinds}</button>
+                <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+              </div>
+            </form>
+          </PokerModal>
+        )
+      }
+      case 'settle':
+        return hand ? (
+          <PokerModal title={t.settleTitle} closeLabel={t.close} onClose={() => setDialog(null)} wide>
+            <PokerManualSettlement
+              t={t}
+              hand={hand}
+              players={seated.filter((player) => player.status === 'playing')}
+              onCancel={() => setDialog(null)}
+              onSubmit={(pot, payouts, reason) => void runDialog({ type: 'settle-manually', pot, payouts, reason })}
+            />
+            {error && <p className="form-error" role="alert">{error}</p>}
+          </PokerModal>
+        ) : null
+    }
+  }
+
+  const adminLog = <PokerAdminLog t={t} language={language} log={poker.log} nameOf={nameOf} />
+
+  if (poker.phase === 'finished') {
+    const standings = pokerStandings(state)
+    const best = standings.find((player) => player.status !== 'expelled' && player.stack > 0)?.stack
+    const top = best === undefined ? [] : standings.filter((player) => player.status !== 'expelled' && player.stack === best)
+    return (
+      <div className="digital-room-panel pk-room poker-final">
+        <p className="eyebrow">{d.eyebrow} · {d.room(room.code)}</p>
+        <h1>{t.finishedTitle}</h1>
+        <p className="summary-winner" role="status">
+          {top.length === 0 ? t.noWinnerText
+            : top.length === 1 ? <><span aria-hidden="true">🏆</span> {t.winnerText(top[0].name, top[0].stack)}</>
+            : t.tieText(top.map((player) => player.name).join(t.and), top[0].stack)}
+        </p>
+        <ul className="poker-final-stats">
+          <li>{t.statsHands(poker.handNumber)}</li>
+          <li>{t.statsBlinds(poker.config.smallBlind, poker.config.bigBlind)}</li>
+          <li>{t.statsStack(poker.config.startingStack)}</li>
+        </ul>
+        <h2>{t.standingsTitle}</h2>
+        <div className="poker-table-scroll">
+          <table className="poker-summary-table poker-final-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colPlayer}</th>
+                <th scope="col">{t.colChips}</th>
+                <th scope="col">{t.colNet}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {standings.map((player, index) => {
+                const net = player.stack - poker.config.startingStack
+                return (
+                  <tr key={player.id} className={top.includes(player) ? 'is-winner' : undefined}>
+                    <th scope="row">
+                      <span className="poker-final-position">{index + 1}</span> {player.name}
+                      {player.status === 'expelled' && <span className="poker-badges"><span>{t.expelled}</span></span>}
+                    </th>
+                    <td>{player.stack}</td>
+                    <td className={`poker-summary-diff${net > 0 ? ' is-up' : net < 0 ? ' is-down' : ''}`}>{net > 0 ? `+${net}` : net}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="poker-action-buttons poker-final-actions">
+          <button className="button primary" type="button" onClick={onLeave}>{d.newRoom}</button>
+          <button className="button secondary" type="button" onClick={onGoHome}>{d.backToHome}</button>
+        </div>
+        {adminLog}
+      </div>
+    )
+  }
+
+  const seatBadges = (player: PokerPlayer) => {
+    const badges: { label: string; tone?: string }[] = []
+    if (player.id === poker.hostId) badges.push({ label: d.host, tone: 'is-admin' })
+    if (hand?.buttonId === player.id) badges.push({ label: t.button, tone: 'is-dealer' })
+    if (hand?.smallBlindId === player.id) badges.push({ label: t.smallBlindBadge })
+    if (hand?.bigBlindId === player.id) badges.push({ label: t.bigBlindBadge })
+    const seat = hand?.seats[player.id]
+    if (seat?.folded) badges.push({ label: t.folded })
+    else if (seat?.allIn) badges.push({ label: t.allInBadge, tone: 'is-allin' })
+    if (player.status === 'busted') badges.push({ label: d.eliminatedBadge, tone: 'is-busted' })
+    return badges
+  }
+
+  const seatCards = (player: PokerPlayer) => {
+    const shown = showdown?.hands[player.id]
+    if (shown) {
+      return (
+        <div className="pk-seat-cards is-shown">
+          {shown.cards.map((card) => <Card key={card.id} card={card} language={language} />)}
+          <small>{handValueName(shown.value, language)}</small>
+        </div>
+      )
+    }
+    if (showdown?.contenders.includes(player.id)) return <p className="pk-seat-hidden">{d.hidden}</p>
+    const seat = hand?.seats[player.id]
+    if (!seat || seat.folded || player.id === memberId) return null
+    return <div className="pk-seat-cards"><Card card={null} language={language} /><Card card={null} language={language} /></div>
+  }
+
+  const activeId = poker.phase === 'betting' ? hand?.activePlayerId ?? null : null
+
+  return (
+    <div className="physical-panel poker-panel pk-room">
+      <header className="poker-header">
+        <div className="poker-title">
+          <p className="eyebrow">{d.eyebrow} · {d.room(room.code)}</p>
+          <h1>{hand ? `${t.hand(hand.number)} · ${t.streets[hand.street]}` : t.hand(poker.handNumber)}</h1>
+          <p className="poker-blinds">{t.blindsNow(poker.config.smallBlind, poker.config.bigBlind)}</p>
+        </div>
+        <div className="poker-header-side">
+          {hand && <p className="poker-pot"><span>{t.pot}</span> <strong>{potTotal}</strong></p>}
+          <button className="poker-tool" type="button" onClick={onLeave}>{d.leave}</button>
+        </div>
+      </header>
+
+      {poker.paused && <div className="poker-banner is-paused" role="status"><p>{t.paused}</p></div>}
+
+      {(hand || view.board.length > 0) && (
+        <section className="pk-board" aria-label={d.board}>
+          {Array.from({ length: BOARD_SLOTS }, (_, index) => {
+            const card = view.board[index]
+            return card
+              ? <Card key={card.id} card={card} language={language} className="pk-board-card" />
+              : <span key={`empty-${index}`} className="pk-board-slot" aria-hidden="true" />
+          })}
+        </section>
+      )}
+
+      {hand && hand.street === 'preflop' && poker.phase === 'betting' && (
+        <p className="poker-note">{d.blindsPosted(nameOf(hand.smallBlindId), hand.seats[hand.smallBlindId].bet, nameOf(hand.bigBlindId), hand.seats[hand.bigBlindId].bet)}</p>
+      )}
+
+      {error && !dialog && <p className="form-error" role="alert">{error}</p>}
+
+      {myCards.length > 0 && (
+        <section className="pk-my-cards" aria-labelledby="pk-my-cards-title">
+          <h2 id="pk-my-cards-title">{d.yourCards}</h2>
+          <div className="pk-my-cards-row">
+            {myCards.map((card) => <Card key={card.id} card={card} language={language} className={hand?.seats[memberId ?? '']?.folded ? 'is-muted' : undefined} />)}
+          </div>
+          {myValue && <p className="pk-hand-value">{d.yourHand(handValueName(myValue, language))}</p>}
+        </section>
+      )}
+
+      {activeId && !poker.paused && (
+        <p className="pk-turn" role="status" aria-live="polite">{activeId === memberId ? d.yourTurn : d.waitingTurn(nameOf(activeId))}</p>
+      )}
+
+      {available && me && hand && (
+        <section className="poker-actions" aria-label={d.yourTurn}>
+          <PokerBetControls
+            key={`${hand.number}-${hand.street}-${hand.currentBet}-${me.id}`}
+            language={language}
+            available={available}
+            chips={chipsFor(chipSets[me.id], me.stack)}
+            seatBet={hand.seats[me.id].bet}
+            currentBet={hand.currentBet}
+            potTotal={potTotal}
+            onChipsChange={(counts) => setChipSets((current) => ({ ...current, [me.id]: counts }))}
+            onAction={(action, chipsLeft) => {
+              if (pending) return
+              void run(action).then((ok) => {
+                if (ok && chipsLeft) setChipSets((current) => ({ ...current, [me.id]: chipsLeft }))
+              })
+            }}
+          />
+        </section>
+      )}
+
+      {undoSeconds > 0 && (
+        <button className="button secondary poker-undo" type="button" disabled={pending} onClick={() => void run({ type: 'undo' })}>
+          <span aria-hidden="true">↶</span> {d.undo(undoSeconds)}
+        </button>
+      )}
+
+      {lastResult && (
+        <section className="pk-result">
+          <PokerHandSummary t={t} result={lastResult} nameOf={nameOf} animatedHand={animatedHand} />
+          {showdown && showdown.contenders.includes(memberId ?? '') && !showdown.shown.includes(memberId ?? '') && (
+            <button className="button secondary" type="button" disabled={pending} onClick={() => void run({ type: 'show-hand' })}>{d.showHand}</button>
+          )}
+        </section>
+      )}
+
+      <ul className="poker-seats">
+        {seated.map((player) => {
+          const seat = hand?.seats[player.id]
+          const isActive = activeId === player.id
+          const canCheck = seat ? hand!.currentBet === seat.bet : false
+          return (
+            <li key={player.id} data-seat={player.id} className={`poker-seat${isActive ? ' is-active' : ''}${seat?.folded || !seat ? ' is-out' : ''}`} aria-current={isActive ? 'true' : undefined}>
+              <div className="poker-seat-name">
+                <strong>{player.name}{player.id === memberId ? ` (${d.you})` : ''}</strong>
+                <span className="poker-badges">{seatBadges(player).map((badge) => <span key={badge.label} className={badge.tone}>{badge.label}</span>)}</span>
+              </div>
+              {seatCards(player)}
+              <div className="poker-seat-chips">
+                <ChipPile counts={chipsFor(chipSets[player.id], player.stack)} />
+                <span>{t.chips(player.stack)}</span>
+              </div>
+              {seat && seat.bet > 0 && <p className="poker-seat-bet">{t.betLabel}: <strong>{seat.bet}</strong></p>}
+              {isHost && !poker.paused && (
+                <div className="poker-seat-admin">
+                  {isActive && player.id !== memberId && (
+                    <>
+                      {canCheck && <button className="text-button" type="button" disabled={pending} onClick={() => void run({ type: 'act-for-absent', playerId: player.id, move: 'check' })}>{d.checkFor(player.name)}</button>}
+                      <button className="text-button" type="button" disabled={pending} onClick={() => void run({ type: 'act-for-absent', playerId: player.id, move: 'fold' })}>{d.foldFor(player.name)}</button>
+                    </>
+                  )}
+                  {betweenHands && player.status === 'playing' && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'adjust', playerId: player.id })}>{t.adjust}</button>}
+                  {player.id !== poker.hostId && <button className="text-button is-danger" type="button" onClick={() => openDialog({ kind: 'expel', playerId: player.id })}>{t.expel}</button>}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      {!me && !requested && !poker.paused && (
+        <div className="pk-spectator">
+          <p>{d.spectating}</p>
+          <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'request-join', name: '' })}>{d.requestSeat}</button>
+        </div>
+      )}
+      {!me && requested && <p className="room-status" role="status">{d.seatRequested}</p>}
+      {me?.status === 'busted' && <p className="room-status" role="status">{d.eliminated}</p>}
+      {me?.status === 'expelled' && <p className="room-status" role="status">{d.expelled}</p>}
+
+      {betweenHands && (
+        isHost ? (
+          <section className="poker-between">
+            {canStartHand ? (
+              <div className="poker-action-buttons">
+                <button className="button primary" type="button" disabled={pending || poker.paused} onClick={() => void run({ type: 'start-hand' })}>{t.nextHand(poker.handNumber + 1)}</button>
+              </div>
+            ) : (
+              <div className="poker-endgame">
+                <h2>{t.endgameTitle}</h2>
+                <p>{playersWithChips(state).length === 1 ? t.endgameOne(nameOf(playersWithChips(state)[0])) : t.endgameNone}</p>
+                <button className="button primary danger" type="button" onClick={() => openDialog({ kind: 'finish' })}>{t.endgameFinish}</button>
+              </div>
+            )}
+          </section>
+        ) : me?.status === 'playing' && <p className="room-status" role="status">{d.waitingNextHand}</p>
+      )}
+
+      {isHost && poker.joinRequests.length > 0 && (
+        <section className="pk-requests" aria-labelledby="pk-requests-title">
+          <h2 id="pk-requests-title">{d.requestsTitle}</h2>
+          <ul>
+            {poker.joinRequests.map((request) => (
+              <li key={request.id}>
+                <strong>{request.name}</strong>
+                <button className="button primary" type="button" disabled={pending || !betweenHands || poker.paused} onClick={() => void run({ type: 'approve-join', playerId: request.id })}>{d.approve}</button>
+                <button className="button secondary" type="button" disabled={pending || poker.paused} onClick={() => void run({ type: 'reject-join', playerId: request.id })}>{d.reject}</button>
+              </li>
+            ))}
+          </ul>
+          {!betweenHands && <p className="poker-note">{d.approveHint}</p>}
+        </section>
+      )}
+
+      {isHost && (
+        <section className="poker-admin" aria-labelledby="pk-admin-title">
+          <h2 id="pk-admin-title">{t.adminTitle}</h2>
+          <div className="poker-admin-tools">
+            {poker.paused
+              ? <button className="poker-tool" type="button" disabled={pending} onClick={() => void run({ type: 'resume' })}><span aria-hidden="true">▶</span> {t.resume}</button>
+              : <button className="poker-tool" type="button" disabled={pending} onClick={() => void run({ type: 'pause' })}><span aria-hidden="true">❚❚</span> {t.pause}</button>}
+            {hand && !poker.paused && (
+              <>
+                <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'settle' })}><span aria-hidden="true">✎</span> {t.settle}</button>
+                <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'void' })}><span aria-hidden="true">⊘</span> {t.voidHand}</button>
+              </>
+            )}
+            {betweenHands && !poker.paused && (
+              <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'blinds' })}><span aria-hidden="true">◎</span> {t.changeBlinds}</button>
+            )}
+            <button className="poker-tool is-danger" type="button" onClick={() => openDialog({ kind: 'finish' })}><span aria-hidden="true">■</span> {t.finish}</button>
+          </div>
+          <p className="poker-note">{d.absentHint}</p>
+          {adminLog}
+        </section>
+      )}
+
+      {renderDialog()}
+    </div>
+  )
+}

@@ -741,3 +741,37 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Póker digital */
+.pk-room .poker-header-side .poker-tool { align-self: flex-end; }
+.pk-config { margin-top: 24px; }
+.pk-config h2 { margin: 0 0 12px; font-size: 18px; }
+.pk-config .button { margin-top: 18px; }
+.pk-card { width: 52px; height: 74px; }
+.pk-board { display: flex; justify-content: center; gap: 8px; margin: 18px 0 6px; padding: 18px 12px; background: radial-gradient(ellipse at center, rgba(52, 120, 86, .45), rgba(24, 60, 44, .25)); border: 1px solid var(--line); border-radius: 999px; }
+.pk-board .pk-card, .pk-board-slot { width: 58px; height: 82px; }
+.pk-board-slot { flex: none; border: 1.5px dashed var(--line); border-radius: 6px; }
+.pk-my-cards { margin: 18px 0 0; padding: 14px 16px; background: rgba(241, 189, 66, .07); border: 1px solid rgba(241, 189, 66, .35); border-radius: 10px; }
+.pk-my-cards h2 { margin: 0 0 10px; font-size: 15px; }
+.pk-my-cards-row { display: flex; gap: 10px; }
+.pk-my-cards .pk-card { width: 72px; height: 102px; }
+.pk-hand-value { margin: 10px 0 0; color: var(--yellow); font-weight: 700; }
+.pk-turn { margin: 16px 0 0; font-size: 18px; font-weight: 700; }
+.pk-seat-cards { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.pk-seat-cards .pk-card { width: 34px; height: 48px; }
+.pk-seat-cards.is-shown .pk-card { width: 44px; height: 62px; }
+.pk-seat-cards small { margin-left: 6px; color: var(--yellow); font-weight: 700; }
+.pk-seat-hidden { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.pk-result { margin-top: 18px; }
+.pk-result > .button { margin-top: 12px; }
+.pk-spectator { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 10px; }
+.pk-spectator p { flex: 1 1 240px; margin: 0; color: var(--muted); }
+.pk-requests { margin-top: 18px; }
+.pk-requests ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pk-requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pk-requests li strong { flex: 1 1 120px; }
+@media (max-width: 560px) {
+  .pk-board { gap: 5px; padding: 12px 8px; border-radius: 16px; }
+  .pk-board .pk-card, .pk-board-slot { width: 50px; height: 70px; }
+  .pk-my-cards .pk-card { width: 64px; height: 90px; }
+}

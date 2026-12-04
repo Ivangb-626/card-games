@@ -9,6 +9,7 @@ describe('parseRoute', () => {
     expect(parseRoute('/fisico/poker', '/')).toEqual({ name: 'physical-poker' })
     expect(parseRoute('/digital', '/')).toEqual({ name: 'digital-games' })
     expect(parseRoute('/digital/chinchon', '/')).toEqual({ name: 'digital' })
+    expect(parseRoute('/digital/poker', '/')).toEqual({ name: 'digital-poker' })
   })
 
   it('reads a room link and normalises its code', () => {
@@ -38,6 +39,7 @@ describe('routePath', () => {
       { name: 'physical-poker' },
       { name: 'digital-games' },
       { name: 'digital' },
+      { name: 'digital-poker' },
       { name: 'room', code: 'ABC123' },
     ]
     for (const base of ['/', '/card-games/']) {
