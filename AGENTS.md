@@ -21,6 +21,7 @@ Este repositorio contiene primero una planificación de producto y técnica. Los
 - Revisar `DESIGN_GUIDELINES.md` antes de crear interfaces.
 - Revisar `TASKS.md` y elegir tareas verificables.
 - Consultar el estado Git y los cambios locales antes de editar.
+- Revisar `docs/DEPLOYMENT.md` para comprobar o hacer un despliegue en Vercel.
 
 ## Decisiones confirmadas
 
