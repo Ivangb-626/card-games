@@ -9,7 +9,7 @@ import {
   type ChinchonCard,
 } from './chinchon.ts'
 import { canRejoin } from './physicalGame.ts'
-import { closingMelds, type DigitalAction, type DigitalChinchonState, type DigitalSeat } from './digitalChinchon.ts'
+import { closingMelds, inFirstLap, type DigitalAction, type DigitalChinchonState, type DigitalSeat } from './digitalChinchon.ts'
 
 /** Ventaja que el bot da a poder cerrar frente a quedarse con los mismos puntos sin cerrar. */
 const CLOSE_VALUE = 20
@@ -28,11 +28,11 @@ type Discard = { cardId: string; close: boolean; score: number }
  * Mejor forma de deshacerse de una carta de una mano de 8: cerrar si se puede (con la menor puntuación) o, si no,
  * descartar la carta que deja menos puntos sueltos. A igualdad, se descarta la que más vale.
  */
-export function bestDiscard(hand: ChinchonCard[]): Discard {
+export function bestDiscard(hand: ChinchonCard[], canClose = true): Discard {
   let best: Discard | null = null
   for (const card of hand) {
     const rest = withoutCard(hand, card.id)
-    const closing = closingArrangement(rest)
+    const closing = canClose ? closingArrangement(rest) : null
     const option: Discard = closing
       ? { cardId: card.id, close: true, score: closingPoints(rest, closing) - CLOSE_VALUE }
       : { cardId: card.id, close: false, score: bestArrangement(rest).points }
@@ -62,12 +62,13 @@ function chooseDraw(state: DigitalChinchonState, botId: string): DigitalAction {
   const hand = state.hands[botId]
   const top = state.discard[state.discard.length - 1]
   if (!top) return { type: 'draw-deck' }
-  const fromDiscard = bestDiscard([...hand, top])
+  const canClose = !inFirstLap(state)
+  const fromDiscard = bestDiscard([...hand, top], canClose)
   // Coger la carta para volver a tirarla no mejora nada.
   if (fromDiscard.cardId === top.id) return { type: 'draw-deck' }
   const unseen = unseenCards(state, botId)
   if (unseen.length === 0) return { type: 'draw-discard' }
-  const expected = unseen.reduce((sum, card) => sum + bestDiscard([...hand, card]).score, 0) / unseen.length
+  const expected = unseen.reduce((sum, card) => sum + bestDiscard([...hand, card], canClose).score, 0) / unseen.length
   return fromDiscard.score <= expected ? { type: 'draw-discard' } : { type: 'draw-deck' }
 }
 
@@ -98,7 +99,7 @@ export function nextChinchonBotAction(state: DigitalChinchonState): { botId: str
   if (state.phase === 'playing' && bot(state.activePlayerId)) {
     const botId = state.activePlayerId
     if (!state.hasDrawn) return { botId, action: chooseDraw(state, botId) }
-    const choice = bestDiscard(state.hands[botId])
+    const choice = bestDiscard(state.hands[botId], !inFirstLap(state))
     return { botId, action: choice.close ? { type: 'close', cardId: choice.cardId } : { type: 'discard', cardId: choice.cardId } }
   }
 

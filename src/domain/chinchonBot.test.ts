@@ -43,6 +43,7 @@ function botTurn(hand: string, discardTop: string, extra: Partial<DigitalChincho
     hasDrawn: false,
     hands: { ...state.hands, bot: cards(hand) },
     discard: cards(discardTop),
+    turnsCompleted: state.turnOrder.length,
     ...extra,
   }
 }
@@ -89,6 +90,13 @@ describe('chinchón bot turns', () => {
     expect(after.activePlayerId === 'host' || after.phase !== 'playing').toBe(true)
     expect(after.hands.bot).toHaveLength(7)
     expect(after.hands.bot.map((item) => item.id)).toContain('oros-3')
+  })
+
+  it('does not close during the first lap of the round', () => {
+    const state = botTurn('oros-1 oros-2 oros-3 oros-4 copas-5 copas-6 copas-7', 'bastos-12', { turnsCompleted: 0, hasDrawn: true })
+    const ready = { ...state, hands: { ...state.hands, bot: [...state.hands.bot, card('bastos', 12)] } }
+    expect(nextChinchonBotAction(ready)).toEqual({ botId: 'bot', action: { type: 'discard', cardId: 'bastos-12' } })
+    expect(nextChinchonBotAction({ ...ready, turnsCompleted: 2 })).toEqual({ botId: 'bot', action: { type: 'close', cardId: 'bastos-12' } })
   })
 
   it('does nothing when it is not a bot turn', () => {

@@ -84,6 +84,7 @@ const copy = {
     discard: 'Descartar',
     close: 'Cerrar con esta carta',
     closeHint: 'Para cerrar, la carta elegida se aparta y con las otras 7 solo puede quedar una carta suelta de 5 o menos.',
+    firstLapHint: 'En la primera vuelta de la ronda no se puede cerrar: hay que esperar a que todos hayan jugado un turno.',
     closeJokerAs: (label: string) => `Cerrar con el comodín como ${label}`,
     jokerEnd: 'El comodín hace de:',
     jokerAs: (label: string) => `comodín como ${label}`,
@@ -136,6 +137,7 @@ const copy = {
       'deck-empty': 'No quedan cartas para robar.',
       'card-not-in-hand': 'Esa carta no está en tu mano.',
       'cannot-close': 'No puedes cerrar con esa carta.',
+      'first-lap': 'En la primera vuelta de la ronda todavía no se puede cerrar.',
       'cannot-lay-off': 'Esa carta no encaja en esa combinación.',
       'invalid-meld': 'No puedes devolver esa carta: otra carta ligada depende de ella.',
       'already-ready': 'Ya has marcado «Listo».',
@@ -182,6 +184,7 @@ const copy = {
     discard: 'Discard',
     close: 'Close with this card',
     closeHint: 'To close, the chosen card is set aside and the other 7 may leave at most one loose card worth 5 or less.',
+    firstLapHint: 'Nobody can close in the first lap of the round: wait until everyone has played a turn.',
     closeJokerAs: (label: string) => `Close with the joker as ${label}`,
     jokerEnd: 'The joker plays as:',
     jokerAs: (label: string) => `joker as ${label}`,
@@ -234,6 +237,7 @@ const copy = {
       'deck-empty': 'There are no cards left to draw.',
       'card-not-in-hand': 'That card is not in your hand.',
       'cannot-close': "You can't close with that card.",
+      'first-lap': "You can't close yet: it is the first lap of the round.",
       'cannot-lay-off': "That card doesn't fit that meld.",
       'invalid-meld': "You can't take that card back: another laid-off card depends on it.",
       'already-ready': 'You are already marked as ready.',
@@ -564,7 +568,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const selectedClosing = canPlayCard && selectedCard !== null
     ? preferredClosingArrangement(availableHand.filter((card) => card.id !== selectedCard.id), fixedMelds, jokerPins)
     : null
-  const canCloseSelected = selectedClosing !== null
+  // En la primera vuelta de la ronda nadie puede cerrar.
+  const canCloseSelected = selectedClosing !== null && !view.firstLap
   // Si un comodín puede ir por cualquiera de los dos extremos de una escalera, se cierra con el que eligió en su mano.
   const closingJokerMeld = selectedClosing?.melds.find((meld) => jokerEndOptions(meld).length === 2) ?? null
   const closingJoker = closingJokerMeld?.find(isJoker) ?? null
@@ -1067,7 +1072,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
                 disabled={!canCloseSelected}
                 onClick={() => selectedCard && void run({ type: 'close', cardId: selectedCard.id, jokerEnd: closingEnd, jokerPins, jokerSuit: closingSuit, melds: fixedMelds })}
               >{closeLabel}</button>
-              <p className="dc-hint">{t.closeHint}</p>
+              <p className="dc-hint">{view.firstLap ? t.firstLapHint : t.closeHint}</p>
             </div>
           )}
           {layingOff && (

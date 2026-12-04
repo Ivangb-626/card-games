@@ -23,7 +23,7 @@ El MVP se centra en experiencia de usuario, representación visual de cartas, ga
 | Modalidad digital | Chinchón es el primer hito. El póker digital llega después del póker físico y reutiliza su motor. |
 | Barajas | Baraja española y baraja americana. |
 | Chinchón | 2-4 jugadores (el marcador físico admite 5–6 con aviso), 7 cartas por jugador y reglas configurables para admitir variantes. |
-| Cierre en chinchón | Se aparta una carta y, con las otras 7, solo puede quedar una carta suelta de 5 o menos (nunca un comodín). |
+| Cierre en chinchón | Se aparta una carta y, con las otras 7, solo puede quedar una carta suelta de 5 o menos (nunca un comodín). En el modo digital, nadie puede cerrar en la primera vuelta de cada ronda: hasta que todos hayan jugado un turno (decisión del 2026-12-05). |
 | Baraja de chinchón | 40 cartas españolas más 2 comodines; el 7 y la sota van seguidos. Como mucho un comodín por combinación. Un comodín suelto suma 25. |
 | Ligar | Tras el cierre, los demás colocan a la vez sus cartas sueltas en las combinaciones de quien cerró y pulsan «Listo». Al terminar la ronda se muestran todas las manos. |
 | Bonificaciones | Chinchón natural (sin comodín): -50 puntos. Cierre quedándose con cero: -10 puntos. |

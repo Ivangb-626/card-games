@@ -31,7 +31,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Barajas española y americana.
 - Chinchón primero. Después, póker Texas Hold'em No Limit con un motor compartido, en este orden: mesa física offline, póker digital (sala por código como el Chinchón digital) y sala física online.
 - Chinchón para 2-4 jugadores y 7 cartas por jugador. El marcador físico admite además 5 o 6 jugadores, con un aviso de que no es lo tradicional.
-- Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), cierre con como mucho una carta suelta de 5 o menos, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
+- Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), cierre con como mucho una carta suelta de 5 o menos y nunca en la primera vuelta de cada ronda, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
 - Póker Texas Hold'em para 2-9 jugadores.
 - Invitados admitidos con nombre temporal e identidad local persistente.
 - Login opcional futuro para amigos y perfiles.

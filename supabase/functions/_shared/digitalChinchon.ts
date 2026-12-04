@@ -85,6 +85,11 @@ export type DigitalChinchonState = {
   closing: DigitalClosing | null
   revealed: DigitalRevealedHand[] | null
   nextRoundReady: string[]
+  /**
+   * Turnos terminados (descartes) en la ronda. Nadie puede cerrar hasta que todos hayan jugado un turno: la primera
+   * vuelta a la mesa. Las partidas guardadas antes de esta regla no lo indican y ya pueden cerrar.
+   */
+  turnsCompleted?: number
 }
 
 export type DigitalAction =
@@ -125,6 +130,7 @@ export type DigitalError =
   | 'not-host'
   | 'host-cannot-ready'
   | 'cannot-start-round'
+  | 'first-lap'
 
 export type DigitalResult =
   | { ok: true; state: DigitalChinchonState }
@@ -150,6 +156,8 @@ export type DigitalPublicView = {
   } | null
   revealed: DigitalRevealedHand[] | null
   nextRoundReady: string[]
+  /** Todavía no se ha completado la primera vuelta de la ronda: nadie puede cerrar. */
+  firstLap: boolean
 }
 
 type Random = () => number
@@ -189,7 +197,13 @@ function dealRound(state: DigitalChinchonState, starterId: string, random: Rando
     closing: null,
     revealed: null,
     nextRoundReady: [],
+    turnsCompleted: 0,
   }
+}
+
+/** Primera vuelta de la ronda sin completar: todavía no han descartado todos los que juegan la ronda. */
+export function inFirstLap(state: Pick<DigitalChinchonState, 'turnsCompleted' | 'turnOrder'>): boolean {
+  return state.turnsCompleted !== undefined && state.turnsCompleted < state.turnOrder.length
 }
 
 export function startDigitalGame(seats: DigitalSeat[], hostId: string, random: Random = Math.random): DigitalResult {
@@ -261,6 +275,7 @@ function discardCard(state: DigitalChinchonState, playerId: string, cardId: stri
       hands: withHand(state, playerId, hand.filter((candidate) => candidate.id !== cardId)),
       hasDrawn: false,
       activePlayerId: nextActiveAfter(state.seats, state.turnOrder, playerId),
+      turnsCompleted: state.turnsCompleted === undefined ? undefined : state.turnsCompleted + 1,
     },
   }
 }
@@ -277,6 +292,7 @@ function closeWith(
   const hand = state.hands[playerId]
   const closingCard = hand.find((candidate) => candidate.id === cardId)
   if (!closingCard) return fail('card-not-in-hand')
+  if (inFirstLap(state)) return fail('first-lap')
   const remaining = hand.filter((candidate) => candidate.id !== cardId)
   const arrangement = preferredClosingArrangement(remaining, fixedMelds, jokerPins)
   if (!arrangement) return fail('cannot-close')
@@ -499,6 +515,7 @@ export function publicView(state: DigitalChinchonState): DigitalPublicView {
       : null,
     revealed: state.revealed,
     nextRoundReady: state.nextRoundReady,
+    firstLap: inFirstLap(state),
   }
 }
 

@@ -49,12 +49,13 @@ const closerHand = [
   card('copas', 4), card('copas', 12),
 ]
 
-/** Partida a punto de cerrar: le toca a Ana con 8 cartas en la mano. */
+/** Partida a punto de cerrar: le toca a Ana con 8 cartas en la mano, ya completada la primera vuelta. */
 function readyToClose(): DigitalChinchonState {
   const state = start()
   return {
     ...state,
     hasDrawn: true,
+    turnsCompleted: state.turnOrder.length,
     hands: {
       host: closerHand,
       beto: [card('oros', 4), card('oros', 5), card('espadas', 1), card('espadas', 2), card('bastos', 10), card('bastos', 11), card('copas', 1)],
@@ -300,6 +301,7 @@ describe('Digital Chinchón late joiners', () => {
     state = {
       ...state,
       hasDrawn: true,
+      turnsCompleted: state.turnOrder.length,
       hands: {
         host: closerHand,
         beto: [card('oros', 4), card('oros', 5), card('espadas', 1), card('espadas', 2), card('bastos', 10), card('bastos', 11), card('copas', 1)],
@@ -327,6 +329,38 @@ describe('Digital Chinchón late joiners', () => {
 
     const full = addLateSeats(roundEnded(), [{ id: 'carla', name: 'Carla' }, { id: 'dani', name: 'Dani' }, { id: 'eva', name: 'Eva' }])
     expect(full.seats).toHaveLength(4)
+  })
+})
+
+describe('Digital Chinchón first lap', () => {
+  it('does not let anyone close until everyone has played a turn in the round', () => {
+    // Ana empieza con una mano que ya permite cerrar, pero es la primera vuelta.
+    let state: DigitalChinchonState = { ...start(), hasDrawn: true, hands: { ...start().hands, host: closerHand } }
+    expect(publicView(state).firstLap).toBe(true)
+    expect(applyDigitalAction(state, 'host', { type: 'close', cardId: 'copas-12' })).toEqual({ ok: false, error: 'first-lap' })
+    state = act(state, 'host', { type: 'discard', cardId: 'copas-12' })
+    for (const player of ['beto', 'carla']) {
+      state = act(state, player, { type: 'draw-deck' })
+      const hand = state.hands[player]
+      state = act(state, player, { type: 'discard', cardId: hand[hand.length - 1].id })
+    }
+    expect(state.turnsCompleted).toBe(3)
+    expect(publicView(state).firstLap).toBe(false)
+  })
+
+  it('starts the count again in every round', () => {
+    let state = act(readyToClose(), 'host', { type: 'close', cardId: 'copas-12' })
+    state = act(state, 'beto', { type: 'lay-off-ready' })
+    state = act(state, 'carla', { type: 'lay-off-ready' })
+    state = act(state, 'host', { type: 'start-next-round' })
+    expect(state.turnsCompleted).toBe(0)
+    expect(publicView(state).firstLap).toBe(true)
+  })
+
+  it('keeps games saved before the rule able to close', () => {
+    const { turnsCompleted: _removed, ...saved } = readyToClose()
+    expect(publicView(saved).firstLap).toBe(false)
+    expect(applyDigitalAction(saved, 'host', { type: 'close', cardId: 'copas-12' }).ok).toBe(true)
   })
 })
 
