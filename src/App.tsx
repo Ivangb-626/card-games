@@ -495,7 +495,8 @@ function App() {
       if (cancelled) return
       if (result.ok) {
         setDigitalIdentityId(identity.id)
-        setDigitalRoom(result.room)
+        // Si mientras tanto ya has entrado en otra sala, se queda esa.
+        setDigitalRoom((current) => current ?? result.room)
       } else {
         clearSavedDigitalRoom()
       }
@@ -525,11 +526,13 @@ function App() {
   useEffect(() => {
     if (!digitalRoom) return
     const roomId = digitalRoom.id
-    const unsubscribe = subscribeToRoomInSupabase(roomId, setDigitalRoom)
+    // Un aviso o una relectura de esta sala que llega después de cambiar a otra no debe devolvernos a ella.
+    const refresh = (room: DigitalRoom) => setDigitalRoom((current) => current?.id === roomId && room.id === roomId ? room : current)
+    const unsubscribe = subscribeToRoomInSupabase(roomId, refresh)
     // Respaldo por si se pierde algún aviso de Realtime: la sala se relee cada pocos segundos.
     const interval = window.setInterval(() => {
       void getRoomFromSupabase(roomId).then((result) => {
-        if (result.ok) setDigitalRoom(result.room)
+        if (result.ok) refresh(result.room)
       })
     }, ROOM_REFRESH_MS)
     return () => {

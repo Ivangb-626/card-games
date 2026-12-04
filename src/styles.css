@@ -815,3 +815,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 @media (max-width: 640px) {
   .game-deck-groups { grid-template-columns: 1fr; }
 }
+.room-member:has(.text-button) { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+.room-member .text-button { white-space: nowrap; }
+.digital-room-panel p.dc-draw-notice { color: #17191f; }
