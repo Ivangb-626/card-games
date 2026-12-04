@@ -17,7 +17,7 @@ import {
   type MeldSlot,
   type SpanishSuit,
 } from '../domain/chinchon'
-import { requiredNextRoundReady, type DigitalRevealedHand } from '../domain/digitalChinchon'
+import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, type DigitalPublicView, type DigitalRevealedHand } from '../domain/digitalChinchon'
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
 import type { DigitalRoom } from '../domain/room'
 import {
@@ -27,6 +27,7 @@ import {
   type GameAction,
   type GameSnapshot,
 } from '../infrastructure/supabase/gameRepository'
+import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { useCardMotion } from './useCardMotion'
@@ -51,6 +52,10 @@ const copy = {
     players: 'Jugadores de la sala',
     host: 'Anfitrión',
     you: 'Tú',
+    bot: 'Bot',
+    addBot: 'Añadir bot',
+    removeBot: (name: string) => `Quitar a ${name}`,
+    botHint: 'Los bots juegan solos, con las mismas reglas y sin ver las cartas de nadie.',
     startGame: 'Empezar partida',
     needPlayers: 'Hacen falta al menos 2 jugadores para empezar.',
     waitingHost: 'Esperando a que el anfitrión empiece la partida…',
@@ -138,6 +143,10 @@ const copy = {
     players: 'Players in the room',
     host: 'Host',
     you: 'You',
+    bot: 'Bot',
+    addBot: 'Add bot',
+    removeBot: (name: string) => `Remove ${name}`,
+    botHint: 'Bots play on their own, with the same rules and without seeing anyone\'s cards.',
     startGame: 'Start game',
     needPlayers: 'At least 2 players are needed to start.',
     waitingHost: 'Waiting for the host to start the game…',
@@ -295,9 +304,26 @@ type Props = {
   language: Language
   onLeave: () => void
   onGoHome: () => void
+  /** La sala actualizada tras añadir o quitar un bot, sin esperar al aviso de Realtime. */
+  onRoomChange?: (room: DigitalRoom) => void
 }
 
-export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome }: Props) {
+/** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
+const BOT_DELAY_MS = 900
+
+/** Indica si algún bot tiene que actuar según la vista común: jugar su turno, ligar o reengancharse. */
+function botPending(view: DigitalPublicView): boolean {
+  const isBot = (id: string) => view.seats.some((seat) => seat.id === id && seat.bot)
+  if (view.phase === 'playing') return isBot(view.activePlayerId)
+  if (view.phase === 'laying-off' && view.closing) {
+    const closing = view.closing
+    return view.turnOrder.some((id) => isBot(id) && id !== closing.closerId && !closing.ready.includes(id))
+  }
+  if (view.phase === 'round-ended') return view.seats.some((seat) => seat.bot && canRejoin(view.scoreboard, seat.id))
+  return false
+}
+
+export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange }: Props) {
   const t = copy[language]
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
   const [pending, setPending] = useState(false)
@@ -343,6 +369,29 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     void sendGameAction(room.id, { type: 'join-game' }).then(() => reload())
   }, [seatedInGame, snapshot?.view.phase, room.id, reload])
 
+  // Cuando le toca a un bot, cualquier jugador de la sala pide al servidor que juegue. Si dos lo piden a la vez,
+  // el servidor solo acepta una jugada.
+  const pendingBot = snapshot ? botPending(snapshot.view) : false
+  useEffect(() => {
+    if (!pendingBot) return
+    const timer = window.setTimeout(() => {
+      void sendGameAction(room.id, { type: 'bot-step' }).then(() => reload())
+    }, BOT_DELAY_MS + Math.random() * 300)
+    return () => window.clearTimeout(timer)
+  }, [pendingBot, snapshot?.version, room.id, reload])
+
+  const changeBots = async (change: () => ReturnType<typeof addBotInSupabase>) => {
+    setPending(true)
+    const result = await change()
+    if (result.ok) {
+      setError(null)
+      onRoomChange?.(result.room)
+    } else {
+      setError(t.errors[result.error] ?? t.errors.default)
+    }
+    setPending(false)
+  }
+
   const run = async (action: GameAction) => {
     setPending(true)
     const result = await sendGameAction(room.id, action)
@@ -380,9 +429,23 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
             <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
             <strong>{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
             {member.isHost && <span className="host-badge">{t.host}</span>}
+            {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
+            {member.isBot && isHost && (
+              <button className="text-button" type="button" disabled={pending} onClick={() => void changeBots(() => removeBotInSupabase(room.id, member.id))}>
+                {t.removeBot(member.name)}
+              </button>
+            )}
           </article>
         ))}
       </div>
+      {isHost && room.members.length < DIGITAL_MAX_PLAYERS && (
+        <div className="room-bots">
+          <button className="button secondary" type="button" disabled={pending} onClick={() => void changeBots(() => addBotInSupabase(room.id))}>
+            <span aria-hidden="true">+</span> {t.addBot}
+          </button>
+          <p className="dc-hint">{t.botHint}</p>
+        </div>
+      )}
       {isHost ? (
         <>
           {room.members.length < 2 && <p className="dc-hint">{t.needPlayers}</p>}
@@ -689,6 +752,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               <span className="dc-seat-total" key={view.scoreboard.scores[seat.id]}>{view.scoreboard.scores[seat.id]}</span>
               <span className="dc-seat-meta">
                 {seat.id === view.hostId && <span className="host-badge">{t.host}</span>}
+                {seat.bot && <span className="host-badge is-bot">{t.bot}</span>}
                 {out && <span className="score-badge out">{t.out}</span>}
                 {!betweenRounds && view.handCounts[seat.id] !== undefined && !out && <span>{t.cards(view.handCounts[seat.id])}</span>}
               </span>

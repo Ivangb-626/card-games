@@ -2,8 +2,11 @@ import type { ChinchonCard } from '../../domain/chinchon'
 import type { DigitalAction, DigitalPublicView } from '../../domain/digitalChinchon'
 import { getSupabaseClient } from './client'
 
-/** start-game lo usa el anfitrión; join-game, quien entra en la sala con la partida empezada. */
-export type GameAction = DigitalAction | { type: 'start-game' } | { type: 'join-game' }
+/**
+ * start-game lo usa el anfitrión; join-game, quien entra en la sala con la partida empezada; bot-step, cualquiera
+ * de la sala para que juegue el bot al que le toque.
+ */
+export type GameAction = DigitalAction | { type: 'start-game' } | { type: 'join-game' } | { type: 'bot-step' }
 
 export type GameSnapshot = {
   view: DigitalPublicView

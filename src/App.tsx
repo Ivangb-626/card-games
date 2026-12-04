@@ -113,6 +113,7 @@ const copy = {
       'room-full': 'La sala está llena.',
       'name-duplicate': 'Ya hay alguien con ese nombre en la sala.',
       'game-started': 'La partida de esa sala está en juego: solo se puede entrar entre rondas.',
+      'not-host': 'Solo el anfitrión puede hacer eso.',
     },
     featured: 'Estados de la mesa',
     featuredText: 'Diseñamos la experiencia alrededor de un estado visible y fácil de corregir.',
@@ -263,6 +264,7 @@ const copy = {
       'room-full': 'The room is full.',
       'name-duplicate': 'Someone in the room already has that name.',
       'game-started': 'That room is mid-game: you can only join between rounds.',
+      'not-host': 'Only the host can do that.',
     },
     featured: 'Table states',
     featuredText: 'The experience is built around visible, recoverable state.',
@@ -1222,6 +1224,7 @@ function App() {
                     language={language}
                     onLeave={() => leaveDigitalRoom()}
                     onGoHome={() => leaveDigitalRoom('home')}
+                    onRoomChange={setDigitalRoom}
                   />
               ) : (
                   <div className="digital-room-panel">

@@ -169,6 +169,14 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [ ] Verificar la mesa en el navegador con varios jugadores (móvil y escritorio).
 - [ ] Ausencias y pausa con la política general de presencia.
 
+### Bots en las salas digitales
+
+- [x] Bot de Chinchón con estrategia propia y tests.
+- [x] Añadir y quitar bots en la sala antes de empezar (migración `20261205120000_room_bots.sql`).
+- [x] Jugadas del bot en `chinchon-game` (`bot-step`) y aviso automático desde la mesa.
+- [ ] Aplicar la migración y desplegar `chinchon-game` en producción.
+- [ ] Bot de póker.
+
 ### D. Sala física online
 
 Reutiliza la sala, la Edge Function y el guardado del póker digital.

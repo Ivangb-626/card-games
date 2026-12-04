@@ -8,6 +8,7 @@ export const SHARED_DOMAIN_FILES = [
   'chinchon.ts',
   'physicalGame.ts',
   'digitalChinchon.ts',
+  'chinchonBot.ts',
   'poker.ts',
   'pokerCards.ts',
   'pokerHands.ts',

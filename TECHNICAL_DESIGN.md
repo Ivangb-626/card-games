@@ -239,6 +239,16 @@ Decisiones confirmadas el 2026-12-04:
   - En el póker, el límite de 9 cuenta a todos los miembros de la sala, también a quienes solo miran.
 - Las ausencias y la pausa de la sala online reutilizan la política general de presencia, que todavía está pendiente en la Fase 4.
 
+## Bots en las salas digitales
+
+Decisión del 2026-12-05: el anfitrión puede añadir bots al preparar una sala digital. Primero en el Chinchón; después se probará en el póker.
+
+- Se añaden y se quitan solo antes de empezar, desde la sala (`add_room_bot` y `remove_room_bot`, migración `20261205120000_room_bots.sql`). Son miembros de la sala sin usuario (`is_bot`), ocupan asiento, cuentan para el límite de jugadores y se llaman «Bot 1», «Bot 2»… Cada jugador nuevo ocupa el primer asiento libre.
+- Juega el servidor (`src/domain/chinchonBot.ts`), con la misma información que un jugador: sus cartas, la carta visible del descarte y las ya descartadas. Nunca mira el mazo ni las manos ajenas.
+- Estrategia del Chinchón: cierra en cuanto puede, con la mejor puntuación posible; si no, descarta la carta que deja menos puntos sueltos. Roba del descarte si esa carta le deja al menos tan bien como lo que cabe esperar del mazo, calculado sobre todas las cartas que no ha visto. Al ligar, coloca las cartas que le restan puntos y después se da por listo. Se reengancha siempre que puede.
+- Cada jugada del bot es una acción `bot-step` de la Edge Function `chinchon-game`: cualquier jugador de la sala la pide cuando le toca a un bot, con una pausa de algo menos de un segundo para que se vea cada paso. El servidor decide la jugada; si dos jugadores la piden a la vez, solo se acepta una por el control de versión.
+- Los bots no cuentan para empezar la siguiente ronda con «listos»: la inicia el anfitrión o los jugadores humanos.
+
 ## Deshacer
 
 Se mantiene un historial de acciones dentro de la ronda:

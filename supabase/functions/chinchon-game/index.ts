@@ -11,15 +11,18 @@ import {
   type DigitalAction,
   type DigitalChinchonState,
 } from '../_shared/digitalChinchon.ts'
+import { nextChinchonBotAction } from '../_shared/chinchonBot.ts'
 
-type GameAction = DigitalAction | { type: 'start-game' } | { type: 'join-game' }
+/** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
+type GameAction = DigitalAction | { type: 'start-game' } | { type: 'join-game' } | { type: 'bot-step' }
 
 type Member = {
   id: string
   display_name: string
   seat: number
-  auth_user_id: string
+  auth_user_id: string | null
   is_host: boolean
+  is_bot: boolean
 }
 
 const corsHeaders = {
@@ -56,6 +59,7 @@ function readAction(value: unknown): GameAction | null {
   switch (candidate.type) {
     case 'start-game':
     case 'join-game':
+    case 'bot-step':
     case 'draw-deck':
     case 'draw-discard':
     case 'lay-off-ready':
@@ -148,17 +152,19 @@ Deno.serve(async (request) => {
 
   const { data: memberRows } = await admin
     .from('room_members')
-    .select('id, display_name, seat, auth_user_id, is_host')
+    .select('id, display_name, seat, auth_user_id, is_host, is_bot')
     .eq('room_id', roomId)
     .order('seat')
   const members = (memberRows ?? []) as Member[]
-  const me = members.find((member) => member.auth_user_id === userData.user.id)
+  const me = members.find((member) => !member.is_bot && member.auth_user_id === userData.user.id)
   if (!me) return json({ error: 'not-a-player' }, 403)
 
   if (action.type === 'start-game') {
     if (!me.is_host) return json({ error: 'not-host' }, 403)
     if (room.status !== 'waiting') return json({ error: 'invalid-phase' }, 409)
-    const seats = members.map((member) => ({ id: member.id, name: member.display_name }))
+    const seats = members.map((member) => member.is_bot
+      ? { id: member.id, name: member.display_name, bot: true as const }
+      : { id: member.id, name: member.display_name })
     const started = startDigitalGame(seats, me.id, secureRandom)
     if (!started.ok) return json({ error: started.error }, 400)
     return saveGame(admin, roomId, 0, started.state, me.id, 'chinchon_game_started', {})
@@ -169,10 +175,18 @@ Deno.serve(async (request) => {
 
   // Quien haya entrado en la sala con la partida empezada se sienta entre rondas.
   const current = game.state as DigitalChinchonState
-  const seated = addLateSeats(current, members.map((member) => ({ id: member.id, name: member.display_name })))
+  const seated = addLateSeats(current, members.filter((member) => !member.is_bot).map((member) => ({ id: member.id, name: member.display_name })))
   if (action.type === 'join-game') {
     if (seated === current) return json({ ok: true, version: game.version })
     return saveGame(admin, roomId, Number(game.version), seated, me.id, 'chinchon_player_joined', {})
+  }
+
+  if (action.type === 'bot-step') {
+    const move = nextChinchonBotAction(seated)
+    if (!move) return json({ ok: true, version: game.version, idle: true })
+    const played = applyDigitalAction(seated, move.botId, move.action, secureRandom)
+    if (!played.ok) return json({ error: played.error }, 400)
+    return saveGame(admin, roomId, Number(game.version), played.state, move.botId, `chinchon_${move.action.type}`, publicEventData(move.action))
   }
 
   const result = applyDigitalAction(seated, me.id, action, secureRandom)

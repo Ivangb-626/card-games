@@ -3,6 +3,8 @@ export type RoomMember = {
   identityId: string
   name: string
   isHost: boolean
+  /** Lo juega el servidor; las salas anteriores a los bots no lo indican. */
+  isBot?: boolean
   connection: 'connected' | 'reconnecting' | 'absent' | 'paused'
   seat: number
 }

@@ -8,6 +8,7 @@ export type RoomRepositoryError =
   | 'room-full'
   | 'name-duplicate'
   | 'game-started'
+  | 'not-host'
   | 'supabase-error'
 
 export type RoomRepositoryResult =
@@ -32,6 +33,7 @@ function roomRpcError(message: string): RoomRepositoryResult {
     ['room_full', 'room-full'],
     ['name_duplicate', 'name-duplicate'],
     ['game_started', 'game-started'],
+    ['not_host', 'not-host'],
   ]
   const match = known.find(([code]) => message.includes(code))
   return { ok: false, error: match ? match[1] : 'supabase-error', detail: message }
@@ -58,6 +60,15 @@ export function joinRoomInSupabase(code: string, identityId: string, name: strin
     p_identity_id: identityId,
     p_display_name: name,
   })
+}
+
+/** El anfitrión añade un bot a la sala antes de empezar; ocupa el primer asiento libre. */
+export function addBotInSupabase(roomId: string): Promise<RoomRepositoryResult> {
+  return callRoomRpc('add_room_bot', { p_room_id: roomId })
+}
+
+export function removeBotInSupabase(roomId: string, memberId: string): Promise<RoomRepositoryResult> {
+  return callRoomRpc('remove_room_bot', { p_room_id: roomId, p_member_id: memberId })
 }
 
 export async function getRoomFromSupabase(roomId: string): Promise<RoomRepositoryResult> {

@@ -36,6 +36,8 @@ export const DIGITAL_MAX_PLAYERS = 4
 export type DigitalSeat = {
   id: string
   name: string
+  /** Lo juega el servidor (`chinchonBot.ts`). */
+  bot?: true
 }
 
 export type DigitalPhase = 'playing' | 'laying-off' | 'round-ended' | 'finished'
@@ -379,9 +381,9 @@ function markLayOffReady(state: DigitalChinchonState, playerId: string): Digital
   return { ok: true, state: waiting.length === 0 ? finishRound(next) : next }
 }
 
-/** El anfitrión inicia la siguiente ronda, o lo hacen dos no anfitriones (uno si solo hay uno). */
+/** El anfitrión inicia la siguiente ronda, o lo hacen dos no anfitriones (uno si solo hay uno). Los bots no cuentan. */
 export function requiredNextRoundReady(state: Pick<DigitalChinchonState, 'seats' | 'hostId'>): number {
-  return Math.min(2, state.seats.filter((seat) => seat.id !== state.hostId).length)
+  return Math.min(2, state.seats.filter((seat) => seat.id !== state.hostId && !seat.bot).length)
 }
 
 function beginNextRound(state: DigitalChinchonState, random: Random): DigitalResult {
@@ -440,6 +442,7 @@ export function applyDigitalAction(
     case 'ready-next-round': {
       if (state.phase !== 'round-ended') return fail('invalid-phase')
       if (playerId === state.hostId) return fail('host-cannot-ready')
+      if (state.seats.find((seat) => seat.id === playerId)?.bot) return fail('not-a-player')
       if (state.nextRoundReady.includes(playerId)) return fail('already-ready')
       const nextRoundReady = [...state.nextRoundReady, playerId]
       if (nextRoundReady.length >= requiredNextRoundReady(state)) return beginNextRound({ ...state, nextRoundReady }, random)
