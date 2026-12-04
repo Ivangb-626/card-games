@@ -193,6 +193,24 @@ export function closingArrangement(hand: ChinchonCard[], pins: JokerPins = {}): 
 }
 
 /**
+ * Combinaciones válidas de la mano que incluyen una carta, de la más larga a la más corta. Sirven para elegir con
+ * qué cartas va atada: por ejemplo, el 7 de oros en el trío de sietes o en la escalera 5-6-7.
+ */
+export function meldsWithCard(hand: ChinchonCard[], cardId: string): ChinchonCard[][] {
+  const card = hand.find((candidate) => candidate.id === cardId)
+  if (!card) return []
+  const others = hand.filter((candidate) => candidate.id !== cardId)
+  const melds: ChinchonCard[][] = []
+  for (let mask = 1; mask < 1 << others.length; mask += 1) {
+    const chosen = others.filter((_, index) => mask & (1 << index))
+    if (chosen.length < 2) continue
+    const meld = [card, ...chosen]
+    if (isValidMeld(meld)) melds.push(sortCards(meld))
+  }
+  return melds.sort((first, second) => second.length - first.length || sumPoints(second) - sumPoints(first))
+}
+
+/**
  * Cierre con las combinaciones que el jugador ha fijado, si con ellas también puede cerrar y no puntúa peor que con
  * el mejor cierre; si no, el mejor cierre. Así, lo que queda en la mesa para ligar es lo que el jugador eligió.
  */

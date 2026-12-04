@@ -8,6 +8,7 @@ import {
   createSpanishDeck,
   extendMeld,
   isChinchon,
+  meldsWithCard,
   jokerEndOptions,
   jokerSuitOptions,
   orderedMeldCards,
@@ -192,6 +193,14 @@ describe('Chinchón melds fixed by the player', () => {
     expect(arrangement.melds.map((meld) => meld.map((item) => item.id))).toEqual([['oros-5', 'oros-6', 'oros-7']])
     expect(arrangement.loose.map((item) => item.id).sort()).toEqual(['bastos-1', 'copas-2', 'copas-7', 'espadas-7'])
     expect(arrangement.points).toBe(17)
+  })
+
+  it('lists every combination a card can be tied to, longest first', () => {
+    const ids = (melds: ChinchonCard[][]) => melds.map((meld) => meld.map((item) => item.id).sort().join(' '))
+    expect(ids(meldsWithCard(hand, 'oros-7'))).toEqual(['copas-7 espadas-7 oros-7', 'oros-5 oros-6 oros-7'])
+    expect(ids(meldsWithCard(hand, 'oros-5'))).toEqual(['oros-5 oros-6 oros-7'])
+    expect(meldsWithCard(hand, 'bastos-1')).toEqual([])
+    expect(meldsWithCard(hand, 'oros-12')).toEqual([])
   })
 
   it('ignores invalid, repeated or missing fixed melds', () => {

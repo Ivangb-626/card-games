@@ -4,10 +4,10 @@ import {
   bestArrangement,
   canPinJoker,
   isJoker,
-  isValidMeld,
   jokerEndOptions,
   jokerRankForEnd,
   jokerSuitOptions,
+  meldsWithCard,
   orderedMeldCards,
   placeMeld,
   preferredClosingArrangement,
@@ -76,15 +76,11 @@ const copy = {
     turnOf: (name: string) => `Turno de ${name}.`,
     yourHand: 'Tu mano',
     looseLabel: (points: number) => `Puntos sueltos: ${points}`,
-    arrange: 'Ordenar combinaciones',
-    arrangeDone: 'Terminar de ordenar',
-    arrangeHint: 'Toca las cartas que quieres juntar y pulsa «Juntar». Las demás se agrupan solas de la mejor forma. Solo cambia cómo ves tu mano: cerrar y los puntos se calculan igual.',
-    join: 'Juntar',
-    joinInvalid: 'Esas cartas no forman una combinación: hacen falta 3 o más del mismo número, o seguidas del mismo palo.',
-    release: 'Soltar',
-    releaseLabel: (cards: string) => `Soltar la combinación ${cards}`,
-    autoArrange: 'Agrupar automáticamente',
-    fixedMeld: 'Combinación fijada',
+    tiePlace: 'Juntar con:',
+    tieAuto: 'Automático',
+    tieHint: 'También puedes arrastrar una carta encima de otra para juntarlas en la misma combinación.',
+    tieCannot: 'Esas cartas no forman una combinación: hacen falta 3 o más del mismo número, o seguidas del mismo palo.',
+    fixedMeld: 'Combinación elegida por ti',
     discard: 'Descartar',
     close: 'Cerrar con esta carta',
     closeHint: 'Para cerrar, la carta elegida se aparta y con las otras 7 solo puede quedar una carta suelta de 5 o menos.',
@@ -178,15 +174,11 @@ const copy = {
     turnOf: (name: string) => `${name}'s turn.`,
     yourHand: 'Your hand',
     looseLabel: (points: number) => `Loose points: ${points}`,
-    arrange: 'Arrange combinations',
-    arrangeDone: 'Done arranging',
-    arrangeHint: 'Tap the cards you want together and press "Join". The rest are grouped automatically in the best way. This only changes how you see your hand: closing and points work the same.',
-    join: 'Join',
-    joinInvalid: 'Those cards do not form a combination: you need 3 or more of the same number, or in a row of the same suit.',
-    release: 'Release',
-    releaseLabel: (cards: string) => `Release the combination ${cards}`,
-    autoArrange: 'Group automatically',
-    fixedMeld: 'Fixed combination',
+    tiePlace: 'Join with:',
+    tieAuto: 'Automatic',
+    tieHint: 'You can also drag a card onto another one to put them in the same combination.',
+    tieCannot: 'Those cards do not form a combination: you need 3 or more of the same number, or in a row of the same suit.',
+    fixedMeld: 'Combination you chose',
     discard: 'Discard',
     close: 'Close with this card',
     closeHint: 'To close, the chosen card is set aside and the other 7 may leave at most one loose card worth 5 or less.',
@@ -399,15 +391,13 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const [jokerPins, setJokerPins] = useState<JokerPins>({})
   /** Combinaciones que el jugador ha fijado a mano (ids de carta), por ejemplo 5-6-7 en lugar del trío de sietes. */
   const [fixedMelds, setFixedMelds] = useState<string[][]>([])
-  const [arranging, setArranging] = useState(false)
-  const [arrangeSelection, setArrangeSelection] = useState<string[]>([])
   /** Extremo de la escalera que ocupa cada comodín cuando puede ir por los dos (3-4 → 2 o 5). */
   const [jokerEnds, setJokerEnds] = useState<Record<string, JokerEnd>>({})
   /** Palo que representa cada comodín en un grupo con dos palos libres (4-4 → 4 de espadas o de bastos). */
   const [jokerSuits, setJokerSuits] = useState<Record<string, SpanishSuit>>({})
   const [dropTarget, setDropTarget] = useState<{ id: string; valid: boolean } | null>(null)
   const [, setDragTick] = useState(0)
-  const drag = useRef<{ jokerId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
+  const drag = useRef<{ cardId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
   const tableRef = useRef<HTMLDivElement>(null)
   const rememberPosition = useCardMotion(tableRef)
@@ -501,7 +491,6 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     setJokerEnds({})
     setJokerSuits({})
     setFixedMelds([])
-    setArrangeSelection([])
   }, [round])
   const activeNow = view?.phase === 'playing' ? view.activePlayerId : null
   useEffect(() => { lastActive.current = activeNow })
@@ -568,8 +557,6 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const arrangement = arrangementWithFixedMelds(availableHand, fixedMelds, jokerPins)
   const meldIds = (meld: ChinchonCard[]) => meld.map((card) => card.id).sort().join()
   const fixedKeys = new Set(fixedMelds.map((ids) => [...ids].sort().join()))
-  const arrangeCards = availableHand.filter((card) => arrangeSelection.includes(card.id))
-  const canJoin = arrangeCards.length >= 3 && isValidMeld(arrangeCards)
   const selectedCard = availableHand.find((card) => card.id === selectedCardId) ?? null
   const isMyTurn = view.phase === 'playing' && view.activePlayerId === me
   const canDraw = isMyTurn && !view.hasDrawn && !pending
@@ -603,25 +590,37 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       suppressClick.current = false
       return
     }
-    if (arranging) {
-      setArrangeSelection((current) => current.includes(cardId) ? current.filter((id) => id !== cardId) : [...current, cardId])
-      return
-    }
     setSelectedCardId((current) => current === cardId ? null : cardId)
   }
-  const toggleArranging = () => {
-    setArranging((current) => !current)
-    setArrangeSelection([])
-    setSelectedCardId(null)
+
+  // Con qué cartas va atada cada carta: como el comodín, se elige desde un menú o arrastrándola encima de otra.
+  /** Fija una combinación; las fijadas que compartían alguna carta con ella se sueltan. */
+  const tieMeld = (meld: ChinchonCard[]) => {
+    const ids = meld.map((card) => card.id)
+    setFixedMelds((current) => [...current.filter((fixed) => !fixed.some((id) => ids.includes(id))), ids])
   }
-  /** Fija las cartas elegidas como combinación; si alguna estaba en otra fijada, esa se suelta. */
-  const joinSelection = () => {
-    if (!canJoin) return
-    setFixedMelds((current) => [...current.filter((ids) => !ids.some((id) => arrangeSelection.includes(id))), arrangeCards.map((card) => card.id)])
-    setArrangeSelection([])
+  /** Vuelve a agrupar la carta automáticamente: suelta la combinación fijada en la que estaba. */
+  const untieCard = (cardId: string) => setFixedMelds((current) => current.filter((fixed) => !fixed.includes(cardId)))
+  /** Mejor combinación que junta dos cartas: la que menos puntos sueltos deja y, a igualdad, la más larga. */
+  const bestTie = (cardId: string, targetId: string): ChinchonCard[] | null => {
+    const options = meldsWithCard(availableHand, cardId).filter((meld) => meld.some((card) => card.id === targetId))
+    let best: { meld: ChinchonCard[]; points: number } | null = null
+    for (const meld of options) {
+      const ids = meld.map((card) => card.id)
+      const fixed = [...fixedMelds.filter((other) => !other.some((id) => ids.includes(id))), ids]
+      const points = arrangementWithFixedMelds(availableHand, fixed, jokerPins).points
+      if (!best || points < best.points) best = { meld, points }
+    }
+    return best?.meld ?? null
   }
-  const releaseMeld = (key: string) => setFixedMelds((current) => current.filter((ids) => [...ids].sort().join() !== key))
   const discarder = activeNow !== null && lastActive.current !== null && lastActive.current !== activeNow ? lastActive.current : null
+
+  const selectedRegular = selectedCard && !isJoker(selectedCard) ? selectedCard : null
+  const tieOptions = selectedRegular ? meldsWithCard(availableHand, selectedRegular.id).slice(0, 8) : []
+  const selectedTieKey = selectedRegular
+    ? meldIds(arrangement.melds.find((meld) => meld.some((card) => card.id === selectedRegular.id)) ?? [])
+    : ''
+  const selectedIsFixed = selectedRegular ? fixedMelds.some((ids) => ids.includes(selectedRegular.id)) : false
 
   // Opciones para colocar el comodín seleccionado: una por cada combinación distinta que puede formar.
   const selectedJoker = selectedCard && isJoker(selectedCard) ? selectedCard : null
@@ -654,11 +653,11 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     return next
   })
 
-  /** Carta de la mano bajo el puntero, sin contar el comodín que se arrastra, y en qué mitad cae. */
-  const cardAt = (x: number, y: number, jokerId: string): { id: string; end: JokerEnd } | null => {
+  /** Carta de la mano bajo el puntero, sin contar la que se arrastra, y en qué mitad cae. */
+  const cardAt = (x: number, y: number, draggedId: string): { id: string; end: JokerEnd } | null => {
     const cards = tableRef.current?.querySelectorAll<HTMLElement>('.dc-hand [data-card-id]') ?? []
     for (const element of cards) {
-      if (element.dataset.cardId === jokerId) continue
+      if (element.dataset.cardId === draggedId) continue
       const rect = element.getBoundingClientRect()
       if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
         return { id: element.dataset.cardId ?? '', end: x < rect.left + rect.width / 2 ? 'low' : 'high' }
@@ -674,24 +673,41 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     if (!current.moved) return
     suppressClick.current = true
     const element = event.currentTarget
-    rememberPosition(current.jokerId, element)
+    rememberPosition(current.cardId, element)
     element.style.transform = ''
     element.classList.remove('is-dragging')
     setDragTick((tick) => tick + 1)
-    const target = drop ? cardAt(event.clientX, event.clientY, current.jokerId) : null
+    const target = drop ? cardAt(event.clientX, event.clientY, current.cardId) : null
     if (!target) return
-    if (canPinJoker(availableHand, current.jokerId, target.id)) {
-      pinJoker(current.jokerId, target.id)
-      setJokerEnd(current.jokerId, target.end)
+    const dragged = availableHand.find((card) => card.id === current.cardId)
+    if (dragged && isJoker(dragged)) {
+      if (canPinJoker(availableHand, current.cardId, target.id)) {
+        pinJoker(current.cardId, target.id)
+        setJokerEnd(current.cardId, target.end)
+        setError(null)
+      } else {
+        setError(t.jokerCannot)
+      }
+      return
+    }
+    const meld = bestTie(current.cardId, target.id)
+    if (meld) {
+      tieMeld(meld)
       setError(null)
     } else {
-      setError(t.jokerCannot)
+      setError(t.tieCannot)
     }
   }
-  const jokerDrag = (jokerId: string): DOMAttributes<HTMLButtonElement> => ({
+  /** Se puede soltar una carta encima de otra si con ella forma alguna combinación (el comodín, si puede ir con ella). */
+  const canDropOn = (cardId: string, targetId: string) => {
+    const dragged = availableHand.find((card) => card.id === cardId)
+    if (dragged && isJoker(dragged)) return canPinJoker(availableHand, cardId, targetId)
+    return meldsWithCard(availableHand, cardId).some((meld) => meld.some((card) => card.id === targetId))
+  }
+  const cardDrag = (cardId: string): DOMAttributes<HTMLButtonElement> => ({
     onPointerDown: (event) => {
       if (event.button !== 0 || pending) return
-      drag.current = { jokerId, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+      drag.current = { cardId, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
     onPointerMove: (event) => {
@@ -703,8 +719,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       current.moved = true
       event.currentTarget.classList.add('is-dragging')
       event.currentTarget.style.transform = `translate(${dx}px, ${dy}px) rotate(-4deg)`
-      const over = cardAt(event.clientX, event.clientY, jokerId)
-      setDropTarget(over ? { id: over.id, valid: canPinJoker(availableHand, jokerId, over.id) } : null)
+      const over = cardAt(event.clientX, event.clientY, cardId)
+      setDropTarget(over ? { id: over.id, valid: canDropOn(cardId, over.id) } : null)
     },
     onPointerUp: (event) => endDrag(event, true),
     onPointerCancel: (event) => endDrag(event, false),
@@ -949,9 +965,6 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
           <div className="dc-hand-heading">
             <h2>{t.yourHand}</h2>
             <span>{t.looseLabel(arrangement.points)}</span>
-            <button className="text-button" type="button" aria-pressed={arranging} onClick={toggleArranging}>
-              {arranging ? t.arrangeDone : t.arrange}
-            </button>
           </div>
           <div className="dc-hand-cards">
             {handGroups.filter((group) => group.cards.length > 0).map((group, index) => (
@@ -966,40 +979,38 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
                       as={as}
                       asSuit={asSuit}
                       language={language}
-                      selected={arranging ? arrangeSelection.includes(card.id) : card.id === selectedCardId}
+                      selected={card.id === selectedCardId}
                       onClick={() => toggleCard(card.id)}
-                      // El comodín se puede colocar y las combinaciones ordenar en cualquier momento, aunque no sea tu turno.
-                      disabled={!arranging && (pending || (!joker && !canPlayCard && !layingOff))}
-                      className={`${joker ? 'is-draggable' : ''}${target}`}
+                      // Cualquier carta se puede atar a otras en cualquier momento, aunque no sea tu turno.
+                      disabled={pending}
+                      className={`is-draggable${target}`}
                       // La carta recién robada llega del mazo o del descarte, según de dónde la cogiste.
                       flipFrom={draw?.playerId === me && draw.source === 'discard' ? 'discard' : 'deck'}
-                      dragHandlers={joker ? jokerDrag(card.id) : undefined}
+                      dragHandlers={cardDrag(card.id)}
                     />
                   )
                 })}
-                {arranging && group.fixedKey && (
-                  <button
-                    className="text-button dc-meld-release"
-                    type="button"
-                    aria-label={t.releaseLabel(group.cards.map(({ card }) => cardName(card, language)).join(', '))}
-                    onClick={() => releaseMeld(group.fixedKey as string)}
-                  >{t.release}</button>
-                )}
               </div>
             ))}
           </div>
-          {arranging && (
-            <div className="dc-arrange" role="group" aria-label={t.arrange}>
-              <button className="button primary" type="button" disabled={!canJoin} onClick={joinSelection}>{t.join}</button>
-              {fixedMelds.length > 0 && (
-                <button className="button secondary" type="button" onClick={() => setFixedMelds([])}>{t.autoArrange}</button>
-              )}
-              {arrangeCards.length >= 3 && !canJoin
-                ? <p className="form-error" role="alert">{t.joinInvalid}</p>
-                : <p className="dc-hint">{t.arrangeHint}</p>}
+          {selectedRegular && (tieOptions.length > 0 || selectedIsFixed) && (
+            <div className="dc-joker-place dc-tie-place" role="group" aria-label={t.tiePlace}>
+              <span className="dc-joker-place-label">{t.tiePlace}</span>
+              {tieOptions.map((meld) => {
+                const key = meldIds(meld)
+                return (
+                  <button key={key} className="button secondary" type="button" aria-pressed={selectedIsFixed && key === selectedTieKey} onClick={() => tieMeld(meld)}>
+                    {meld.filter((card) => card.id !== selectedRegular.id).map((card) => cardName(card, language)).join(' · ')}
+                  </button>
+                )
+              })}
+              <button className="button secondary" type="button" aria-pressed={!selectedIsFixed} onClick={() => untieCard(selectedRegular.id)}>
+                {t.tieAuto}
+              </button>
+              <p className="dc-hint">{t.tieHint}</p>
             </div>
           )}
-          {!arranging && selectedJoker && (
+          {selectedJoker && (
             <div className="dc-joker-place" role="group" aria-label={t.jokerPlace}>
               <span className="dc-joker-place-label">{t.jokerPlace}</span>
               {jokerTargets.map((target) => (

@@ -239,6 +239,15 @@ Decisiones confirmadas el 2026-12-04:
   - En el póker, el límite de 9 cuenta a todos los miembros de la sala, también a quienes solo miran.
 - Las ausencias y la pausa de la sala online reutilizan la política general de presencia, que todavía está pendiente en la Fase 4.
 
+## Combinaciones elegidas por el jugador (Chinchón online)
+
+La mano se agrupa sola de la forma que deja menos puntos sueltos, pero el jugador puede decidir con qué cartas va atada cada una, como con el comodín:
+
+- Al seleccionar una carta aparece «Juntar con:», con una opción por cada combinación posible que la incluye (`meldsWithCard`) y «Automático» para soltarla.
+- También se puede arrastrar una carta encima de otra: se juntan en la combinación que las incluye a las dos y menos puntos sueltos deja.
+- Las combinaciones elegidas se guardan en el dispositivo durante la ronda; el resto de cartas se reparte solo (`arrangementWithFixedMelds`). Solo cambian cómo se ve la mano y los puntos sueltos que se muestran.
+- Al cerrar se envían con la jugada: el servidor pone en la mesa esas combinaciones si con ellas también se puede cerrar y no se puntúa peor que con el mejor cierre (`preferredClosingArrangement`).
+
 ## Bots en las salas digitales
 
 Decisión del 2026-12-05: el anfitrión puede añadir bots al preparar una sala digital. Primero en el Chinchón; después se probará en el póker.

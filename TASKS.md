@@ -112,7 +112,7 @@
 - [ ] Deshacer dentro de la ronda y corrección del anfitrión tras el cierre, con checkpoints por ronda (sin exponer manos ocultas en `room_checkpoints`).
 - [ ] Acabar la partida a mano desde la sala digital, como en el modo físico.
 - [ ] Expulsar o sustituir a quien abandona antes de empezar.
-- [ ] Reordenar la mano manualmente (ahora se agrupa automáticamente por combinaciones).
+- [x] Elegir con qué cartas va atada cada carta, desde un menú o arrastrándola encima de otra (2026-12-05).
 - [x] Mejorar el diseño visual de las cartas de la mesa digital (SVG propio con índices, pips y figuras de sota, caballo y rey).
 - [x] Animar las cartas: reparto, robo, descarte, cierre y ligar. También avisos de turno.
 - [x] Elegir con qué cartas va el comodín, arrastrándolo sobre una carta o con botones. El cierre respeta esa elección.
@@ -121,7 +121,7 @@
 - [x] Mostrar las escaleras de 6 o 7 cartas como una sola combinación.
 - [x] Menú de ajustes junto al idioma con la opción de activar o desactivar las animaciones.
 - [ ] Ligar un comodín eligiendo el extremo de la escalera (ahora ocupa el superior si está libre).
-- [ ] Que quien cierra pueda reordenar sus combinaciones antes de cerrar, más allá de elegir el extremo del comodín.
+- [x] Al cerrar, se ponen en la mesa las combinaciones elegidas por el jugador si puntúan igual de bien que el mejor cierre.
 - [ ] Confirmar si se permite más de un comodín por combinación (ahora, como mucho uno).
 - [ ] Revisar la interfaz de la mesa en móvil, teclado y lector de pantalla.
 
