@@ -174,7 +174,7 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [x] Bot de Chinchón con estrategia propia y tests.
 - [x] Añadir y quitar bots en la sala antes de empezar (migración `20261205120000_room_bots.sql`).
 - [x] Jugadas del bot en `chinchon-game` (`bot-step`) y aviso automático desde la mesa.
-- [ ] Aplicar la migración y desplegar `chinchon-game` en producción.
+- [x] Aplicar la migración y desplegar `chinchon-game` en producción (2026-12-05, versión 6).
 - [ ] Bot de póker.
 
 ### D. Sala física online
