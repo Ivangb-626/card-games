@@ -4,7 +4,15 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const SHARED_DOMAIN_FILES = ['chinchon.ts', 'physicalGame.ts', 'digitalChinchon.ts']
+export const SHARED_DOMAIN_FILES = [
+  'chinchon.ts',
+  'physicalGame.ts',
+  'digitalChinchon.ts',
+  'poker.ts',
+  'pokerCards.ts',
+  'pokerHands.ts',
+  'digitalPoker.ts',
+]
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const target = join(root, 'supabase', 'functions', '_shared')

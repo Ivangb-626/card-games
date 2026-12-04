@@ -13,8 +13,10 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Borrador previo (ya aplicado) | `supabase/migrations/20261121223623_202611210001_create_private_rooms.sql` | Primer borrador de salas que se aplicó en Supabase; se conserva solo para que el historial coincida. |
 | Esquema de salas | `supabase/migrations/20261123200000_replace_room_draft_schema.sql` | Borra el borrador y crea salas, jugadores, invitaciones, eventos y RLS tal como los usa la aplicación. |
 | Migración de partida | `supabase/migrations/20261123200100_digital_chinchon_games.sql` | Estado privado de la partida, vista común, manos privadas, Realtime, `save_chinchon_game` y bloqueo de nuevas entradas cuando la partida ya ha empezado. |
-| Edge Function | `supabase/functions/chinchon-game/` | Árbitro: valida cada jugada con el motor compartido y guarda el resultado. |
-| Motor compartido | `supabase/functions/_shared/` | Copia de `src/domain/chinchon.ts`, `physicalGame.ts` y `digitalChinchon.ts`. |
+| Salas de póker | `supabase/migrations/20261204120000_digital_poker_rooms.sql` | Tipo de juego en `rooms` (`chinchon` o `poker`), asientos de 0 a 8, límite de 4 o 9 jugadores según el juego y entrada en una sala de póker empezada para mirar y pedir sitio. |
+| Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
+| Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
+| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`. |
 
 ## Paso 1 · Comprobar el acceso anónimo
 
@@ -91,7 +93,8 @@ npx supabase db push --remote
 ## Paso 7 · Desplegar la Edge Function
 
 ```powershell
-npx supabase functions deploy chinchon-game
+npx supabase functions deploy chinchon-game --use-api
+npx supabase functions deploy poker-game --use-api
 ```
 
 - La función usa la verificación JWT por defecto: solo responde a usuarios con sesión, que en esta aplicación son los invitados anónimos.
@@ -134,6 +137,6 @@ Si algo falla, el panel → **Edge Functions** → `chinchon-game` → **Logs** 
 
 | Cambio | Qué hacer |
 |---|---|
-| Reglas en `src/domain/chinchon.ts`, `physicalGame.ts` o `digitalChinchon.ts` | `npm run sync:edge`, `npm test` y repetir el paso 7. |
+| Reglas en `src/domain` (Chinchón o póker) | `npm run sync:edge`, `npm test` y repetir el paso 7. |
 | `supabase/functions/chinchon-game/index.ts` | Repetir el paso 7. |
 | Nueva migración en `supabase/migrations/` | Repetir los pasos 5 y 6. |

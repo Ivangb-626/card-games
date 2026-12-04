@@ -142,8 +142,9 @@ Deno.serve(async (request) => {
   if (!roomId || !action) return json({ error: 'invalid-request' }, 400)
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const { data: room } = await admin.from('rooms').select('id, status').eq('id', roomId).maybeSingle()
+  const { data: room } = await admin.from('rooms').select('id, status, game_type').eq('id', roomId).maybeSingle()
   if (!room) return json({ error: 'room-not-found' }, 404)
+  if (room.game_type !== 'chinchon') return json({ error: 'wrong-game' }, 409)
 
   const { data: memberRows } = await admin
     .from('room_members')

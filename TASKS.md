@@ -160,8 +160,8 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [x] Reparto seguro y manos privadas en el dominio (`digitalPoker.ts`): vista común y cartas de cada jugador.
 - [x] Evaluador de manos y resolución automática del showdown, con opción de enseñar la mano perdedora.
 - [x] Eliminación sin recompra ni vuelta; entrada entre manos con aprobación.
-- [ ] Migración: tipo de juego en `rooms`, asientos de 0 a 8 y límite por juego.
-- [ ] Edge Function `poker-game` y guardado atómico con versión.
+- [x] Migración: tipo de juego en `rooms`, asientos de 0 a 8 y límite por juego (aplicada el 2026-12-04).
+- [x] Edge Function `poker-game` y guardado atómico con versión (desplegada el 2026-12-04).
 - [ ] Crear la sala de póker y elegir stack y ciegas.
 - [ ] Componente de carta americana.
 - [ ] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
