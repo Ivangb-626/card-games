@@ -505,8 +505,22 @@ describe('poker admin', () => {
     expect(last(state.players)).toMatchObject({ id: 'dani', stack: 1000, status: 'playing' })
     expect(act(state, 'ana', { type: 'start-hand' }).hand!.order).toEqual(['beto', 'carla', 'dani', 'ana'])
 
-    const digital = start(seats, undefined, 'digital')
-    expect(errorOf(digital, 'dani', { type: 'request-join', name: 'Dani' })).toBe('not-available-in-mode')
+    let digital = act(start(seats, undefined, 'digital'), 'dani', { type: 'request-join', name: 'Dani' })
+    digital = act(digital, 'ana', { type: 'void-hand' })
+    digital = act(digital, 'ana', { type: 'approve-join', playerId: 'dani' })
+    expect(last(digital.players)).toMatchObject({ id: 'dani', stack: 1000, status: 'playing' })
+  })
+
+  it('does not let eliminated or expelled players come back in the digital mode', () => {
+    let state = act(start([...seats, dani], undefined, 'digital'), 'ana', { type: 'expel', playerId: 'carla' })
+    expect(errorOf(state, 'carla', { type: 'request-join', name: 'Carla' })).toBe('invalid-player')
+    state = act(state, 'dani', { type: 'fold' })
+    state = act(state, 'ana', { type: 'all-in' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'ana', { type: 'award-pots', winners: [['ana']] })
+    expect(state.players[1]).toMatchObject({ stack: 0, status: 'busted' })
+    expect(errorOf(state, 'beto', { type: 'request-join', name: 'Beto' })).toBe('invalid-player')
+    expect(errorOf(state, 'ana', { type: 'adjust-stack', playerId: 'beto', stack: 500, reason: 'error' })).toBe('invalid-player')
   })
 
   it('lets an expelled player come back to the same seat with the starting stack', () => {

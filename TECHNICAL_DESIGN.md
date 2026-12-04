@@ -165,8 +165,10 @@ Estado: el motor compartido (bloque A de `TASKS.md`) está implementado en `src/
 
 1. **Motor de póker compartido:** reglas No Limit, turnos, fases, ciegas, stacks, all-in, botes secundarios y validaciones, con tests.
 2. **Mesa física offline:** cartas reales y fichas virtuales; todos los jugadores usan un único móvil o tablet por turnos. Funciona sin conexión.
-3. **Sala física online:** cartas reales; cada jugador apuesta desde su móvil tras entrar con el código de sala. El anfitrión administra la partida. Sincroniza con Supabase.
-4. **Póker digital:** el motor reparte las cartas y resuelve las manos.
+3. **Póker digital:** sala privada por código, como el Chinchón digital. El servidor reparte las cartas y el motor resuelve las manos; cada jugador apuesta desde su móvil.
+4. **Sala física online:** cartas reales; cada jugador apuesta desde su móvil tras entrar con el código de sala. El anfitrión administra la partida. Reutiliza la infraestructura online del póker digital.
+
+El orden de los puntos 3 y 4 se cambió el 2026-12-04.
 
 Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aporta las cartas y quién decide el ganador de cada bote: en el modo físico, el administrador; en el digital, el motor.
 
@@ -202,11 +204,20 @@ Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aport
 - Se puede pedir entrar en una partida empezada, pero solo entre manos y hasta 9 jugadores. El administrador acepta o rechaza la petición. Quien entra recibe el stack inicial y juega desde la siguiente mano.
 - Propuesta para la mesa offline: el administrador es quien tiene el dispositivo. Las acciones de administración, las recompras y las entradas piden una confirmación explícita en pantalla. La partida se guarda en el dispositivo con un formato versionado, como el marcador de Chinchón.
 
-### Póker digital (fase 4)
+### Póker digital
 
-- Baraja americana de 52 cartas. La Edge Function reparte con aleatoriedad segura y las manos son privadas, con el mismo patrón que `room_game_hands`.
-- Resolución automática: la mejor mano de 5 cartas entre las 7 disponibles, con el ranking estándar y desempates por kickers.
-- Quien se queda sin fichas queda eliminado y no puede volver a entrar.
+Decisiones confirmadas el 2026-12-04:
+
+- Sala privada por código y enlace, como el Chinchón digital. Cada jugador juega desde su dispositivo.
+- Baraja americana de 52 cartas (`src/domain/pokerCards.ts`). La Edge Function baraja con aleatoriedad segura y reparte dos cartas a cada jugador, de una en una, empezando a la izquierda del botón. Las manos son privadas, con el mismo patrón que `room_game_hands`. La mesa sale al cerrar cada ronda de apuestas: 3 cartas en el flop, 1 en el turn y 1 en el river. Sin cartas quemadas.
+- Resolución automática (`src/domain/pokerHands.ts`): la mejor mano de 5 cartas entre las 7 disponibles, con el ranking estándar y desempates por kickers; la escalera A-2-3-4-5 vale 5. Cada bote va a la mejor mano entre quienes optan a él, y los empates se reparten como en el modo físico.
+- Showdown: se enseñan las manos ganadoras. Si alguno de los que llegan está all-in, se enseñan todas. Quien pierde puede enseñar la suya después (`show-hand`), hasta que empiece la mano siguiente. Las manos de quien se retira no se enseñan nunca.
+- Se puede entrar en la sala en cualquier momento. Mientras tanto se ve la mesa como espectador, sin cartas ajenas. Para jugar se pide sitio y el anfitrión lo aprueba entre manos (`request-join` y `approve-join`), con el stack inicial y hasta 9 jugadores.
+- Quien se queda sin fichas queda eliminado; quien es expulsado, también. Ninguno puede volver a sentarse ni recibir fichas del administrador. Se quedan en la sala mirando.
+- Sin temporizador de turno: las ausencias usan la pausa general (30 s sin volver) y el anfitrión puede pasar o retirarse por el ausente.
+- Apuestas con la misma bandeja de fichas que la mesa física (`PokerBetControls`).
+- El anfitrión puede cambiar las ciegas, corregir stacks, anular la mano, resolverla a mano, pausar, expulsar y actuar por un ausente. Todo queda registrado.
+- Implementación del dominio: `src/domain/digitalPoker.ts` envuelve el motor compartido con el reparto (`deal`) y el showdown. `digitalPokerPublicView` quita la baraja, las cartas ocultas y el estado guardado para deshacer; `digitalPokerPrivateHands` da a cada jugador solo sus cartas. Al deshacer no cambia el reparto, porque solo se puede dentro de la misma calle.
 
 ### Arquitectura propuesta
 

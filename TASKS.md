@@ -152,21 +152,31 @@ Reglas y arquitectura en `TECHNICAL_DESIGN.md`, sección «Póker». Se construy
 - [x] Guardado local versionado y recuperación.
 - [ ] Verificar móvil, tablet, teclado y uso sin conexión.
 
-### C. Sala física online
+### C. Póker digital
 
-- [ ] Migración: `game_type` en `rooms`, asientos de 0 a 8 y límite por juego.
+Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECHNICAL_DESIGN.md`, «Póker digital».
+
+- [x] Baraja americana de 52 cartas.
+- [x] Reparto seguro y manos privadas en el dominio (`digitalPoker.ts`): vista común y cartas de cada jugador.
+- [x] Evaluador de manos y resolución automática del showdown, con opción de enseñar la mano perdedora.
+- [x] Eliminación sin recompra ni vuelta; entrada entre manos con aprobación.
+- [ ] Migración: tipo de juego en `rooms`, asientos de 0 a 8 y límite por juego.
 - [ ] Edge Function `poker-game` y guardado atómico con versión.
-- [ ] Peticiones de entrada entre manos aprobadas por el administrador.
+- [ ] Crear la sala de póker y elegir stack y ciegas.
+- [ ] Componente de carta americana.
+- [ ] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
+- [ ] Peticiones de entrada y herramientas del anfitrión.
+- [ ] Ausencias y pausa con la política general de presencia.
+
+### D. Sala física online
+
+Reutiliza la sala, la Edge Function y el guardado del póker digital.
+
+- [ ] Modo físico en la Edge Function `poker-game`: sin cartas, con avisos al repartidor y botes asignados por el administrador.
+- [ ] Peticiones de entrada y recompras entre manos aprobadas por el administrador.
 - [ ] Plazo de deshacer medido en el servidor.
 - [ ] Registro de todas las intervenciones del administrador en `room_events`.
 - [ ] Ausencias y pausa con la política general de presencia.
-
-### D. Póker digital
-
-- [ ] Componente de carta americana y baraja de 52 cartas.
-- [ ] Reparto seguro y manos privadas.
-- [ ] Evaluador de manos y resolución automática del showdown.
-- [ ] Eliminación sin recompra.
 
 ## Fase 5 — Pulido
 

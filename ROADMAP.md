@@ -47,7 +47,7 @@ Objetivo: cubrir primero las reglas básicas de chinchón y preparar Texas Hold'
 - Extraer modelos comunes de partida, ronda y turno.
 - Implementar y validar el motor de chinchón acordado.
 - Preparar el motor extensible de variantes.
-- Implementar el póker Texas Hold'em No Limit sobre un motor compartido, en este orden: motor de apuestas con tests, mesa física offline en un dispositivo, sala física online con un móvil por jugador y, por último, póker digital con reparto y resolución automática (ver `TASKS.md`, «Póker»).
+- Implementar el póker Texas Hold'em No Limit sobre un motor compartido, en este orden: motor de apuestas con tests, mesa física offline en un dispositivo, póker digital en una sala por código con reparto y resolución automática y, por último, sala física online con un móvil por jugador (ver `TASKS.md`, «Póker»).
 - Mantener fuera de alcance inicial torneos, recompensas y variantes de Texas Hold'em.
 - Diferenciar claramente reglas confirmadas de extensiones futuras.
 

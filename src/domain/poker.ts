@@ -598,12 +598,35 @@ export function startPokerGame(
   return { ok: true, state }
 }
 
+/** En el modo digital, quien se queda sin fichas está eliminado: el administrador no puede devolvérselas. */
+function canReceiveChips(state: PokerState, player: PokerPlayer): boolean {
+  return player.status !== 'expelled' && (state.mode === 'physical' || player.status !== 'busted')
+}
+
+function validWinners(pots: PokerPot[], winners: unknown): winners is string[][] {
+  return Array.isArray(winners) && winners.length === pots.length && winners.every((ids, index) =>
+    Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length
+    && ids.every((id) => pots[index].eligible.includes(id)))
+}
+
+/**
+ * Reparte los botes del showdown sin intervención del administrador: en el póker digital, los ganadores
+ * de cada bote los decide el evaluador de manos.
+ */
+export function resolvePokerShowdown(state: PokerState, winners: string[][]): PokerResult {
+  if (state.phase !== 'showdown' || !state.hand) return fail('invalid-phase')
+  const pots = pokerPots(state.hand)
+  if (!validWinners(pots, winners)) return fail('invalid-winners')
+  const draft: PokerState = structuredClone({ ...state, undo: null })
+  finishHand(draft, pots.map((pot, index) => ({ amount: pot.amount, winners: winners[index] })))
+  return { ok: true, state: draft }
+}
+
 function cleanName(name: string): string {
   return name.trim().slice(0, POKER_MAX_NAME_LENGTH)
 }
 
 function requestJoin(state: PokerState, actorId: string, name: string): PokerResult {
-  if (state.mode !== 'physical') return fail('not-available-in-mode')
   if (state.phase === 'finished') return fail('invalid-phase')
   if (state.paused) return fail('paused')
   if (state.joinRequests.some((request) => request.id === actorId)) return fail('already-requested')
@@ -621,8 +644,10 @@ function requestJoin(state: PokerState, actorId: string, name: string): PokerRes
 export function applyPokerAction(state: PokerState, actorId: string, action: PokerAction, now: number): PokerResult {
   const actor = findPlayer(state, actorId)
   if (action.type === 'request-join') {
-    // Pueden pedir entrar jugadores nuevos y también los expulsados, que vuelven a su asiento.
-    return actor && actor.status !== 'expelled' ? fail('invalid-player') : requestJoin(state, actorId, action.name)
+    // Pueden pedir entrar jugadores nuevos. En el modo físico, también los expulsados, que vuelven a su asiento;
+    // en el digital, quien sale de la partida (eliminado o expulsado) ya no vuelve.
+    const canReturn = state.mode === 'physical' && actor?.status === 'expelled'
+    return actor && !canReturn ? fail('invalid-player') : requestJoin(state, actorId, action.name)
   }
   if (!actor || actor.status === 'expelled') return fail('not-a-player')
   if (state.phase === 'finished') return fail('invalid-phase')
@@ -671,10 +696,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       if (state.phase !== 'showdown' || !state.hand) return fail('invalid-phase')
       const pots = pokerPots(state.hand)
       const winners = action.winners
-      const valid = Array.isArray(winners) && winners.length === pots.length && winners.every((ids, index) =>
-        Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length
-        && ids.every((id) => pots[index].eligible.includes(id)))
-      if (!valid) return fail('invalid-winners')
+      if (!validWinners(pots, winners)) return fail('invalid-winners')
       log({ winners })
       finishHand(draft, pots.map((pot, index) => ({ amount: pot.amount, winners: winners[index] })))
       return { ok: true, state: draft }
@@ -692,7 +714,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
     case 'adjust-stack': {
       if (state.phase !== 'between-hands') return fail('invalid-phase')
       const player = draft.players.find((candidate) => candidate.id === action.playerId)
-      if (!player || player.status === 'expelled') return fail('invalid-player')
+      if (!player || !canReceiveChips(state, player)) return fail('invalid-player')
       if (!isChipAmount(action.stack)) return fail('invalid-amount')
       const reason = typeof action.reason === 'string' ? action.reason.trim().slice(0, POKER_MAX_REASON_LENGTH) : ''
       if (!reason) return fail('reason-required')
@@ -796,7 +818,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       const entries = Object.entries(action.payouts)
       if (!entries.every(([id]) => {
         const player = findPlayer(state, id)
-        return player !== undefined && player.status !== 'expelled'
+        return player !== undefined && canReceiveChips(state, player)
       })) return fail('invalid-player')
       if (!entries.every(([, amount]) => isChipAmount(amount))) return fail('invalid-amount')
       const paid = entries.filter(([, amount]) => amount > 0)
