@@ -2,15 +2,14 @@ import { useRef, useState, type MouseEvent } from 'react'
 import type { PokerAvailableActions, PokerBettingAction } from '../domain/poker'
 import {
   addChipCounts,
+  applyExchange,
   CHIP_COLORS,
   CHIP_DENOMINATIONS,
   chipCountsTotal,
-  combineChips,
-  combineOptions,
   emptyChipCounts,
-  exchangeChip,
-  exchangeOptions,
+  exchangeWays,
   fewestChips,
+  MAX_EXCHANGE_QUANTITY,
   splitChips,
   type ChipCounts,
   type ChipDenomination,
@@ -26,17 +25,22 @@ const copy = {
     allIn: (amount: number) => `All-in ${amount}`,
     yourChips: (amount: number) => `Tus fichas · ${amount}`,
     yourChipsHint: 'Toca fichas para apostar o subir.',
-    exchangeHint: 'Toca la ficha que quieres cambiar.',
     exchange: 'Cambiar fichas',
     exchangeDone: 'Terminar de cambiar',
-    breakFor: (value: number) => `Cambiar una de ${value} por:`,
-    joinInto: (count: number, value: number, into: number) => `Juntar ${count} de ${value} en una de ${into}`,
-    exchangeOption: (count: number, value: number) => `${count} de ${value}`,
-    noExchange: (value: number) => `La ficha de ${value} no se puede cambiar ahora.`,
+    want: '¿Qué fichas quieres?',
+    wantChip: (value: number) => `Quiero fichas de ${value}`,
+    howMany: '¿Cuántas?',
+    fewer: 'Una menos',
+    more: 'Una más',
+    waysTitle: (count: number, value: number) => `Para conseguir ${count} de ${value}:`,
+    give: (chips: string) => `Dar ${chips}`,
+    changeBack: (chips: string) => `te devuelven ${chips}`,
+    noWays: 'Con tus fichas no se puede conseguir eso. Prueba con menos o con otro valor.',
+    chipList: (count: number, value: number) => `${count} de ${value}`,
+    and: ' y ',
     yourBet: 'Tu apuesta',
     alreadyIn: (amount: number) => `Ya puestas en esta ronda: ${amount}`,
     addChip: (value: number, left: number) => `Poner una ficha de ${value} (te quedan ${left})`,
-    pickChip: (value: number, left: number) => `Cambiar una ficha de ${value} (tienes ${left})`,
     returnChip: (value: number, count: number) => `Devolver una ficha de ${value} (hay ${count} en la apuesta)`,
     putting: (amount: number, total: number) => `Pones ${amount} · apuesta total ${total}`,
     clear: 'Recoger fichas',
@@ -53,17 +57,22 @@ const copy = {
     allIn: (amount: number) => `All-in ${amount}`,
     yourChips: (amount: number) => `Your chips · ${amount}`,
     yourChipsHint: 'Tap chips to bet or raise.',
-    exchangeHint: 'Tap the chip you want to change.',
     exchange: 'Change chips',
     exchangeDone: 'Done changing',
-    breakFor: (value: number) => `Change one ${value} for:`,
-    joinInto: (count: number, value: number, into: number) => `Join ${count} × ${value} into one ${into}`,
-    exchangeOption: (count: number, value: number) => `${count} × ${value}`,
-    noExchange: (value: number) => `The ${value} chip cannot be changed right now.`,
+    want: 'Which chips do you want?',
+    wantChip: (value: number) => `I want ${value} chips`,
+    howMany: 'How many?',
+    fewer: 'One fewer',
+    more: 'One more',
+    waysTitle: (count: number, value: number) => `To get ${count} × ${value}:`,
+    give: (chips: string) => `Give ${chips}`,
+    changeBack: (chips: string) => `you get back ${chips}`,
+    noWays: 'Your chips cannot make that. Try fewer or another value.',
+    chipList: (count: number, value: number) => `${count} × ${value}`,
+    and: ' and ',
     yourBet: 'Your bet',
     alreadyIn: (amount: number) => `Already in this round: ${amount}`,
     addChip: (value: number, left: number) => `Add a ${value} chip (${left} left)`,
-    pickChip: (value: number, left: number) => `Change a ${value} chip (you have ${left})`,
     returnChip: (value: number, count: number) => `Take back a ${value} chip (${count} in the bet)`,
     putting: (amount: number, total: number) => `Putting in ${amount} · total bet ${total}`,
     clear: 'Take chips back',
@@ -118,17 +127,20 @@ export function chipBetDecision(
 }
 
 /**
- * Apuesta con fichas, lo más sencilla posible: un botón grande para pasar o igualar, las fichas para apostar o
- * subir, y retirarse. Nunca se puede poner más de lo que se tiene. Se monta de nuevo en cada turno.
+ * Apuesta con fichas: un botón grande para pasar, igualar o confirmar las fichas puestas; botones para igualar e
+ * ir all-in de una vez; y las fichas para apostar o subir. Nunca se puede poner más de lo que se tiene. Se monta de
+ * nuevo en cada turno.
  */
 export function PokerBetControls({ language, available, chips: playerChips, seatBet, currentBet, onChipsChange, onAction }: Props) {
   const t = copy[language]
   const [chips, setChips] = useState<Chips>(() => ({ inventory: playerChips, tray: emptyChipCounts() }))
   const [exchanging, setExchanging] = useState(false)
-  const [exchangeFrom, setExchangeFrom] = useState<ChipDenomination | null>(null)
+  const [exchangeTarget, setExchangeTarget] = useState<ChipDenomination | null>(null)
+  const [exchangeCount, setExchangeCount] = useState(1)
   const rackRef = useRef<HTMLDivElement>(null)
   const trayRef = useRef<HTMLDivElement>(null)
-  const stack = chipCountsTotal(chips.inventory) + chipCountsTotal(chips.tray)
+  const all = addChipCounts(chips.inventory, chips.tray)
+  const stack = chipCountsTotal(all)
   const putting = chipCountsTotal(chips.tray)
   const to = seatBet + putting
 
@@ -136,6 +148,10 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   const potElement = () => document.querySelector('.poker-pot')
   const chipsOf = (counts: ChipCounts) =>
     [...CHIP_DENOMINATIONS].reverse().flatMap((value) => Array<ChipDenomination>(Math.min(counts[value], 3)).fill(value))
+  const describe = (counts: ChipCounts) => [...CHIP_DENOMINATIONS].reverse()
+    .filter((value) => counts[value] > 0)
+    .map((value) => t.chipList(counts[value], value))
+    .join(t.and)
 
   const move = (denomination: ChipDenomination, from: keyof Chips, event?: MouseEvent<HTMLButtonElement>) => {
     const target = from === 'inventory' ? 'tray' : 'inventory'
@@ -146,11 +162,11 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
     } as Chips)
   }
 
-  const changeInventory = (inventory: ChipCounts | null) => {
-    if (!inventory || exchangeFrom === null) return
-    setChips({ ...chips, inventory })
-    onChipsChange(addChipCounts(inventory, chips.tray))
-    if (inventory[exchangeFrom] === 0) setExchangeFrom(null)
+  /** Paga una cantidad con todas las fichas del jugador (las de la bandeja vuelven primero al montón). */
+  const pay = (action: PokerBettingAction, amount: number) => {
+    const paid = splitChips(all, Math.min(amount, stack))
+    flyChips(putting > 0 ? trayRef.current : rackRef.current, potElement(), paid ? chipsOf(paid.taken) : [])
+    onAction(action, paid?.rest)
   }
 
   /** El botón grande: con la bandeja vacía pasa o iguala; con fichas, confirma la apuesta que forman. */
@@ -159,8 +175,7 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
     if (putting === 0) {
       if (available.canCheck) return { label: t.check, action: { type: 'check' } as PokerBettingAction }
       if (available.callAmount > 0) {
-        const allIn = available.callAmount >= stack
-        return { label: allIn ? t.allIn(seatBet + stack) : t.call(available.callAmount), action: { type: 'call' } as PokerBettingAction }
+        return { label: available.callAmount >= stack ? t.allIn(seatBet + stack) : t.call(available.callAmount), action: { type: 'call' } as PokerBettingAction }
       }
       return null
     }
@@ -180,61 +195,90 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   const confirm = () => {
     if (!main) return
     if (main.action.type === 'check') return onAction(main.action)
-    // Para igualar con la bandeja vacía se cogen las fichas justas del montón, cambiando una si hace falta.
-    const paid = putting > 0 ? { rest: chips.inventory, taken: chips.tray } : splitChips(chips.inventory, Math.min(available.callAmount, stack))
-    flyChips(putting > 0 ? trayRef.current : rackRef.current, potElement(), paid ? chipsOf(paid.taken) : [])
-    onAction(main.action, paid?.rest)
+    if (putting === 0) return pay(main.action, available.callAmount)
+    flyChips(trayRef.current, potElement(), chipsOf(chips.tray))
+    onAction(main.action, chips.inventory)
+  }
+
+  // Igualar y all-in de una vez; igualar no se repite cuando el botón grande ya lo hace.
+  const showCall = available.callAmount > 0 && available.callAmount < stack && putting > 0
+  const showAllIn = available.canAllIn && stack > 0 && !(putting === 0 && available.callAmount >= stack)
+
+  const ways = exchangeTarget === null ? [] : exchangeWays(chips.inventory, exchangeTarget, exchangeCount)
+  const exchange = (index: number) => {
+    const inventory = applyExchange(chips.inventory, ways[index])
+    if (!inventory) return
+    setChips({ ...chips, inventory })
+    onChipsChange(addChipCounts(inventory, chips.tray))
   }
 
   const denominations = [...CHIP_DENOMINATIONS].reverse()
-  const breaks = exchangeFrom === null ? [] : exchangeOptions(exchangeFrom)
-  const joins = exchangeFrom === null ? [] : combineOptions(chips.inventory, exchangeFrom)
 
   return (
     <div className="poker-bet">
       <div className="poker-chip-area">
         <div ref={rackRef} className={exchanging ? 'poker-chip-rack is-exchanging' : 'poker-chip-rack'}>
-          <p>{t.yourChips(stack - putting)} <small>{exchanging ? t.exchangeHint : t.yourChipsHint}</small></p>
+          <p>{t.yourChips(stack - putting)} <small>{t.yourChipsHint}</small></p>
           <div className="poker-chip-buttons">
             {denominations.filter((value) => chips.inventory[value] > 0).map((value) => (
               <button
                 key={value}
                 className="chip-button"
                 type="button"
-                aria-label={exchanging ? t.pickChip(value, chips.inventory[value]) : t.addChip(value, chips.inventory[value])}
-                aria-pressed={exchanging ? exchangeFrom === value : undefined}
-                onClick={(event) => exchanging ? setExchangeFrom(value) : move(value, 'inventory', event)}
+                aria-label={t.addChip(value, chips.inventory[value])}
+                onClick={(event) => move(value, 'inventory', event)}
               >
                 <span className={`chip chip-${CHIP_COLORS[value]}`} aria-hidden="true">{CHIP_LABELS[value]}</span>
                 <small aria-hidden="true">×{chips.inventory[value]}</small>
               </button>
             ))}
           </div>
-          {exchanging && exchangeFrom !== null && (
-            <div className="poker-exchange" role="group" aria-label={t.breakFor(exchangeFrom)}>
-              {breaks.length === 0 && joins.length === 0 && <p className="poker-note">{t.noExchange(exchangeFrom)}</p>}
-              {breaks.length > 0 && (
+          {exchanging && (
+            <div className="poker-exchange" role="group" aria-label={t.exchange}>
+              <p>{t.want}</p>
+              <div className="poker-chip-buttons">
+                {denominations.map((value) => (
+                  <button
+                    key={value}
+                    className="chip-button"
+                    type="button"
+                    aria-label={t.wantChip(value)}
+                    aria-pressed={exchangeTarget === value}
+                    onClick={() => {
+                      setExchangeTarget(value)
+                      setExchangeCount(1)
+                    }}
+                  >
+                    <span className={`chip chip-${CHIP_COLORS[value]}`} aria-hidden="true">{CHIP_LABELS[value]}</span>
+                  </button>
+                ))}
+              </div>
+              {exchangeTarget !== null && (
                 <>
-                  <p>{t.breakFor(exchangeFrom)}</p>
-                  <div className="poker-action-buttons">
-                    {breaks.map((option) => (
-                      <button key={option.denomination} className="button secondary" type="button" onClick={() => changeInventory(exchangeChip(chips.inventory, exchangeFrom, option.denomination))}>
-                        <span className={`chip chip-${CHIP_COLORS[option.denomination]}`} aria-hidden="true">{CHIP_LABELS[option.denomination]}</span>
-                        {t.exchangeOption(option.count, option.denomination)}
-                      </button>
-                    ))}
+                  <div className="poker-exchange-count" role="group" aria-label={t.howMany}>
+                    <span>{t.howMany}</span>
+                    <button className="score-step" type="button" aria-label={t.fewer} disabled={exchangeCount <= 1} onClick={() => setExchangeCount((count) => count - 1)}>−</button>
+                    <output aria-live="polite">{exchangeCount}</output>
+                    <button className="score-step" type="button" aria-label={t.more} disabled={exchangeCount >= MAX_EXCHANGE_QUANTITY} onClick={() => setExchangeCount((count) => count + 1)}>+</button>
                   </div>
+                  {ways.length === 0 ? <p className="poker-note">{t.noWays}</p> : (
+                    <>
+                      <p>{t.waysTitle(exchangeCount, exchangeTarget)}</p>
+                      <div className="poker-exchange-ways">
+                        {ways.map((way, index) => {
+                          const change = { ...way.receive, [exchangeTarget]: way.receive[exchangeTarget] - exchangeCount }
+                          const hasChange = chipCountsTotal(change) > 0
+                          return (
+                            <button key={index} className="button secondary" type="button" onClick={() => exchange(index)}>
+                              {t.give(describe(way.give))}
+                              {hasChange && <small>{t.changeBack(describe(change))}</small>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </>
+                  )}
                 </>
-              )}
-              {joins.length > 0 && (
-                <div className="poker-action-buttons">
-                  {joins.map((option) => (
-                    <button key={option.denomination} className="button secondary" type="button" onClick={() => changeInventory(combineChips(chips.inventory, exchangeFrom, option.denomination))}>
-                      <span className={`chip chip-${CHIP_COLORS[option.denomination]}`} aria-hidden="true">{CHIP_LABELS[option.denomination]}</span>
-                      {t.joinInto(option.count, exchangeFrom, option.denomination)}
-                    </button>
-                  ))}
-                </div>
               )}
             </div>
           )}
@@ -284,16 +328,22 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
         {main?.label ?? hint}
       </button>
 
+      <div className="poker-bet-quick">
+        {showCall && <button className="button secondary" type="button" onClick={() => pay({ type: 'call' }, available.callAmount)}>{t.call(available.callAmount)}</button>}
+        {showAllIn && <button className="button secondary is-allin" type="button" onClick={() => pay({ type: 'all-in' }, stack)}>{t.allIn(seatBet + stack)}</button>}
+        <button className="button secondary is-fold" type="button" onClick={() => onAction({ type: 'fold' })}>{t.fold}</button>
+      </div>
+
       <div className="poker-bet-secondary">
-        <button className="text-button is-danger" type="button" onClick={() => onAction({ type: 'fold' })}>{t.fold}</button>
-        {putting > 0 && <button className="text-button" type="button" onClick={() => setChips({ inventory: addChipCounts(chips.inventory, chips.tray), tray: emptyChipCounts() })}>{t.clear}</button>}
+        {putting > 0 && <button className="text-button" type="button" onClick={() => setChips({ inventory: all, tray: emptyChipCounts() })}>{t.clear}</button>}
         <button
           className="text-button"
           type="button"
           aria-pressed={exchanging}
           onClick={() => {
             setExchanging((current) => !current)
-            setExchangeFrom(null)
+            setExchangeTarget(null)
+            setExchangeCount(1)
           }}
         >{exchanging ? t.exchangeDone : t.exchange}</button>
       </div>

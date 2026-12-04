@@ -121,6 +121,83 @@ export function exchangeOptions(denomination: ChipDenomination): ChipStack[] {
     .map((smaller) => ({ denomination: smaller, count: denomination / smaller }))
 }
 
+/** Una forma de conseguir fichas: las que se entregan y las que se reciben (las pedidas más el cambio, si hay). */
+export type ChipExchangeWay = { give: ChipCounts; receive: ChipCounts }
+
+/** Fichas que se pueden pedir de una vez, para que las opciones sigan siendo manejables. */
+export const MAX_EXCHANGE_QUANTITY = 20
+
+function countsOf(denomination: ChipDenomination, count: number): ChipCounts {
+  return { ...emptyChipCounts(), [denomination]: count }
+}
+
+function subtractChipCounts(first: ChipCounts, second: ChipCounts): ChipCounts | null {
+  const counts = emptyChipCounts()
+  for (const denomination of CHIP_DENOMINATIONS) {
+    counts[denomination] = first[denomination] - second[denomination]
+    if (counts[denomination] < 0) return null
+  }
+  return counts
+}
+
+/** Paga exactamente `amount` con las fichas indicadas, cogiendo primero las del orden dado; `null` si no sale exacto. */
+function payExactly(counts: ChipCounts, amount: number, order: ChipDenomination[]): ChipCounts | null {
+  const give = emptyChipCounts()
+  let remaining = amount
+  for (const denomination of order) {
+    const count = Math.min(counts[denomination], Math.floor(remaining / denomination))
+    give[denomination] = count
+    remaining -= count * denomination
+  }
+  return remaining === 0 ? give : null
+}
+
+/**
+ * Formas de conseguir `quantity` fichas de `target` con las fichas que se tienen (sin contar las de ese valor):
+ * con fichas iguales, con una mezcla, o entregando una ficha mayor y recibiendo el cambio. De menos a más fichas
+ * entregadas, sin repetir.
+ */
+export function exchangeWays(counts: ChipCounts, target: ChipDenomination, quantity: number): ChipExchangeWay[] {
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_EXCHANGE_QUANTITY) return []
+  const value = target * quantity
+  const available = { ...counts, [target]: 0 }
+  const smaller = CHIP_DENOMINATIONS.filter((denomination) => denomination < target)
+  const candidates: ChipExchangeWay[] = []
+  const add = (give: ChipCounts | null, change = 0) => {
+    if (!give || chipCountsTotal(give) === 0) return
+    candidates.push({ give, receive: addChipCounts(countsOf(target, quantity), toChipCounts(fewestChips(change))) })
+  }
+
+  // Con fichas iguales de un solo valor, más pequeño o más grande.
+  for (const denomination of CHIP_DENOMINATIONS) {
+    if (denomination === target || value % denomination !== 0) continue
+    const count = value / denomination
+    if (count <= available[denomination]) add(countsOf(denomination, count))
+  }
+  // Mezclando fichas más pequeñas: empezando por las mayores o por las menores.
+  add(payExactly(available, value, [...smaller].reverse()))
+  add(payExactly(available, value, smaller))
+  // Entregando la ficha más pequeña que lo cubre y recibiendo el cambio.
+  const larger = CHIP_DENOMINATIONS.find((denomination) => denomination > value && available[denomination] > 0)
+  if (larger) add(countsOf(larger, 1), larger - value)
+
+  const seen = new Set<string>()
+  return candidates
+    .filter((way) => {
+      const key = CHIP_DENOMINATIONS.map((denomination) => way.give[denomination]).join()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .sort((first, second) => CHIP_DENOMINATIONS.reduce((sum, d) => sum + first.give[d], 0) - CHIP_DENOMINATIONS.reduce((sum, d) => sum + second.give[d], 0))
+}
+
+/** Aplica un cambio a las fichas; `null` si no se tienen las fichas que hay que entregar. */
+export function applyExchange(counts: ChipCounts, way: ChipExchangeWay): ChipCounts | null {
+  const rest = subtractChipCounts(counts, way.give)
+  return rest && addChipCounts(rest, way.receive)
+}
+
 /** Fichas más grandes que se pueden formar juntando fichas iguales de un valor: 4 de 25 dan una de 100. */
 export function combineOptions(counts: ChipCounts, denomination: ChipDenomination): ChipStack[] {
   return CHIP_DENOMINATIONS

@@ -823,3 +823,14 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .dc-hand-heading { flex-wrap: wrap; gap: 6px 14px; }
 .dc-hand-heading > span { margin-left: auto; }
 .dc-meld.is-fixed { border-style: solid; border-color: var(--yellow); box-shadow: inset 0 0 0 1px rgba(241, 189, 66, .25); }
+
+/* Apuesta: igualar y all-in de una vez, y cambio de fichas por la ficha que se quiere */
+.poker-bet-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.poker-bet-quick .button { flex: 1 1 120px; min-height: 46px; }
+.poker-bet-quick .is-allin { color: var(--coral); border-color: var(--coral); }
+.poker-bet-quick .is-fold { color: var(--muted); }
+.poker-exchange-count { display: flex; align-items: center; gap: 10px; margin: 12px 0 6px; }
+.poker-exchange-count output { min-width: 2ch; font: 700 18px 'DM Mono', monospace; text-align: center; }
+.poker-exchange-ways { display: grid; gap: 6px; }
+.poker-exchange-ways .button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.poker-exchange-ways small { color: var(--muted); font-weight: 500; }

@@ -19,10 +19,12 @@ import {
   chipBreakdown,
   chipCountsTotal,
   emptyChipCounts,
+  applyExchange,
   combineChips,
   combineOptions,
   exchangeChip,
   exchangeOptions,
+  exchangeWays,
   fewestChips,
   splitChips,
   toChipCounts,
@@ -655,6 +657,35 @@ describe('poker chips', () => {
     expect(exchangeChip(pile, 100, 25)).toEqual({ ...emptyChipCounts(), 25: 4 })
     expect(exchangeChip(pile, 100, 1)).toBeNull()
     expect(exchangeChip(pile, 500, 100)).toBeNull()
+  })
+
+  it('lists the ways to get the chips the player asks for', () => {
+    const pile = { ...emptyChipCounts(), 500: 1, 25: 6, 10: 5, 5: 2 }
+    const describe = (ways: ReturnType<typeof exchangeWays>) => ways.map((way) =>
+      CHIP_DENOMINATIONS.filter((value) => way.give[value] > 0).map((value) => `${way.give[value]}x${value}`).join('+')
+      + ' => ' + CHIP_DENOMINATIONS.filter((value) => way.receive[value] > 0).map((value) => `${way.receive[value]}x${value}`).join('+'))
+    // Una de 100: rompiendo la de 500 (te devuelven 4 de 100 de cambio) o con 4 de 25. Con las de 5 y 10 no llega.
+    expect(describe(exchangeWays(pile, 100, 1))).toEqual(['1x500 => 5x100', '4x25 => 1x100'])
+    // Dos de 25: rompiendo la de 500 (con 2 de 25 y 450 de cambio), con 5 de 10, o con 2 de 5 y 4 de 10.
+    expect(describe(exchangeWays(pile, 25, 2))).toEqual(['1x500 => 4x25+4x100', '5x10 => 2x25', '2x5+4x10 => 2x25'])
+    const ways = exchangeWays(pile, 100, 1)
+    expect(ways.some((way) => way.give[25] === 4 && way.receive[100] === 1)).toBe(true)
+    expect(ways.some((way) => way.give[500] === 1 && way.receive[100] === 5)).toBe(true)
+    expect(ways.every((way) => chipCountsTotal(way.give) === chipCountsTotal(way.receive))).toBe(true)
+    // Tres de 25 rompiendo la de 500: 3 de 25 y el cambio, 425, en las menos fichas posibles.
+    const broken = exchangeWays({ ...emptyChipCounts(), 500: 1 }, 25, 3)
+    expect(broken).toHaveLength(1)
+    expect(chipCountsTotal(broken[0].receive)).toBe(500)
+    expect(broken[0].receive[25]).toBeGreaterThanOrEqual(3)
+    expect(exchangeWays(pile, 1000, 1)).toEqual([])
+    expect(exchangeWays(pile, 100, 0)).toEqual([])
+  })
+
+  it('applies an exchange only with chips the player has', () => {
+    const pile = { ...emptyChipCounts(), 25: 4 }
+    const [way] = exchangeWays(pile, 100, 1)
+    expect(applyExchange(pile, way)).toEqual({ ...emptyChipCounts(), 100: 1 })
+    expect(applyExchange(emptyChipCounts(), way)).toBeNull()
   })
 
   it('joins equal chips into a larger one', () => {
