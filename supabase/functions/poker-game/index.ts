@@ -88,6 +88,12 @@ function readAction(value: unknown): GameAction | null {
       return isId(candidate.playerId) ? { type: candidate.type, playerId: candidate.playerId } : null
     case 'change-blinds':
       return isInteger(candidate.smallBlind) ? { type: 'change-blinds', smallBlind: candidate.smallBlind } : null
+    case 'correct-bet':
+      return isId(candidate.playerId) && isInteger(candidate.bet) ? { type: 'correct-bet', playerId: candidate.playerId, bet: candidate.bet } : null
+    case 'set-hand-hints':
+      return typeof candidate.live === 'boolean' && typeof candidate.end === 'boolean'
+        ? { type: 'set-hand-hints', live: candidate.live, end: candidate.end }
+        : null
     case 'settle-manually': {
       const payouts = readPayouts(candidate.payouts)
       return isInteger(candidate.pot) && payouts && isText(candidate.reason)

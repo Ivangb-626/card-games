@@ -50,6 +50,7 @@ type Dialog =
   | { kind: 'expel'; playerId: string }
   | { kind: 'rebuy'; playerId: string }
   | { kind: 'adjust'; playerId: string }
+  | { kind: 'correct-bet'; playerId: string }
 type Step = [actorId: string, action: PokerAction]
 
 function parseChips(value: string): number {
@@ -183,8 +184,9 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
     setDialog(next)
     setActionError(null)
     const player = 'playerId' in next ? game?.players.find((candidate) => candidate.id === next.playerId) : undefined
+    const bet = next.kind === 'correct-bet' ? game?.hand?.seats[next.playerId]?.bet : undefined
     setDialogText({
-      amount: player ? String(player.stack) : '',
+      amount: bet !== undefined ? String(bet) : player ? String(player.stack) : '',
       reason: '',
       name: '',
       small: String(game?.config.smallBlind ?? ''),
@@ -373,6 +375,27 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
               <input id="poker-adjust-amount" type="number" inputMode="numeric" min={0} step={1} value={dialogText.amount} onChange={(event) => setDialogText((current) => ({ ...current, amount: event.target.value }))} autoFocus />
               <label htmlFor="poker-adjust-reason">{t.reason}</label>
               <input id="poker-adjust-reason" value={dialogText.reason} maxLength={POKER_MAX_REASON_LENGTH} onChange={(event) => setDialogText((current) => ({ ...current, reason: event.target.value }))} />
+              {modalError}
+              <div className="poker-modal-actions">
+                <button className="button primary" type="submit">{t.save}</button>
+                <button className="button secondary" type="button" onClick={closeDialog}>{t.cancel}</button>
+              </div>
+            </form>
+          </PokerModal>
+        )
+      case 'correct-bet':
+        return (
+          <PokerModal title={t.correctBetTitle(nameOf(dialog.playerId))} closeLabel={t.close} onClose={closeDialog}>
+            <form
+              className="poker-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                runDialog([game.hostId, { type: 'correct-bet', playerId: dialog.playerId, bet: parseChips(dialogText.amount) }])
+              }}
+            >
+              <p className="poker-modal-text">{t.correctBetIntro(nameOf(dialog.playerId), game.hand?.seats[dialog.playerId]?.bet ?? 0)}</p>
+              <label htmlFor="poker-correct-bet">{t.correctBetAmount}</label>
+              <input id="poker-correct-bet" type="number" inputMode="numeric" min={0} step={1} value={dialogText.amount} onChange={(event) => setDialogText((current) => ({ ...current, amount: event.target.value }))} autoFocus />
               {modalError}
               <div className="poker-modal-actions">
                 <button className="button primary" type="submit">{t.save}</button>
@@ -659,6 +682,7 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
                   </div>
                   {seat && seat.bet > 0 && <p className="poker-seat-bet">{t.betLabel}: <strong>{seat.bet}</strong></p>}
                   <div className="poker-seat-admin">
+                    {game.phase === 'betting' && seat && !game.paused && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'correct-bet', playerId: player.id })}>{t.correctBet}</button>}
                     {betweenHands && !game.paused && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'adjust', playerId: player.id })}>{t.adjust}</button>}
                     {betweenHands && !game.paused && player.status === 'busted' && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'rebuy', playerId: player.id })}>{t.rebuy}</button>}
                     {player.id !== game.hostId && !game.paused && <button className="text-button is-danger" type="button" onClick={() => openDialog({ kind: 'expel', playerId: player.id })}>{t.expel}</button>}
@@ -678,7 +702,6 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
                 chips={chipsFor(chipSets[activePlayer.id], activePlayer.stack)}
                 seatBet={hand!.seats[activePlayer.id].bet}
                 currentBet={hand!.currentBet}
-                potTotal={potTotal}
                 onChipsChange={(counts) => setChipSets((current) => ({ ...current, [activePlayer.id]: counts }))}
                 onAction={(action, chipsLeft) => {
                   if (run([activePlayer.id, action]) && chipsLeft) {
@@ -785,10 +808,7 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
             ? <button className="poker-tool" type="button" onClick={() => run([game.hostId, { type: 'resume' }])}><span aria-hidden="true">▶</span> {t.resume}</button>
             : <button className="poker-tool" type="button" onClick={() => run([game.hostId, { type: 'pause' }])}><span aria-hidden="true">❚❚</span> {t.pause}</button>}
           {hand && !game.paused && (
-            <>
-              <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'settle' })}><span aria-hidden="true">✎</span> {t.settle}</button>
-              <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'void' })}><span aria-hidden="true">⊘</span> {t.voidHand}</button>
-            </>
+            <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'void' })}><span aria-hidden="true">⊘</span> {t.voidHand}</button>
           )}
           {betweenHands && !game.paused && (
             <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'blinds' })}><span aria-hidden="true">◎</span> {t.changeBlinds}</button>

@@ -121,6 +121,21 @@ export function exchangeOptions(denomination: ChipDenomination): ChipStack[] {
     .map((smaller) => ({ denomination: smaller, count: denomination / smaller }))
 }
 
+/** Fichas más grandes que se pueden formar juntando fichas iguales de un valor: 4 de 25 dan una de 100. */
+export function combineOptions(counts: ChipCounts, denomination: ChipDenomination): ChipStack[] {
+  return CHIP_DENOMINATIONS
+    .filter((larger) => larger > denomination && larger % denomination === 0
+      && larger / denomination <= MAX_EXCHANGE_CHIPS && counts[denomination] >= larger / denomination)
+    .map((larger) => ({ denomination: larger, count: larger / denomination }))
+}
+
+/** Junta varias fichas iguales en una más grande; `null` si no hay suficientes o el cambio no es válido. */
+export function combineChips(counts: ChipCounts, from: ChipDenomination, to: ChipDenomination): ChipCounts | null {
+  const option = combineOptions(counts, from).find((candidate) => candidate.denomination === to)
+  if (!option) return null
+  return { ...counts, [from]: counts[from] - option.count, [to]: counts[to] + 1 }
+}
+
 /** Cambia una ficha por varias más pequeñas; `null` si no tiene esa ficha o el cambio no es válido. */
 export function exchangeChip(counts: ChipCounts, from: ChipDenomination, to: ChipDenomination): ChipCounts | null {
   const option = exchangeOptions(from).find((candidate) => candidate.denomination === to)

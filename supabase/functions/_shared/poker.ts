@@ -106,6 +106,8 @@ export type PokerAdminActionType =
   | 'reject-join'
   | 'change-blinds'
   | 'settle-manually'
+  | 'correct-bet'
+  | 'change-hints'
   | 'finish-game'
 
 /** Registro de las intervenciones del administrador, para que la partida sea transparente. */
@@ -126,6 +128,11 @@ export type PokerLogEntry = {
   previousPot?: number
   pot?: number
   payouts?: Record<string, number>
+  /** Corrección de una apuesta de la calle en curso. */
+  previousBet?: number
+  bet?: number
+  /** Póker digital: avisos de la jugada que tiene cada uno, durante la mano y al terminarla. */
+  hints?: { live: boolean; end: boolean }
 }
 
 export type PokerUndo = {
@@ -179,6 +186,7 @@ export type PokerAction =
   | { type: 'reject-join'; playerId: string }
   | { type: 'change-blinds'; smallBlind: number }
   | { type: 'settle-manually'; pot: number; payouts: Record<string, number>; reason: string }
+  | { type: 'correct-bet'; playerId: string; bet: number }
   | { type: 'finish-game' }
 
 export type PokerError =
@@ -810,8 +818,9 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       return { ok: true, state: draft }
     }
     case 'settle-manually': {
-      // El administrador reparte el bote a mano; puede corregir su total, y la diferencia queda registrada.
-      if ((state.phase !== 'betting' && state.phase !== 'showdown') || !state.hand) return fail('invalid-phase')
+      // Al final de la mano, el administrador reparte el bote a mano; puede corregir su total, y la diferencia
+      // queda registrada. Durante la mano, los errores se arreglan con correct-bet.
+      if (state.phase !== 'showdown' || !state.hand) return fail('invalid-phase')
       const reason = typeof action.reason === 'string' ? action.reason.trim().slice(0, POKER_MAX_REASON_LENGTH) : ''
       if (!reason) return fail('reason-required')
       if (!isChipAmount(action.pot) || !action.payouts || typeof action.payouts !== 'object') return fail('invalid-amount')
@@ -827,6 +836,30 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       const previousPot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
       log({ reason, previousPot, pot: action.pot, payouts: Object.fromEntries(paid) })
       closeHand(draft, new Map(paid), [{ amount: action.pot, winners: paid.map(([id]) => id) }], { uncontested: false, manual: true })
+      return { ok: true, state: draft }
+    }
+    case 'correct-bet': {
+      // Corrige la apuesta de un jugador en la calle en curso, por ejemplo si se equivocó al poner fichas.
+      if (state.phase !== 'betting' || !state.hand) return fail('invalid-phase')
+      const hand = draft.hand!
+      const seat = hand.seats[action.playerId]
+      const player = findPlayer(draft, action.playerId)
+      if (!seat || !player || player.status === 'expelled') return fail('invalid-player')
+      if (!isChipAmount(action.bet) || action.bet > seat.bet + player.stack) return fail('invalid-amount')
+      if (action.bet === seat.bet) return fail('invalid-action')
+      log({ playerId: player.id, previousBet: seat.bet, bet: action.bet })
+      const difference = action.bet - seat.bet
+      player.stack -= difference
+      seat.bet = action.bet
+      seat.committed += difference
+      seat.allIn = player.stack === 0 && !seat.folded
+      hand.currentBet = Math.max(...hand.order.map((id) => hand.seats[id].bet))
+      // Quien ya había actuado vuelve a hablar si ahora le falta por igualar.
+      for (const id of hand.order) {
+        const other = hand.seats[id]
+        if (other.actedAt !== null && other.actedAt > hand.currentBet) other.actedAt = hand.currentBet
+      }
+      settle(draft, null)
       return { ok: true, state: draft }
     }
     case 'finish-game': {

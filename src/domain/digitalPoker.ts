@@ -8,6 +8,7 @@ import {
   type PokerAction,
   type PokerConfig,
   type PokerError,
+  type PokerLogEntry,
   type PokerSeat,
   type PokerState,
   type PokerStreet,
@@ -26,23 +27,42 @@ export type DigitalPokerDeal = {
   holes: Record<string, PokerCard[]>
   board: PokerCard[]
   closed: boolean
+  /**
+   * Jugadores cuyas cartas ve toda la sala: los ganadores del showdown (todos los que llegan si hubo all-in)
+   * y quien decide enseñar las suyas al terminar la mano. Cada uno solo puede enseñar las propias.
+   */
+  shown: string[]
 }
 
-/** Showdown de la última mano. Se enseñan las manos ganadoras y, si hubo all-in, todas. El resto puede enseñarse. */
+/** Showdown de la última mano: quiénes llegaron y la jugada de cada uno. */
 export type DigitalPokerShowdown = {
   handNumber: number
   contenders: string[]
-  shown: string[]
   values: Record<string, PokerHandValue>
 }
+
+/** Avisos de la jugada que tiene cada uno, que el anfitrión activa o desactiva por separado. */
+export type DigitalPokerHints = {
+  /** Durante la mano, cada jugador ve qué jugada lleva con sus cartas. */
+  live: boolean
+  /** Al terminar la mano, se indica la jugada de las manos enseñadas. */
+  end: boolean
+}
+
+export const DEFAULT_POKER_HINTS: DigitalPokerHints = { live: true, end: true }
 
 export type DigitalPokerState = {
   poker: PokerState
   deal: DigitalPokerDeal | null
   showdown: DigitalPokerShowdown | null
+  /** Las partidas empezadas antes de existir los avisos no lo indican: los tienen activados. */
+  hints?: DigitalPokerHints
 }
 
-export type DigitalPokerAction = PokerAction | { type: 'show-hand' }
+export type DigitalPokerAction =
+  | PokerAction
+  | { type: 'show-hand' }
+  | { type: 'set-hand-hints'; live: boolean; end: boolean }
 
 export type DigitalPokerError = PokerError | 'nothing-to-show'
 
@@ -50,13 +70,18 @@ export type DigitalPokerResult =
   | { ok: true; state: DigitalPokerState }
   | { ok: false; error: DigitalPokerError }
 
-export type DigitalPokerShownHand = { cards: PokerCard[]; value: PokerHandValue }
+/** Mano enseñada; la jugada solo aparece si el anfitrión tiene activado el aviso del final de la mano. */
+export type DigitalPokerShownHand = { cards: PokerCard[]; value: PokerHandValue | null }
 
 /** Lo que ve toda la sala: sin la baraja, sin las cartas ocultas y sin el estado guardado para deshacer. */
 export type DigitalPokerPublicView = {
   poker: Omit<PokerState, 'undo'> & { undo: { playerId: string; at: number } | null }
   board: PokerCard[]
-  showdown: (Omit<DigitalPokerShowdown, 'values'> & { hands: Record<string, DigitalPokerShownHand> }) | null
+  hints: DigitalPokerHints
+  /** Mano terminada cuyas cartas se pueden enseñar, o `null` durante una mano o tras anularla. */
+  lastDeal: { handNumber: number; players: string[] } | null
+  shown: Record<string, DigitalPokerShownHand>
+  showdown: { handNumber: number; contenders: string[] } | null
 }
 
 function dealHand(poker: PokerState, random: Random): DigitalPokerDeal {
@@ -67,7 +92,7 @@ function dealHand(poker: PokerState, random: Random): DigitalPokerDeal {
   for (let round = 0; round < 2; round += 1) {
     for (const id of hand.order) holes[id].push(deck.shift()!)
   }
-  return { handNumber: hand.number, deck, holes, board: [], closed: false }
+  return { handNumber: hand.number, deck, holes, board: [], closed: false, shown: [] }
 }
 
 function dealBoard(deal: DigitalPokerDeal, size: number): DigitalPokerDeal {
@@ -77,7 +102,7 @@ function dealBoard(deal: DigitalPokerDeal, size: number): DigitalPokerDeal {
 }
 
 /** Reparte los botes con el evaluador: cada bote va a la mejor mano entre quienes optan a él. */
-function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: PokerState; showdown: DigitalPokerShowdown } {
+function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: PokerState; showdown: DigitalPokerShowdown; shown: string[] } {
   const hand = poker.hand!
   const contenders = hand.order.filter((id) => !hand.seats[id].folded)
   const values = Object.fromEntries(contenders.map((id) => [id, evaluatePokerHand([...deal.holes[id], ...deal.board])]))
@@ -86,16 +111,17 @@ function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: Po
   if (!result.ok) throw new Error(`No se pudo resolver el showdown: ${result.error}`)
   const allIn = contenders.some((id) => hand.seats[id].allIn)
   const shown = allIn ? contenders : contenders.filter((id) => winners.some((ids) => ids.includes(id)))
-  return { poker: result.state, showdown: { handNumber: hand.number, contenders, shown, values } }
+  return { poker: result.state, showdown: { handNumber: hand.number, contenders, values }, shown }
 }
 
 /** Ajusta las cartas al estado de las apuestas: reparte al empezar la mano, saca la mesa de cada calle y resuelve el showdown. */
 function syncCards(state: DigitalPokerState, random: Random): DigitalPokerState {
-  let { poker, deal, showdown } = state
+  const { poker } = state
+  let { deal, showdown } = state
   const hand = poker.hand
   if (!hand) {
     // La mano acabó sin showdown (todos se retiraron, se anuló o se resolvió a mano).
-    return deal && !deal.closed ? { poker, deal: { ...deal, closed: true }, showdown: null } : state
+    return deal && !deal.closed ? { ...state, deal: { ...deal, closed: true }, showdown: null } : state
   }
   if (!deal || deal.closed || deal.handNumber !== hand.number) {
     deal = dealHand(poker, random)
@@ -104,9 +130,22 @@ function syncCards(state: DigitalPokerState, random: Random): DigitalPokerState 
   if (poker.phase === 'showdown') {
     deal = dealBoard(deal, BOARD_SIZE.river)
     const resolved = resolveShowdown(poker, deal)
-    return { poker: resolved.poker, deal: { ...deal, closed: true }, showdown: resolved.showdown }
+    return { ...state, poker: resolved.poker, deal: { ...deal, closed: true, shown: resolved.shown }, showdown: resolved.showdown }
   }
-  return { poker, deal: dealBoard(deal, BOARD_SIZE[hand.street]), showdown }
+  return { ...state, deal: dealBoard(deal, BOARD_SIZE[hand.street]), showdown }
+}
+
+/** Mano terminada cuyas cartas se pueden enseñar: la última, si no se anuló. */
+function finishedDeal(state: DigitalPokerState): DigitalPokerDeal | null {
+  const deal = state.deal
+  return deal && deal.closed && state.poker.hand === null && deal.handNumber === state.poker.handNumber ? deal : null
+}
+
+/** Jugada de una mano enseñada: la del showdown o, si la mano acabó antes, la mejor con las cartas de la mesa. */
+function shownValue(state: DigitalPokerState, deal: DigitalPokerDeal, id: string): PokerHandValue | null {
+  const fromShowdown = state.showdown?.handNumber === deal.handNumber ? state.showdown.values[id] : undefined
+  if (fromShowdown) return fromShowdown
+  return deal.board.length >= 3 ? evaluatePokerHand([...deal.holes[id], ...deal.board]) : null
 }
 
 export function startDigitalPoker(
@@ -117,7 +156,8 @@ export function startDigitalPoker(
 ): DigitalPokerResult {
   const started = startPokerGame(seats, hostId, config, 'digital')
   if (!started.ok) return started
-  return { ok: true, state: syncCards({ poker: started.state, deal: null, showdown: null }, random) }
+  const initial: DigitalPokerState = { poker: started.state, deal: null, showdown: null, hints: DEFAULT_POKER_HINTS }
+  return { ok: true, state: syncCards(initial, random) }
 }
 
 export function applyDigitalPokerAction(
@@ -128,11 +168,19 @@ export function applyDigitalPokerAction(
   random: Random = Math.random,
 ): DigitalPokerResult {
   if (action.type === 'show-hand') {
-    const showdown = state.showdown
-    const canShow = showdown !== null && state.poker.hand === null && showdown.handNumber === state.poker.handNumber
-      && showdown.contenders.includes(actorId) && !showdown.shown.includes(actorId)
-    if (!canShow) return { ok: false, error: 'nothing-to-show' }
-    return { ok: true, state: { ...state, showdown: { ...showdown, shown: [...showdown.shown, actorId] } } }
+    // Cualquiera que jugara la mano puede enseñar sus cartas al terminarla; solo las suyas.
+    const deal = finishedDeal(state)
+    if (!deal || !deal.holes[actorId] || deal.shown.includes(actorId)) return { ok: false, error: 'nothing-to-show' }
+    return { ok: true, state: { ...state, deal: { ...deal, shown: [...deal.shown, actorId] } } }
+  }
+  if (action.type === 'set-hand-hints') {
+    if (actorId !== state.poker.hostId) return { ok: false, error: 'not-host' }
+    if (state.poker.phase === 'finished') return { ok: false, error: 'invalid-phase' }
+    const hints = { live: action.live === true, end: action.end === true }
+    const current = state.hints ?? DEFAULT_POKER_HINTS
+    if (hints.live === current.live && hints.end === current.end) return { ok: false, error: 'invalid-action' }
+    const entry: PokerLogEntry = { type: 'change-hints', actorId, at: now, handNumber: state.poker.hand?.number ?? state.poker.handNumber, hints }
+    return { ok: true, state: { ...state, hints, poker: { ...state.poker, undo: null, log: [...state.poker.log, entry] } } }
   }
   const result = applyPokerAction(state.poker, actorId, action, now)
   if (!result.ok) return result
@@ -141,17 +189,18 @@ export function applyDigitalPokerAction(
 
 export function digitalPokerPublicView(state: DigitalPokerState): DigitalPokerPublicView {
   const { undo, ...poker } = state.poker
-  const showdown = state.showdown
-  const holes = state.deal?.holes ?? {}
+  const hints = state.hints ?? DEFAULT_POKER_HINTS
+  const deal = finishedDeal(state)
+  const showdown = deal && state.showdown?.handNumber === deal.handNumber ? state.showdown : null
   return {
     poker: { ...poker, undo: undo ? { playerId: undo.playerId, at: undo.at } : null },
     board: state.deal?.board ?? [],
-    showdown: showdown && {
-      handNumber: showdown.handNumber,
-      contenders: showdown.contenders,
-      shown: showdown.shown,
-      hands: Object.fromEntries(showdown.shown.map((id) => [id, { cards: holes[id] ?? [], value: showdown.values[id] }])),
-    },
+    hints,
+    lastDeal: deal && { handNumber: deal.handNumber, players: Object.keys(deal.holes) },
+    shown: deal
+      ? Object.fromEntries(deal.shown.map((id) => [id, { cards: deal.holes[id], value: hints.end ? shownValue(state, deal, id) : null }]))
+      : {},
+    showdown: showdown && { handNumber: showdown.handNumber, contenders: showdown.contenders },
   }
 }
 

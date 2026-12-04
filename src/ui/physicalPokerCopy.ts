@@ -135,6 +135,10 @@ export const pokerCopy = {
     settleOver: (amount: number) => `Sobran ${amount}: el reparto supera el bote.`,
     settleInvalid: 'Cada importe tiene que ser un número entero de fichas, 0 o más.',
     settleConfirm: 'Repartir y terminar la mano',
+    correctBet: 'Corregir apuesta',
+    correctBetTitle: (name: string) => `Corregir la apuesta de ${name}`,
+    correctBetIntro: (name: string, bet: number) => `${name} lleva ${bet} en esta ronda. Escribe la apuesta que quería poner: la diferencia vuelve a sus fichas o sale de ellas.`,
+    correctBetAmount: 'Apuesta en esta ronda',
     gameTools: 'Partida',
     newGame: 'Nueva partida',
     newGameTitle: '¿Empezar una partida nueva?',
@@ -197,6 +201,8 @@ export const pokerCopy = {
         case 'reject-join': return `Entrada rechazada a ${name(entry.playerId)}`
         case 'change-blinds': return `Ciegas: ${entry.previousBlinds?.smallBlind}/${entry.previousBlinds?.bigBlind} → ${entry.blinds?.smallBlind}/${entry.blinds?.bigBlind}`
         case 'settle-manually': return `Resuelta a mano${entry.pot !== entry.previousPot ? ` (bote corregido ${entry.previousPot} → ${entry.pot})` : ''}: ${payoutList(entry, name, ', ') || 'nadie cobra'}. Motivo: ${entry.reason}`
+        case 'correct-bet': return `Apuesta de ${name(entry.playerId)} corregida: ${entry.previousBet} → ${entry.bet}`
+        case 'change-hints': return `Avisos de la jugada: durante la mano ${entry.hints?.live ? 'sí' : 'no'}, al terminarla ${entry.hints?.end ? 'sí' : 'no'}`
         case 'finish-game': return 'Partida terminada'
       }
     },
@@ -326,6 +332,10 @@ export const pokerCopy = {
     settleOver: (amount: number) => `${amount} too many: the payout exceeds the pot.`,
     settleInvalid: 'Each amount must be a whole number of chips, 0 or more.',
     settleConfirm: 'Pay out and end the hand',
+    correctBet: 'Correct bet',
+    correctBetTitle: (name: string) => `Correct ${name}'s bet`,
+    correctBetIntro: (name: string, bet: number) => `${name} has ${bet} in this round. Enter the bet they meant to make: the difference goes back to their chips or comes out of them.`,
+    correctBetAmount: 'Bet in this round',
     gameTools: 'Game',
     newGame: 'New game',
     newGameTitle: 'Start a new game?',
@@ -388,6 +398,8 @@ export const pokerCopy = {
         case 'reject-join': return `Entry refused to ${name(entry.playerId)}`
         case 'change-blinds': return `Blinds: ${entry.previousBlinds?.smallBlind}/${entry.previousBlinds?.bigBlind} → ${entry.blinds?.smallBlind}/${entry.blinds?.bigBlind}`
         case 'settle-manually': return `Settled by hand${entry.pot !== entry.previousPot ? ` (pot corrected ${entry.previousPot} → ${entry.pot})` : ''}: ${payoutList(entry, name, ', ') || 'nobody is paid'}. Reason: ${entry.reason}`
+        case 'correct-bet': return `${name(entry.playerId)}'s bet corrected: ${entry.previousBet} → ${entry.bet}`
+        case 'change-hints': return `Hand hints: during the hand ${entry.hints?.live ? 'on' : 'off'}, at the end ${entry.hints?.end ? 'on' : 'off'}`
         case 'finish-game': return 'Game finished'
       }
     },

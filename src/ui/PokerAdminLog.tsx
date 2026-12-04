@@ -17,6 +17,8 @@ const ICONS: Record<PokerAdminActionType, string> = {
   'reject-join': '+',
   'change-blinds': '◎',
   'settle-manually': '✎',
+  'correct-bet': '✎',
+  'change-hints': '?',
   'finish-game': '■',
 }
 
@@ -25,6 +27,8 @@ const TONES: Partial<Record<PokerAdminActionType, string>> = {
   'award-pots': 'is-award',
   'adjust-stack': 'is-fix',
   'settle-manually': 'is-fix',
+  'correct-bet': 'is-fix',
+  'change-hints': 'is-config',
   'void-hand': 'is-fix',
   expel: 'is-out',
   'finish-game': 'is-out',

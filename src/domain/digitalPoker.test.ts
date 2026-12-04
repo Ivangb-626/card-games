@@ -99,6 +99,17 @@ describe('digital poker dealing', () => {
   })
 })
 
+/** Mano a dos en la que nadie apuesta y se llega al showdown. */
+function checkDown(state: DigitalPokerState): DigitalPokerState {
+  let next = act(state, 'ana', { type: 'call' })
+  next = act(next, 'beto', { type: 'check' })
+  for (let street = 0; street < 3; street += 1) {
+    next = act(next, 'beto', { type: 'check' })
+    next = act(next, 'ana', { type: 'check' })
+  }
+  return next
+}
+
 describe('digital poker showdown', () => {
   it('pays the best hand and shows only the winning hand', () => {
     let state = rig(start(), { beto: 'Ah Ad', carla: 'Kh Kd', ana: '2c 7d' }, '3s 8h 9c Jd 4s')
@@ -111,26 +122,41 @@ describe('digital poker showdown', () => {
     }
     expect(state.poker.phase).toBe('between-hands')
     expect(state.poker.players.map((player) => player.stack)).toEqual([1000, 1020, 980])
-    expect(state.showdown).toMatchObject({ contenders: ['beto', 'carla'], shown: ['beto'] })
+    expect(state.showdown!.contenders).toEqual(['beto', 'carla'])
     const view = digitalPokerPublicView(state)
-    expect(view.showdown!.hands.beto.value.category).toBe('pair')
-    expect(view.showdown!.hands).not.toHaveProperty('carla')
+    expect(Object.keys(view.shown)).toEqual(['beto'])
+    expect(view.shown.beto.value!.category).toBe('pair')
+    expect(view.showdown).toEqual({ handNumber: 1, contenders: ['beto', 'carla'] })
   })
 
-  it('lets a loser show their hand afterwards, once', () => {
-    let state = rig(start(seats.slice(0, 2)), { ana: 'Ah Ad', beto: 'Kh Kd' }, '3s 8h 9c Jd 4s')
-    state = act(state, 'ana', { type: 'call' })
-    state = act(state, 'beto', { type: 'check' })
-    for (let street = 0; street < 3; street += 1) {
-      state = act(state, 'beto', { type: 'check' })
-      state = act(state, 'ana', { type: 'check' })
-    }
-    expect(state.showdown!.shown).toEqual(['ana'])
+  it('lets each player show only their own hand, once, until the next hand', () => {
+    let state = checkDown(rig(start(seats.slice(0, 2)), { ana: 'Ah Ad', beto: 'Kh Kd' }, '3s 8h 9c Jd 4s'))
+    expect(Object.keys(digitalPokerPublicView(state).shown)).toEqual(['ana'])
     expect(applyDigitalPokerAction(state, 'ana', { type: 'show-hand' }, 0)).toEqual({ ok: false, error: 'nothing-to-show' })
     state = act(state, 'beto', { type: 'show-hand' })
-    expect(digitalPokerPublicView(state).showdown!.hands.beto.cards.map((card) => card.id)).toEqual(['Kh', 'Kd'])
+    expect(digitalPokerPublicView(state).shown.beto.cards.map((card) => card.id)).toEqual(['Kh', 'Kd'])
     state = act(state, 'ana', { type: 'start-hand' })
-    expect(state.showdown).toBeNull()
+    expect(digitalPokerPublicView(state).shown).toEqual({})
+    expect(applyDigitalPokerAction(state, 'beto', { type: 'show-hand' }, 0)).toEqual({ ok: false, error: 'nothing-to-show' })
+  })
+
+  it('lets a player who folded or won without a showdown show their cards', () => {
+    let state = rig(start(), { beto: 'Ah Ad', carla: 'Kh Kd', ana: '2c 7d' }, '3s 8h 9c Jd 4s')
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'fold' })
+    expect(digitalPokerPublicView(state).shown).toEqual({})
+    state = act(state, 'beto', { type: 'show-hand' })
+    const view = digitalPokerPublicView(state)
+    expect(Object.keys(view.shown)).toEqual(['beto'])
+    // Sin cartas en la mesa no hay jugada de cinco cartas que indicar.
+    expect(view.shown.beto.value).toBeNull()
+    expect(applyDigitalPokerAction(state, 'dani', { type: 'show-hand' }, 0)).toEqual({ ok: false, error: 'nothing-to-show' })
+  })
+
+  it('cannot show the cards of a voided hand', () => {
+    const state = act(start(), 'ana', { type: 'void-hand' })
+    expect(applyDigitalPokerAction(state, 'beto', { type: 'show-hand' }, 0)).toEqual({ ok: false, error: 'nothing-to-show' })
+    expect(digitalPokerPublicView(state).lastDeal).toBeNull()
   })
 
   it('runs out the board and shows every hand after an all-in', () => {
@@ -138,7 +164,7 @@ describe('digital poker showdown', () => {
     state = act(state, 'ana', { type: 'all-in' })
     state = act(state, 'beto', { type: 'call' })
     expect(state.deal!.board).toHaveLength(5)
-    expect(state.showdown!.shown).toEqual(['beto', 'ana'])
+    expect(state.deal!.shown).toEqual(['beto', 'ana'])
     expect(state.showdown!.values.ana.category).toBe('flush')
     expect(state.poker.phase).toBe('finished')
     expect(state.poker.players.find((player) => player.id === 'ana')!.stack).toBe(2000)
@@ -161,3 +187,25 @@ describe('digital poker showdown', () => {
     expect(digitalPokerPrivateHands(state).carla).toHaveLength(2)
   })
 })
+
+describe('digital poker hand hints', () => {
+  it('starts with both hints on and lets only the host change them, with a log entry', () => {
+    let state = start()
+    expect(digitalPokerPublicView(state).hints).toEqual({ live: true, end: true })
+    expect(applyDigitalPokerAction(state, 'beto', { type: 'set-hand-hints', live: false, end: true }, 0)).toEqual({ ok: false, error: 'not-host' })
+    expect(applyDigitalPokerAction(state, 'ana', { type: 'set-hand-hints', live: true, end: true }, 0)).toEqual({ ok: false, error: 'invalid-action' })
+    state = act(state, 'ana', { type: 'set-hand-hints', live: false, end: true })
+    expect(digitalPokerPublicView(state).hints).toEqual({ live: false, end: true })
+    expect(state.poker.log[state.poker.log.length - 1]).toMatchObject({ type: 'change-hints', actorId: 'ana', hints: { live: false, end: true } })
+  })
+
+  it('hides the hand names at the end of the hand when the end hint is off', () => {
+    let state = rig(start(seats.slice(0, 2)), { ana: 'Ah Ad', beto: 'Kh Kd' }, '3s 8h 9c Jd 4s')
+    state = act(state, 'ana', { type: 'set-hand-hints', live: true, end: false })
+    state = checkDown(state)
+    const view = digitalPokerPublicView(state)
+    expect(view.shown.ana.cards).toHaveLength(2)
+    expect(view.shown.ana.value).toBeNull()
+  })
+})
+

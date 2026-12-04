@@ -532,7 +532,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .poker-action-buttons .button, .poker-award .button, .poker-banner .button, .poker-form .button { min-height: 48px; font-size: 14px; }
 .poker-form input { min-width: 0; padding: 11px 12px; color: var(--ink); background: #181d2b; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-.poker-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
 .poker-chip-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 14px; }
 .poker-chip-rack, .poker-chip-tray { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .poker-chip-tray { background: rgba(241,189,66,.06); border-color: rgba(241,189,66,.35); border-style: dashed; }
@@ -555,7 +554,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-exchange .button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .poker-exchange .button .chip { margin: 0; width: 24px; height: 24px; font-size: 7px; }
 .poker-bet-total { margin: 10px 0 0 !important; color: var(--yellow); font: 500 13px 'DM Mono', monospace !important; }
-.poker-bet-submit { margin-top: 12px; min-height: 48px; font-size: 15px; }
 .poker-undo { margin-top: 12px; min-height: 44px; }
 .poker-award fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }
 .poker-award legend { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
@@ -775,3 +773,10 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
   .pk-board .pk-card, .pk-board-slot { width: 50px; height: 70px; }
   .pk-my-cards .pk-card { width: 64px; height: 90px; }
 }
+.poker-bet-main { width: 100%; min-height: 60px; margin-top: 14px; font-size: 19px; font-weight: 700; }
+.poker-bet-main:disabled { color: var(--muted); background: transparent; border-color: var(--line); font-size: 15px; font-weight: 500; }
+.poker-bet-secondary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.pk-hints { display: grid; gap: 8px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.pk-hints legend { padding: 0 6px; font-weight: 700; }
+.pk-hints label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.pk-hints input { width: 18px; height: 18px; accent-color: var(--yellow); }

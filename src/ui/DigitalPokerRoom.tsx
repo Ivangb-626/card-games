@@ -31,7 +31,6 @@ import { PokerAdminLog } from './PokerAdminLog'
 import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { PokerHandSummary } from './PokerHandSummary'
-import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
 import { CardBack } from './SpanishCard'
 
@@ -42,9 +41,9 @@ type Dialog =
   | { kind: 'void' }
   | { kind: 'finish' }
   | { kind: 'blinds' }
-  | { kind: 'settle' }
   | { kind: 'expel'; playerId: string }
   | { kind: 'adjust'; playerId: string }
+  | { kind: 'correct-bet'; playerId: string }
 
 type Props = {
   room: DigitalRoom
@@ -138,7 +137,12 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
     setError(null)
     setDialog(next)
     const player = 'playerId' in next ? poker?.players.find((candidate) => candidate.id === next.playerId) : undefined
-    setDialogText({ amount: player ? String(player.stack) : '', reason: '', small: String(poker?.config.smallBlind ?? '') })
+    const bet = next.kind === 'correct-bet' ? poker?.hand?.seats[next.playerId]?.bet : undefined
+    setDialogText({
+      amount: bet !== undefined ? String(bet) : player ? String(player.stack) : '',
+      reason: '',
+      small: String(poker?.config.smallBlind ?? ''),
+    })
   }
 
   const names = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member.name])), [room.members])
@@ -220,11 +224,15 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
   const canStartHand = playersWithChips(state).length >= POKER_MIN_PLAYERS
   const lastResult = betweenHands ? poker.lastResult : null
   const showdown = view.showdown && lastResult && view.showdown.handNumber === lastResult.handNumber ? view.showdown : null
+  const hints = view.hints
   const undoSeconds = undo && undo.playerId === memberId && undoSeenAt.current && !poker.paused
     ? Math.ceil((POKER_UNDO_WINDOW_MS - (now - undoSeenAt.current.seen)) / 1000)
     : 0
   const myCards = snapshot?.cards ?? []
-  const myValue = myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
+  // El anfitrión decide si cada uno ve qué jugada lleva durante la mano y al terminarla.
+  const showMyValue = hand ? hints.live : hints.end
+  const myValue = showMyValue && myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
+  const canShowMine = memberId !== null && view.lastDeal?.players.includes(memberId) === true && !view.shown[memberId]
   const requested = poker.joinRequests.some((request) => request.id === memberId)
 
   const confirmModal = (title: string, text: string, action: PokerGameAction, label: string, tone: 'default' | 'danger' = 'default') => (
@@ -293,19 +301,27 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
           </PokerModal>
         )
       }
-      case 'settle':
-        return hand ? (
-          <PokerModal title={t.settleTitle} closeLabel={t.close} onClose={() => setDialog(null)} wide>
-            <PokerManualSettlement
-              t={t}
-              hand={hand}
-              players={seated.filter((player) => player.status === 'playing')}
-              onCancel={() => setDialog(null)}
-              onSubmit={(pot, payouts, reason) => void runDialog({ type: 'settle-manually', pot, payouts, reason })}
-            />
-            {error && <p className="form-error" role="alert">{error}</p>}
+      case 'correct-bet':
+        return (
+          <PokerModal title={t.correctBetTitle(nameOf(dialog.playerId))} closeLabel={t.close} onClose={() => setDialog(null)}>
+            <form
+              className="poker-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void runDialog({ type: 'correct-bet', playerId: dialog.playerId, bet: parseChips(dialogText.amount) })
+              }}
+            >
+              <p className="poker-modal-text">{t.correctBetIntro(nameOf(dialog.playerId), hand?.seats[dialog.playerId]?.bet ?? 0)}</p>
+              <label htmlFor="pk-correct-bet">{t.correctBetAmount}</label>
+              <input id="pk-correct-bet" type="number" inputMode="numeric" min={0} step={1} value={dialogText.amount} onChange={(event) => setDialogText((current) => ({ ...current, amount: event.target.value }))} autoFocus />
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <div className="poker-modal-actions">
+                <button className="button primary" type="submit" disabled={pending}>{t.save}</button>
+                <button className="button secondary" type="button" onClick={() => setDialog(null)}>{t.cancel}</button>
+              </div>
+            </form>
           </PokerModal>
-        ) : null
+        )
     }
   }
 
@@ -379,12 +395,12 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
   }
 
   const seatCards = (player: PokerPlayer) => {
-    const shown = showdown?.hands[player.id]
+    const shown = view.shown[player.id]
     if (shown) {
       return (
         <div className="pk-seat-cards is-shown">
           {shown.cards.map((card) => <Card key={card.id} card={card} language={language} />)}
-          <small>{handValueName(shown.value, language)}</small>
+          {shown.value && <small>{handValueName(shown.value, language)}</small>}
         </div>
       )
     }
@@ -452,7 +468,6 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
             chips={chipsFor(chipSets[me.id], me.stack)}
             seatBet={hand.seats[me.id].bet}
             currentBet={hand.currentBet}
-            potTotal={potTotal}
             onChipsChange={(counts) => setChipSets((current) => ({ ...current, [me.id]: counts }))}
             onAction={(action, chipsLeft) => {
               if (pending) return
@@ -473,7 +488,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
       {lastResult && (
         <section className="pk-result">
           <PokerHandSummary t={t} result={lastResult} nameOf={nameOf} animatedHand={animatedHand} />
-          {showdown && showdown.contenders.includes(memberId ?? '') && !showdown.shown.includes(memberId ?? '') && (
+          {canShowMine && (
             <button className="button secondary" type="button" disabled={pending} onClick={() => void run({ type: 'show-hand' })}>{d.showHand}</button>
           )}
         </section>
@@ -504,6 +519,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
                       <button className="text-button" type="button" disabled={pending} onClick={() => void run({ type: 'act-for-absent', playerId: player.id, move: 'fold' })}>{d.foldFor(player.name)}</button>
                     </>
                   )}
+                  {poker.phase === 'betting' && seat && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'correct-bet', playerId: player.id })}>{t.correctBet}</button>}
                   {betweenHands && player.status === 'playing' && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'adjust', playerId: player.id })}>{t.adjust}</button>}
                   {player.id !== poker.hostId && <button className="text-button is-danger" type="button" onClick={() => openDialog({ kind: 'expel', playerId: player.id })}>{t.expel}</button>}
                 </div>
@@ -565,16 +581,27 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome }
               ? <button className="poker-tool" type="button" disabled={pending} onClick={() => void run({ type: 'resume' })}><span aria-hidden="true">▶</span> {t.resume}</button>
               : <button className="poker-tool" type="button" disabled={pending} onClick={() => void run({ type: 'pause' })}><span aria-hidden="true">❚❚</span> {t.pause}</button>}
             {hand && !poker.paused && (
-              <>
-                <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'settle' })}><span aria-hidden="true">✎</span> {t.settle}</button>
-                <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'void' })}><span aria-hidden="true">⊘</span> {t.voidHand}</button>
-              </>
+              <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'void' })}><span aria-hidden="true">⊘</span> {t.voidHand}</button>
             )}
             {betweenHands && !poker.paused && (
               <button className="poker-tool" type="button" onClick={() => openDialog({ kind: 'blinds' })}><span aria-hidden="true">◎</span> {t.changeBlinds}</button>
             )}
             <button className="poker-tool is-danger" type="button" onClick={() => openDialog({ kind: 'finish' })}><span aria-hidden="true">■</span> {t.finish}</button>
           </div>
+          <fieldset className="pk-hints">
+            <legend>{d.hintsTitle}</legend>
+            {(['live', 'end'] as const).map((key) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={hints[key]}
+                  disabled={pending}
+                  onChange={(event) => void run({ type: 'set-hand-hints', ...hints, [key]: event.target.checked })}
+                />
+                {key === 'live' ? d.hintLive : d.hintEnd}
+              </label>
+            ))}
+          </fieldset>
           <p className="poker-note">{d.absentHint}</p>
           {adminLog}
         </section>

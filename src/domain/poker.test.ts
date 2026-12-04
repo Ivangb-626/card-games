@@ -19,6 +19,8 @@ import {
   chipBreakdown,
   chipCountsTotal,
   emptyChipCounts,
+  combineChips,
+  combineOptions,
   exchangeChip,
   exchangeOptions,
   fewestChips,
@@ -382,6 +384,8 @@ describe('poker admin', () => {
     let state = act(start(), 'ana', { type: 'raise', to: 100 })
     state = act(state, 'beto', { type: 'call' })
     state = act(state, 'carla', { type: 'fold' })
+    expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: 220 }, reason: 'x' })).toBe('invalid-phase')
+    state = checkToShowdown(state)
     expect(errorOf(state, 'beto', { type: 'settle-manually', pot: 220, payouts: { ana: 220 }, reason: 'x' })).toBe('not-host')
     expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: 220 }, reason: ' ' })).toBe('reason-required')
     expect(errorOf(state, 'ana', { type: 'settle-manually', pot: 220, payouts: { ana: 200 }, reason: 'x' })).toBe('invalid-amount')
@@ -411,9 +415,32 @@ describe('poker admin', () => {
   it('brings back a player without chips when the manual settlement pays them', () => {
     let state = withStacks(start(), { carla: 0 })
     expect(state.hand!.order).toEqual(['beto', 'ana'])
+    state = checkToShowdown(act(state, 'ana', { type: 'call' }))
     state = act(state, 'ana', { type: 'settle-manually', pot: 40, payouts: { ana: 20, carla: 20 }, reason: 'Devolución' })
     expect(state.players.find((player) => player.id === 'carla')).toMatchObject({ stack: 20, status: 'playing' })
     expect(state.lastResult!.players.map((row) => row.playerId)).toEqual(['beto', 'ana', 'carla'])
+  })
+
+  it('lets the admin correct a bet made by mistake during the betting round', () => {
+    let state = act(start(), 'ana', { type: 'raise', to: 500 })
+    expect(errorOf(state, 'beto', { type: 'correct-bet', playerId: 'ana', bet: 50 })).toBe('not-host')
+    expect(errorOf(state, 'ana', { type: 'correct-bet', playerId: 'ana', bet: 1001 })).toBe('invalid-amount')
+    expect(errorOf(state, 'ana', { type: 'correct-bet', playerId: 'ana', bet: 500 })).toBe('invalid-action')
+    // Ana quería subir a 50, no a 500.
+    state = act(state, 'ana', { type: 'correct-bet', playerId: 'ana', bet: 50 }, 7)
+    expect(stackOf(state, 'ana')).toBe(950)
+    expect(state.hand).toMatchObject({ currentBet: 50, activePlayerId: 'beto' })
+    expect(state.hand!.seats.ana).toMatchObject({ bet: 50, committed: 50 })
+    expect(last(state.log)).toMatchObject({ type: 'correct-bet', playerId: 'ana', previousBet: 500, bet: 50, at: 7 })
+    state = act(state, 'beto', { type: 'call' })
+    // Si se corrige al alza, quien ya había igualado vuelve a hablar.
+    state = act(state, 'ana', { type: 'correct-bet', playerId: 'ana', bet: 80 })
+    expect(state.hand!.currentBet).toBe(80)
+    state = act(state, 'carla', { type: 'call' })
+    expect(state.hand!.activePlayerId).toBe('beto')
+    expect(pokerAvailableActions(state, 'beto')!.callAmount).toBe(30)
+    state = checkToShowdown(act(state, 'beto', { type: 'call' }))
+    expect(errorOf(state, 'ana', { type: 'correct-bet', playerId: 'ana', bet: 10 })).toBe('invalid-phase')
   })
 
   it('voids a hand returning every bet and keeping the button', () => {
@@ -628,6 +655,16 @@ describe('poker chips', () => {
     expect(exchangeChip(pile, 100, 25)).toEqual({ ...emptyChipCounts(), 25: 4 })
     expect(exchangeChip(pile, 100, 1)).toBeNull()
     expect(exchangeChip(pile, 500, 100)).toBeNull()
+  })
+
+  it('joins equal chips into a larger one', () => {
+    const pile = { ...emptyChipCounts(), 25: 5, 5: 2 }
+    expect(combineOptions(pile, 25)).toEqual([{ denomination: 100, count: 4 }])
+    expect(combineOptions(pile, 5)).toEqual([{ denomination: 10, count: 2 }])
+    expect(combineOptions({ ...emptyChipCounts(), 500: 2 }, 500)).toEqual([{ denomination: 1000, count: 2 }])
+    expect(combineChips(pile, 25, 100)).toEqual({ ...emptyChipCounts(), 25: 1, 5: 2, 100: 1 })
+    expect(combineChips(pile, 5, 25)).toBeNull()
+    expect(combineChips(pile, 25, 500)).toBeNull()
   })
 
   it('gives each denomination its own colour', () => {
