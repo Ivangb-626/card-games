@@ -296,11 +296,15 @@ function nextToAct(hand: PokerHand, afterId: string): string | null {
   return null
 }
 
-/** Devuelve la parte de la apuesta más alta de la calle que nadie ha igualado. */
+/**
+ * Devuelve la parte de la apuesta más alta de la calle que nadie ha igualado. Si quien la hizo ya no sigue
+ * en la mano (por ejemplo, porque lo expulsaron), se queda en el bote.
+ */
 function returnUncalledBet(state: PokerState): void {
   const hand = state.hand!
   const byBet = [...hand.order].sort((first, second) => hand.seats[second].bet - hand.seats[first].bet)
   const [top, second] = byBet
+  if (hand.seats[top].folded) return
   const excess = hand.seats[top].bet - (second ? hand.seats[second].bet : 0)
   if (excess <= 0) return
   const seat = hand.seats[top]

@@ -11,9 +11,15 @@ type Props = {
   onCancel: () => void
 }
 
-function amountOf(value: string | undefined): number {
+/** Un campo vacío cuenta como 0; uno con decimales o negativo no es válido. */
+function isValidAmount(value: string | undefined): boolean {
+  if (value === undefined || value.trim() === '') return true
   const amount = Number(value)
-  return value === undefined || value.trim() === '' || !Number.isSafeInteger(amount) || amount < 0 ? 0 : amount
+  return Number.isSafeInteger(amount) && amount >= 0
+}
+
+function amountOf(value: string | undefined): number {
+  return value === undefined || value.trim() === '' || !isValidAmount(value) ? 0 : Number(value)
 }
 
 /**
@@ -27,9 +33,10 @@ export function PokerManualSettlement({ t, hand, players, onSubmit, onCancel }: 
   const [payouts, setPayouts] = useState<Record<string, string>>({})
   const [reason, setReason] = useState('')
   const pot = amountOf(potDraft)
-  const potValid = potDraft.trim() !== '' && Number.isSafeInteger(Number(potDraft)) && Number(potDraft) >= 0
+  const potValid = potDraft.trim() !== '' && isValidAmount(potDraft)
+  const payoutsValid = players.every((player) => isValidAmount(payouts[player.id]))
   const paid = players.reduce((sum, player) => sum + amountOf(payouts[player.id]), 0)
-  const balanced = potValid && paid === pot
+  const balanced = potValid && payoutsValid && paid === pot
 
   const allTo = (id: string) => setPayouts({ [id]: String(pot) })
   const splitLive = () => {
@@ -51,7 +58,7 @@ export function PokerManualSettlement({ t, hand, players, onSubmit, onCancel }: 
       <p className="poker-note">{t.settleIntro}</p>
       <div className="poker-settle-pot">
         <label htmlFor="poker-settle-pot">{t.settlePot}</label>
-        <input id="poker-settle-pot" type="number" inputMode="numeric" min={0} step={1} value={potDraft} onChange={(event) => setPotDraft(event.target.value)} />
+        <input id="poker-settle-pot" type="number" inputMode="numeric" min={0} step={1} value={potDraft} aria-invalid={!potValid} onChange={(event) => setPotDraft(event.target.value)} />
         <small>{t.settleRealPot(realPot)}</small>
       </div>
       <div className="poker-settle-quick">
@@ -75,6 +82,7 @@ export function PokerManualSettlement({ t, hand, players, onSubmit, onCancel }: 
                 step={1}
                 placeholder="0"
                 value={payouts[player.id] ?? ''}
+                aria-invalid={!isValidAmount(payouts[player.id])}
                 onChange={(event) => setPayouts((current) => ({ ...current, [player.id]: event.target.value }))}
               />
               <button className="text-button" type="button" onClick={() => allTo(player.id)}>{t.settleAllTo} {player.name}</button>
@@ -86,6 +94,7 @@ export function PokerManualSettlement({ t, hand, players, onSubmit, onCancel }: 
         {t.settleSum(paid, pot)}
         {potValid && paid < pot && <small>{t.settleLeft(pot - paid)}</small>}
         {potValid && paid > pot && <small>{t.settleOver(paid - pot)}</small>}
+        {(!potValid || !payoutsValid) && <small>{t.settleInvalid}</small>}
       </p>
       <label htmlFor="poker-settle-reason">{t.reason}</label>
       <input id="poker-settle-reason" value={reason} maxLength={POKER_MAX_REASON_LENGTH} onChange={(event) => setReason(event.target.value)} />

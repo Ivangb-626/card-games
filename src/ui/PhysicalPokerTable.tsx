@@ -677,8 +677,8 @@ export function PhysicalPokerTable({ language }: { language: Language }) {
                   </div>
                   {seat && seat.bet > 0 && <p className="poker-seat-bet">{t.betLabel}: <strong>{seat.bet}</strong></p>}
                   <div className="poker-seat-admin">
-                    {betweenHands && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'adjust', playerId: player.id })}>{t.adjust}</button>}
-                    {betweenHands && player.status === 'busted' && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'rebuy', playerId: player.id })}>{t.rebuy}</button>}
+                    {betweenHands && !game.paused && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'adjust', playerId: player.id })}>{t.adjust}</button>}
+                    {betweenHands && !game.paused && player.status === 'busted' && <button className="text-button" type="button" onClick={() => openDialog({ kind: 'rebuy', playerId: player.id })}>{t.rebuy}</button>}
                     {player.id !== game.hostId && !game.paused && <button className="text-button is-danger" type="button" onClick={() => openDialog({ kind: 'expel', playerId: player.id })}>{t.expel}</button>}
                   </div>
                 </li>

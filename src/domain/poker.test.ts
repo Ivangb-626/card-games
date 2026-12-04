@@ -439,6 +439,27 @@ describe('poker admin', () => {
     expect(last(pokerStandings(state)).id).toBe('carla')
   })
 
+  it('keeps the uncalled bet of an expelled player in the pot', () => {
+    let state = withStacks(start([...seats, dani]), { beto: 60, carla: 30 })
+    state = act(state, 'dani', { type: 'call' })
+    state = act(state, 'ana', { type: 'call' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'carla', { type: 'check' })
+    state = act(state, 'beto', { type: 'check' })
+    state = act(state, 'carla', { type: 'check' })
+    state = act(state, 'dani', { type: 'bet', to: 300 })
+    state = act(state, 'ana', { type: 'expel', playerId: 'dani' })
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'all-in' })
+    state = act(state, 'carla', { type: 'all-in' })
+    expect(state.phase).toBe('showdown')
+    expect(stackOf(state, 'dani')).toBe(0)
+    expect(pokerPots(state.hand!)).toEqual([
+      { amount: 110, eligible: ['beto', 'carla'] },
+      { amount: 320, eligible: ['beto'] },
+    ])
+  })
+
   it('gives the pot to the remaining player when the admin expels the only rival', () => {
     let state = start([...seats.slice(0, 2), dani])
     state = act(state, 'ana', { type: 'fold' })
