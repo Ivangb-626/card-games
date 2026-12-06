@@ -416,3 +416,55 @@ describe('Digital Chinchón host tools', () => {
     expect(applyDigitalAction(ended, 'host', { type: 'end-game' })).toEqual({ ok: false, error: 'invalid-phase' })
   })
 })
+
+describe('Digital Chinchón undo', () => {
+  it('lets a player undo their own moves in the round, newest first', () => {
+    const game = start()
+    const drawn = act(game, 'host', { type: 'draw-discard' })
+    const discarded = act(drawn, 'host', { type: 'discard', cardId: drawn.hands.host[0].id })
+    expect(publicView(discarded).undo).toEqual({ playerId: 'host', action: 'discard' })
+    expect(applyDigitalAction(discarded, 'beto', { type: 'undo' })).toEqual({ ok: false, error: 'nothing-to-undo' })
+    const back = act(discarded, 'host', { type: 'undo' })
+    expect(back.hands.host).toEqual(drawn.hands.host)
+    expect(back.activePlayerId).toBe('host')
+    const start2 = act(back, 'host', { type: 'undo' })
+    expect(start2.hands.host).toEqual(game.hands.host)
+    expect(start2.discard).toEqual(game.discard)
+    expect(applyDigitalAction(start2, 'host', { type: 'undo' })).toEqual({ ok: false, error: 'nothing-to-undo' })
+  })
+
+  it('stops a player undoing once someone else has played', () => {
+    let game = start()
+    game = act(game, 'host', { type: 'draw-deck' })
+    game = act(game, 'host', { type: 'discard', cardId: game.hands.host[0].id })
+    game = act(game, 'beto', { type: 'draw-deck' })
+    expect(publicView(game).undo).toEqual({ playerId: 'beto', action: 'draw-deck' })
+    expect(applyDigitalAction(game, 'host', { type: 'undo' })).toEqual({ ok: false, error: 'nothing-to-undo' })
+  })
+
+  it('reshuffles the deck after undoing a draw from it, keeping the same cards', () => {
+    const game = start()
+    const drawn = act(game, 'host', { type: 'draw-deck' })
+    const undone = act(drawn, 'host', { type: 'undo' })
+    expect(undone.hands.host).toEqual(game.hands.host)
+    expect([...undone.deck].map((card) => card.id).sort()).toEqual([...game.deck].map((card) => card.id).sort())
+  })
+
+  it('lets only the host undo the end of the round', () => {
+    const state = readyToClose()
+    const fullClose = { ...state, hands: { ...state.hands, host: [...closerHand.slice(0, 6), card('oros', 7), card('copas', 12)] } }
+    const closed = act(fullClose, 'host', { type: 'close', cardId: 'copas-12' })
+    expect(closed.phase).toBe('round-ended')
+    expect(publicView(closed).undo).toEqual({ playerId: 'host', action: 'close' })
+    expect(applyDigitalAction(closed, 'beto', { type: 'undo' })).toEqual({ ok: false, error: 'not-host' })
+    const reopened = act(closed, 'host', { type: 'undo' })
+    expect(reopened.phase).toBe('playing')
+    expect(reopened.scoreboard.scores.host).toBe(0)
+    expect(reopened.hands.host).toHaveLength(8)
+  })
+
+  it('keeps checkpoints out of the public view', () => {
+    const game = act(start(), 'host', { type: 'draw-deck' })
+    expect(JSON.stringify(publicView(game))).not.toContain('"state"')
+  })
+})

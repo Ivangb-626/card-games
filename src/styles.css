@@ -890,3 +890,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .connection-dot.reconnecting { animation: presence-blink 1.2s ease-in-out infinite; }
 @keyframes presence-blink { 50% { opacity: .35; } }
 .no-motion .connection-dot.reconnecting { animation: none; }
+.dc-undo { display: flex; }
+.dc-undo .button { min-height: 44px; font-size: 13px; }
+.dc-undo .button span { margin: 0 6px 0 0; }

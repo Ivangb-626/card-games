@@ -94,7 +94,24 @@ export type DigitalChinchonState = {
    * vuelta a la mesa. Las partidas guardadas antes de esta regla no lo indican y ya pueden cerrar.
    */
   turnsCompleted?: number
+  /**
+   * Puntos de guardado de la ronda para deshacer, del más antiguo al más reciente. Solo los guarda el servidor:
+   * contienen manos ocultas. Se vacían al repartir una ronda nueva.
+   */
+  undo?: DigitalUndoEntry[]
 }
+
+/** Estado antes de una jugada, para deshacerla. */
+export type DigitalUndoEntry = {
+  playerId: string
+  action: DigitalAction['type']
+  state: DigitalChinchonState
+}
+
+/** Jugadas que se pueden deshacer dentro de la ronda. */
+const UNDOABLE_ACTIONS: DigitalAction['type'][] = ['draw-deck', 'draw-discard', 'discard', 'close', 'lay-off', 'take-back', 'lay-off-ready']
+/** Puntos de guardado que se conservan por ronda. */
+const MAX_UNDO_ENTRIES = 30
 
 export type DigitalAction =
   | { type: 'draw-deck' }
@@ -119,6 +136,8 @@ export type DigitalAction =
   | { type: 'expel'; playerId: string }
   /** Anfitrión: acaba la partida ahora, como en el modo físico. */
   | { type: 'end-game' }
+  /** Deshace la última jugada propia de la ronda; tras el cierre de la ronda, solo el anfitrión. */
+  | { type: 'undo' }
 
 export type DigitalError =
   | 'player-count'
@@ -140,6 +159,7 @@ export type DigitalError =
   | 'cannot-start-round'
   | 'first-lap'
   | 'cannot-expel-host'
+  | 'nothing-to-undo'
 
 export type DigitalResult =
   | { ok: true; state: DigitalChinchonState }
@@ -167,6 +187,8 @@ export type DigitalPublicView = {
   nextRoundReady: string[]
   /** Todavía no se ha completado la primera vuelta de la ronda: nadie puede cerrar. */
   firstLap: boolean
+  /** Quién puede deshacer ahora y qué jugada; en la ronda terminada, solo el anfitrión. */
+  undo: { playerId: string; action: DigitalAction['type'] } | null
 }
 
 type Random = () => number
@@ -207,6 +229,7 @@ function dealRound(state: DigitalChinchonState, starterId: string, random: Rando
     revealed: null,
     nextRoundReady: [],
     turnsCompleted: 0,
+    undo: [],
   }
 }
 
@@ -497,6 +520,25 @@ function endGameNow(state: DigitalChinchonState): DigitalResult {
   return { ok: true, state: { ...state, scoreboard, phase: 'finished', closing: null, nextRoundReady: [] } }
 }
 
+/** Quién puede deshacer la última jugada: quien la hizo, o el anfitrión si ya ha terminado la ronda. */
+function undoOwner(state: DigitalChinchonState): string | null {
+  const last = state.undo?.[state.undo.length - 1]
+  if (!last) return null
+  if (state.phase === 'round-ended') return state.hostId
+  if (state.phase === 'playing' || state.phase === 'laying-off') return last.playerId
+  return null
+}
+
+function undoLast(state: DigitalChinchonState, playerId: string, random: Random): DigitalResult {
+  const entries = state.undo ?? []
+  const last = entries[entries.length - 1]
+  if (!last || undoOwner(state) === null) return fail('nothing-to-undo')
+  if (undoOwner(state) !== playerId) return fail(state.phase === 'round-ended' ? 'not-host' : 'nothing-to-undo')
+  // Quien deshace un robo del mazo ha visto esa carta: el mazo se vuelve a barajar para que no saque ventaja.
+  const restored = last.action === 'draw-deck' ? { ...last.state, deck: shuffleCards(last.state.deck, random) } : last.state
+  return { ok: true, state: { ...restored, undo: entries.slice(0, -1) } }
+}
+
 export function applyDigitalAction(
   state: DigitalChinchonState,
   playerId: string,
@@ -504,6 +546,23 @@ export function applyDigitalAction(
   random: Random = Math.random,
 ): DigitalResult {
   if (!state.seats.some((seat) => seat.id === playerId)) return fail('not-a-player')
+  if (action.type === 'undo') return undoLast(state, playerId, random)
+  const result = applyAction(state, playerId, action, random)
+  if (!result.ok) return result
+  if (action.type === 'expel' || action.type === 'end-game') return { ok: true, state: { ...result.state, undo: [] } }
+  // Una ronda nueva empieza sin puntos de guardado (los pone dealRound).
+  if (!UNDOABLE_ACTIONS.includes(action.type) || result.state.undo !== state.undo) return result
+  const { undo: previous = [], ...snapshot } = state
+  const entry: DigitalUndoEntry = { playerId, action: action.type, state: snapshot }
+  return { ok: true, state: { ...result.state, undo: [...previous, entry].slice(-MAX_UNDO_ENTRIES) } }
+}
+
+function applyAction(
+  state: DigitalChinchonState,
+  playerId: string,
+  action: Exclude<DigitalAction, { type: 'undo' }>,
+  random: Random,
+): DigitalResult {
 
   switch (action.type) {
     case 'draw-deck':
@@ -599,6 +658,11 @@ export function publicView(state: DigitalChinchonState): DigitalPublicView {
     revealed: state.revealed,
     nextRoundReady: state.nextRoundReady,
     firstLap: inFirstLap(state),
+    undo: (() => {
+      const owner = undoOwner(state)
+      const last = state.undo?.[state.undo.length - 1]
+      return owner && last ? { playerId: owner, action: last.action } : null
+    })(),
   }
 }
 

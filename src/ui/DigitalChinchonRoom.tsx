@@ -134,6 +134,12 @@ const copy = {
     backToHome: 'Volver al inicio',
     winner: (names: string[]) => `${names.length === 1 ? 'Gana' : 'Ganan'} ${names.join(' y ')}.`,
     lowest: (names: string[]) => `Sin ganador. Menos puntos: ${names.join(' y ')}.`,
+    undo: (what: string) => `Deshacer: ${what}`,
+    undoRoundEnd: 'Deshacer el cierre de la ronda',
+    undoActions: {
+      'draw-deck': 'robar del mazo', 'draw-discard': 'robar del descarte', discard: 'descartar', close: 'cerrar',
+      'lay-off': 'ligar', 'take-back': 'devolver la carta', 'lay-off-ready': 'listo',
+    } as Record<string, string>,
     errors: {
       'not-your-turn': 'No es tu turno.',
       'already-drawn': 'Ya has robado en este turno.',
@@ -147,6 +153,7 @@ const copy = {
       'already-ready': 'Ya has marcado «Listo».',
       'not-host': 'Solo el anfitrión puede hacer eso.',
       paused: 'La partida está en pausa hasta que vuelva quien falta.',
+      'nothing-to-undo': 'No hay nada que deshacer: alguien ha jugado después.',
       'cannot-expel-host': 'No se puede expulsar al anfitrión.',
       'version-conflict': 'La mesa ha cambiado mientras jugabas. Vuelve a intentarlo.',
       'not-configured': 'Supabase no está configurado en este entorno.',
@@ -237,6 +244,12 @@ const copy = {
     backToHome: 'Back to start',
     winner: (names: string[]) => `${names.join(' and ')} ${names.length === 1 ? 'wins' : 'win'}.`,
     lowest: (names: string[]) => `No winner. Fewest points: ${names.join(' and ')}.`,
+    undo: (what: string) => `Undo: ${what}`,
+    undoRoundEnd: 'Undo the end of the round',
+    undoActions: {
+      'draw-deck': 'draw from the deck', 'draw-discard': 'draw from the discard', discard: 'discard', close: 'close',
+      'lay-off': 'lay off', 'take-back': 'take the card back', 'lay-off-ready': 'ready',
+    } as Record<string, string>,
     errors: {
       'not-your-turn': "It's not your turn.",
       'already-drawn': 'You have already drawn this turn.',
@@ -250,6 +263,7 @@ const copy = {
       'already-ready': 'You are already marked as ready.',
       'not-host': 'Only the host can do that.',
       paused: 'The game is paused until whoever is missing comes back.',
+      'nothing-to-undo': 'Nothing to undo: someone has played since.',
       'cannot-expel-host': 'The host cannot be removed.',
       'version-conflict': 'The table changed while you were playing. Try again.',
       'not-configured': 'Supabase is not configured here.',
@@ -909,6 +923,14 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         onAutoPlay={setAutoPlay}
         onExpel={(targetId) => void run({ type: 'expel', playerId: targetId })}
       />
+
+      {view.undo?.playerId === me && (
+        <div className="dc-undo">
+          <button className="button secondary" type="button" disabled={pending} onClick={() => void run({ type: 'undo' })}>
+            <span aria-hidden="true">↶</span> {view.phase === 'round-ended' ? t.undoRoundEnd : t.undo(t.undoActions[view.undo.action] ?? '')}
+          </button>
+        </div>
+      )}
 
       <ol className="dc-seats" aria-label={t.players}>
         {view.seats.map((seat) => {

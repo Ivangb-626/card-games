@@ -97,7 +97,8 @@ function readAction(value: unknown): GameAction | null {
     case 'take-back':
       return withCard ? { type: candidate.type, cardId: candidate.cardId as string } : null
     case 'end-game':
-      return { type: 'end-game' }
+    case 'undo':
+      return { type: candidate.type }
     case 'expel':
       return typeof candidate.playerId === 'string' && candidate.playerId.length > 0 && candidate.playerId.length < 40
         ? { type: 'expel', playerId: candidate.playerId }

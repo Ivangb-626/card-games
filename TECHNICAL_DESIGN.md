@@ -310,6 +310,14 @@ Se mantiene un historial de acciones dentro de la ronda:
 - Debe mostrar la acción revertida y conservar la trazabilidad técnica completa mediante eventos y versiones.
 - Las variantes configurables no pueden desactivar por código las reglas mínimas sin una configuración válida.
 
+Chinchón digital (2026-12-06):
+
+- Cada jugada de la ronda (robar, descartar, cerrar, ligar, devolver y «Listo») guarda antes un punto de guardado en el estado privado de la partida (`undo`, hasta 30 por ronda). Solo lo lee la Edge Function, así que no expone manos ocultas. Se vacía al repartir otra ronda, al expulsar y al acabar la partida.
+- Durante la ronda, cada jugador puede deshacer su última jugada mientras nadie haya jugado después, y seguir hacia atrás con sus jugadas anteriores. Las jugadas de los bots no se deshacen.
+- Al deshacer un robo del mazo se vuelve a barajar el mazo: quien deshace ya ha visto esa carta.
+- Con la ronda terminada (cierre confirmado), solo el anfitrión puede deshacer, y vuelve al momento anterior al final de la ronda.
+- La vista común indica quién puede deshacer y qué jugada (`undo`). El historial de eventos no se borra: se añade `chinchon_undo`.
+
 ## Reconexión
 
 El modelo mínimo debe distinguir:

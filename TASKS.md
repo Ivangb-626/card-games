@@ -110,7 +110,7 @@
 - [x] Estado de conexión real de cada jugador (latido cada 10 s, migración `20261206130000_room_presence.sql`).
 - [x] Pausa automática a los 30 segundos sin volver y reanudación.
 - [x] Que el anfitrión pueda jugar temporalmente por un ausente o expulsarlo.
-- [ ] Deshacer dentro de la ronda y corrección del anfitrión tras el cierre, con checkpoints por ronda (sin exponer manos ocultas en `room_checkpoints`).
+- [x] Deshacer dentro de la ronda y corrección del anfitrión tras el cierre, con puntos de guardado por ronda en el estado privado (sin exponer manos ocultas).
 - [x] Acabar la partida a mano desde la sala digital, como en el modo físico.
 - [x] Expulsar o sustituir a quien abandona antes de empezar.
 - [x] Elegir con qué cartas va atada cada carta, desde un menú o arrastrándola encima de otra (2026-12-05).
