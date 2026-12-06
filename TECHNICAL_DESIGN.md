@@ -274,6 +274,16 @@ Decisión del 2026-12-06: tercer juego, de reflejos, con baraja americana. Modos
 - Golpe sin motivo: el jugador pone 1 carta boca abajo debajo del montón. Si no tiene cartas, queda fuera definitivamente.
 - Quien se lleva el montón lo pone debajo del suyo y empieza la siguiente jugada.
 - Quien se queda sin cartas deja de jugar turnos, pero puede volver golpeando bien mientras otros sigan jugando. Gana quien reúne todas las cartas.
+- Si después de una jugada nadie tiene cartas, se lleva el montón quien puso la figura del desafío o, si no lo hay, quien jugó la última carta.
+
+### Arquitectura
+
+- Motor sin dependencias en `src/domain/ratscrew.ts`, copiado a la Edge Function. Usa la baraja americana de `pokerCards.ts`.
+- Tras ganar un desafío hay una espera de 1,5 s (`claim`) en la que todavía se puede golpear; después cualquiera pide recoger el montón (`collect`).
+- Cada golpe lleva el contador de jugadas que vio el jugador (`moves`). Si el montón ha cambiado, el golpe llega tarde y no se penaliza (`too-late`). En la sala, dos golpes a la vez los ordena el control de versión: el segundo llega tarde.
+- Bots: ponen carta en su turno con una pausa y golpean un montón válido con una reacción de 0,75 a 1,6 s (`botSlapAt`), para que una persona atenta les gane. Nunca golpean en falso.
+- Modo local (`/digital/ratscrew/local`): 1 o 2 personas y bots en el mismo dispositivo, sin servidor. Con dos personas, la segunda tiene sus botones arriba y girados; con teclado, A/S y K/L (sola: Enter y espacio).
+- Modo digital: sala por código (`game_type = 'ratscrew'`, 2–6 jugadores, solo se entra antes de empezar). La Edge Function `ratscrew-game` aplica las jugadas en orden de llegada y guarda con `save_chinchon_game`. No hay manos privadas: nadie ve sus cartas, y la vista común solo da cuántas tiene cada uno. Pausa por ausencia, jugar por el ausente y expulsar como en el Chinchón; las cartas del expulsado quedan bajo el montón.
 
 ## Cuentas y perfil
 

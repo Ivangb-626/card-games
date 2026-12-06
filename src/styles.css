@@ -893,3 +893,59 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .dc-undo { display: flex; }
 .dc-undo .button { min-height: 44px; font-size: 13px; }
 .dc-undo .button span { margin: 0 6px 0 0; }
+
+/* Egyptian Ratscrew */
+.rs-panel { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
+.rs-panel > p:not(.eyebrow) { margin: 0; }
+.rs-rules { padding: 12px 14px; background: #10131d; border: 1px solid var(--line); border-radius: 8px; }
+.rs-rules summary { cursor: pointer; font-weight: 600; }
+.rs-rules ul { margin: 10px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.rs-choice { flex-direction: column; align-items: flex-start; }
+.rs-option { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.rs-option input { width: 20px; height: 20px; accent-color: var(--yellow); }
+.rs-stepper { display: flex; align-items: center; gap: 12px; }
+.rs-stepper output { min-width: 2ch; font: 600 22px 'DM Mono', monospace; text-align: center; }
+.rs-start { align-self: flex-start; min-height: 48px; font-size: 14px; }
+.rs-local-link { display: grid; gap: 4px; margin-top: 16px; padding: 14px 16px; color: inherit; text-decoration: none; background: rgba(170,164,255,.1); border: 1px solid rgba(170,164,255,.45); border-radius: 10px; }
+.rs-local-link:hover { border-color: var(--lilac); }
+.rs-local-link span { color: var(--muted); font-size: 13px; }
+.rs-table { display: flex; flex-direction: column; gap: 18px; }
+.rs-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rs-seat { display: grid; gap: 4px; padding: 10px 12px; background: #10131d; border: 1px solid var(--line); border-radius: 8px; transition: border-color .2s, background .2s; }
+.rs-seat.is-active { border-color: var(--yellow); background: rgba(241,189,66,.1); }
+.rs-seat.is-me strong { color: var(--yellow); }
+.rs-seat.is-out { opacity: .5; }
+.rs-seat strong { overflow-wrap: anywhere; font-size: 14px; }
+.rs-seat-count { color: var(--muted); font: 12px 'DM Mono', monospace; }
+.rs-pile-area { display: grid; justify-items: center; gap: 10px; padding: 20px 12px; background: radial-gradient(circle at 50% 40%, #1f5b45, #143a2d); border-radius: 14px; }
+.rs-pile { position: relative; display: grid; place-items: center; width: 150px; height: 120px; }
+.rs-pile .rs-pile-card { position: absolute; width: 70px; height: 100px; transform: translateX(calc(var(--rs-offset) * 22px)) rotate(calc(var(--rs-offset) * 6deg)); transition: transform .2s; }
+.rs-pile .rs-pile-card:last-of-type { animation: rs-drop .22s ease-out; }
+.rs-pile.is-slapped { animation: rs-slap .35s ease-out; }
+.rs-pile-empty { color: rgba(247,244,236,.6); font-size: 13px; }
+.rs-burned { position: absolute; right: -54px; bottom: 0; display: grid; justify-items: center; gap: 4px; color: rgba(247,244,236,.75); font-size: 11px; }
+.rs-burned .rs-burned-card { width: 34px; height: 48px; }
+.rs-status { margin: 0; color: var(--ink); font-weight: 600; text-align: center; }
+.rs-status.is-claim { color: var(--yellow); }
+.rs-event { margin: 0; color: rgba(247,244,236,.85); font-size: 13px; text-align: center; animation: settings-in .3s ease-out; }
+.rs-notice { margin: 0; color: var(--coral); font-size: 13px; }
+.rs-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.rs-player-controls { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; width: min(100%, 420px); }
+.rs-player-controls .button { min-height: 64px; font-size: 16px; touch-action: manipulation; user-select: none; }
+.rs-slap { font-size: 22px !important; letter-spacing: .02em; }
+.rs-slap:active:not(:disabled) { transform: scale(.96); }
+.rs-keys, .rs-controls-name { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.rs-controls-name { color: var(--ink); font-weight: 600; font-size: 14px; }
+/* Dos personas en la misma pantalla: la segunda juega desde el otro lado, con sus controles girados (en móvil y tableta). */
+.rs-player-controls.is-flipped { transform: rotate(180deg); }
+@media (min-width: 900px) and (hover: hover) {
+  .rs-player-controls.is-flipped { transform: none; }
+}
+@keyframes rs-drop { from { opacity: 0; transform: translateX(calc(var(--rs-offset) * 22px)) translateY(-30px) scale(1.08); } }
+@keyframes rs-slap { 30% { transform: scale(.92); } }
+.no-motion .rs-pile-card, .no-motion .rs-pile, .no-motion .rs-event { animation: none !important; }
+@media (max-width: 560px) {
+  .rs-pile { width: 120px; height: 104px; }
+  .rs-pile .rs-pile-card { width: 60px; height: 86px; }
+  .rs-burned { right: -44px; }
+}

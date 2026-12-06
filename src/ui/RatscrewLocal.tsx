@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'react'
+import {
+  applyRatscrewAction,
+  CLAIM_DELAY_MS,
+  isMachinePlayer,
+  nextRatscrewBotMove,
+  RATSCREW_MAX_PLAYERS,
+  ratscrewPublicView,
+  startRatscrew,
+  type RatscrewAction,
+  type RatscrewPlayer,
+  type RatscrewState,
+} from '../domain/ratscrew'
+import type { Language } from './language'
+import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+
+/** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
+const BOT_PLAY_MS = 750
+const NOTICE_MS = 1800
+
+const copy = {
+  es: {
+    eyebrow: 'En este dispositivo',
+    intro: 'Una o dos personas en la misma pantalla, con bots si queréis. Con dos personas, cada una usa su mitad de la pantalla o sus teclas.',
+    humans: 'Personas',
+    one: '1 persona',
+    two: '2 personas (pantalla compartida)',
+    bots: 'Bots',
+    name: (number: number) => `Nombre de la persona ${number}`,
+    defaultName: (number: number) => `Jugador ${number}`,
+    botName: (number: number) => `Bot ${number}`,
+    start: 'Empezar partida',
+    total: (count: number) => `${count} jugadores en total (de 2 a ${RATSCREW_MAX_PLAYERS}).`,
+    again: 'Jugar otra vez',
+    change: 'Cambiar jugadores',
+  },
+  en: {
+    eyebrow: 'On this device',
+    intro: 'One or two people on the same screen, with bots if you like. With two people, each uses their half of the screen or their keys.',
+    humans: 'People',
+    one: '1 person',
+    two: '2 people (shared screen)',
+    bots: 'Bots',
+    name: (number: number) => `Name of person ${number}`,
+    defaultName: (number: number) => `Player ${number}`,
+    botName: (number: number) => `Bot ${number}`,
+    start: 'Start game',
+    total: (count: number) => `${count} players in total (2 to ${RATSCREW_MAX_PLAYERS}).`,
+    again: 'Play again',
+    change: 'Change players',
+  },
+} as const
+
+/** Teclas de cada persona: la primera usa A/S (o espacio para golpear si juega sola) y la segunda K/L. */
+const KEYS = [{ play: 'a', slap: 's' }, { play: 'k', slap: 'l' }]
+
+type Setup = { humans: 1 | 2; names: string[]; bots: number }
+
+export function RatscrewLocal({ language }: { language: Language }) {
+  const t = copy[language]
+  const r = ratscrewCopy[language]
+  const [setup, setSetup] = useState<Setup>({ humans: 1, names: ['', ''], bots: 1 })
+  const [state, setState] = useState<RatscrewState | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const total = setup.humans + setup.bots
+
+  const players = (): RatscrewPlayer[] => [
+    ...Array.from({ length: setup.humans }, (_, index) => ({ id: `human-${index + 1}`, name: setup.names[index].trim() || t.defaultName(index + 1) })),
+    ...Array.from({ length: setup.bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true as const })),
+  ]
+
+  const begin = () => {
+    const started = startRatscrew(players(), Math.random, Date.now())
+    if (started.ok) setState(started.state)
+  }
+
+  const act = (playerId: string, action: RatscrewAction) => {
+    setState((current) => {
+      if (!current) return current
+      const result = applyRatscrewAction(current, playerId, action, Date.now())
+      if (!result.ok) {
+        if (result.error === 'too-late') setNotice(r.tooLate)
+        return current
+      }
+      return result.state
+    })
+  }
+
+  // Bots y recogida del montón: cada cambio de la mesa programa lo siguiente que le toca hacer a la máquina.
+  useEffect(() => {
+    if (!state || state.phase === 'finished') return
+    const now = Date.now()
+    const move = nextRatscrewBotMove(state, now)
+    let delay: number | null = null
+    let run: (() => void) | null = null
+    if (move && 'wait' in move) {
+      delay = move.wait
+      run = () => setState((current) => current ? { ...current } : current)
+    } else if (move) {
+      delay = move.action.type === 'play' ? BOT_PLAY_MS : 0
+      run = () => act(move.botId, move.action)
+    } else if (state.phase === 'claim' && state.claimAt !== null && !isMachinePlayer(state, state.claimantId)) {
+      // Una persona gana el desafío: el montón se recoge solo tras la espera en la que aún se puede golpear.
+      delay = Math.max(0, state.claimAt + CLAIM_DELAY_MS - now)
+      run = () => act(state.claimantId as string, { type: 'collect' })
+    }
+    if (delay === null || !run) return
+    const timer = window.setTimeout(run, delay)
+    return () => window.clearTimeout(timer)
+  }, [state])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  const humans = state?.players.filter((player) => !player.bot) ?? []
+  const slapFor = (id: string) => () => state && act(id, { type: 'slap', moves: state.moves })
+  const playFor = (id: string) => () => act(id, { type: 'play' })
+  useRatscrewKeys(
+    humans.flatMap((player, index) => {
+      const keys = [{ ...KEYS[index], onPlay: playFor(player.id), onSlap: slapFor(player.id) }]
+      // Quien juega sola también puede usar el espacio para golpear y Enter para poner carta.
+      return humans.length === 1 ? [...keys, { play: 'enter', slap: ' ', onPlay: playFor(player.id), onSlap: slapFor(player.id) }] : keys
+    }),
+    state !== null && state.phase !== 'finished',
+  )
+
+  if (!state) {
+    return (
+      <div className="digital-room-panel rs-panel">
+        <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+        <h1>{r.title}</h1>
+        <p>{t.intro}</p>
+        <details className="rs-rules" open>
+          <summary>{r.rulesTitle}</summary>
+          <ul>{r.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+        </details>
+        <fieldset className="account-choices rs-choice">
+          <legend>{t.humans}</legend>
+          {([1, 2] as const).map((count) => (
+            <label key={count} className="rs-option">
+              <input type="radio" name="humans" checked={setup.humans === count} onChange={() => setSetup({ ...setup, humans: count, bots: Math.min(setup.bots, RATSCREW_MAX_PLAYERS - count) })} />
+              <span>{count === 1 ? t.one : t.two}</span>
+            </label>
+          ))}
+        </fieldset>
+        {Array.from({ length: setup.humans }, (_, index) => (
+          <div className="account-field" key={index}>
+            <label htmlFor={`rs-name-${index}`}>{t.name(index + 1)}</label>
+            <input
+              id={`rs-name-${index}`}
+              value={setup.names[index]}
+              maxLength={24}
+              placeholder={t.defaultName(index + 1)}
+              onChange={(event) => setSetup({ ...setup, names: setup.names.map((name, position) => position === index ? event.target.value : name) })}
+            />
+          </div>
+        ))}
+        <div className="account-field">
+          <label htmlFor="rs-bots">{t.bots}</label>
+          <div className="rs-stepper">
+            <button className="score-step" type="button" aria-label="−" disabled={total <= 2 || setup.bots === 0} onClick={() => setSetup({ ...setup, bots: setup.bots - 1 })}>−</button>
+            <output id="rs-bots" aria-live="polite">{setup.bots}</output>
+            <button className="score-step" type="button" aria-label="+" disabled={total >= RATSCREW_MAX_PLAYERS} onClick={() => setSetup({ ...setup, bots: setup.bots + 1 })}>+</button>
+          </div>
+          <small>{t.total(total)}</small>
+        </div>
+        <button className="button primary rs-start" type="button" disabled={total < 2 || total > RATSCREW_MAX_PLAYERS} onClick={begin}>{t.start}</button>
+      </div>
+    )
+  }
+
+  const view = ratscrewPublicView(state)
+  const seats = state.players.map((player) => ({ id: player.id, name: player.name }))
+  const twoHumans = humans.length === 2
+
+  const controlsFor = (playerId: string, index: number) => {
+    const out = state.eliminated.includes(playerId)
+    const myTurn = state.phase === 'playing' && state.activePlayerId === playerId
+    const name = state.players.find((player) => player.id === playerId)?.name ?? ''
+    return (
+      <div className={`rs-player-controls${twoHumans && index === 1 ? ' is-flipped' : ''}`} key={playerId}>
+        {twoHumans && <p className="rs-controls-name">{name}</p>}
+        <button className="button secondary rs-play" type="button" disabled={!myTurn || out} onClick={playFor(playerId)}>{r.play}</button>
+        <button className="button primary rs-slap" type="button" disabled={out} onPointerDown={(event) => { event.preventDefault(); slapFor(playerId)() }} onClick={(event) => { if (event.detail === 0) slapFor(playerId)() }}>{r.slap}</button>
+        <small className="rs-keys">{r.keys(KEYS[index].play.toUpperCase(), KEYS[index].slap.toUpperCase())}</small>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`digital-room-panel rs-panel${twoHumans ? ' is-shared' : ''}`}>
+      <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+      {/* La segunda persona juega desde el otro lado de la pantalla: sus controles van arriba. */}
+      {twoHumans && state.phase !== 'finished' && <div className="rs-controls">{controlsFor(humans[1].id, 1)}</div>}
+      <RatscrewTable
+        view={view}
+        seats={seats}
+        language={language}
+        meIds={humans.map((player) => player.id)}
+        notice={notice}
+        controls={controlsFor(humans[0].id, 0)}
+      />
+      {state.phase === 'finished' && (
+        <div className="dc-actions">
+          <button className="button primary" type="button" onClick={begin}>{t.again}</button>
+          <button className="button secondary" type="button" onClick={() => setState(null)}>{t.change}</button>
+        </div>
+      )}
+    </div>
+  )
+}

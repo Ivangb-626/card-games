@@ -6,6 +6,8 @@ export type Route =
   | { name: 'digital-games' }
   | { name: 'digital' }
   | { name: 'digital-poker' }
+  | { name: 'digital-ratscrew' }
+  | { name: 'ratscrew-local' }
   | { name: 'room'; code: string }
   | { name: 'account' }
 
@@ -19,6 +21,8 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'digital-games': 'digital',
   digital: 'digital/chinchon',
   'digital-poker': 'digital/poker',
+  'digital-ratscrew': 'digital/ratscrew',
+  'ratscrew-local': 'digital/ratscrew/local',
   account: 'cuenta',
 }
 

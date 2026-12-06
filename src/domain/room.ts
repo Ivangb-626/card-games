@@ -16,7 +16,7 @@ export type RoomMember = {
   expelled?: boolean
 }
 
-export type RoomGameType = 'chinchon' | 'poker'
+export type RoomGameType = 'chinchon' | 'poker' | 'ratscrew'
 
 export type DigitalRoom = {
   id: string

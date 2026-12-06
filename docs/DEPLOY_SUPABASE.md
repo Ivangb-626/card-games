@@ -15,6 +15,9 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Migración de partida | `supabase/migrations/20261123200100_digital_chinchon_games.sql` | Estado privado de la partida, vista común, manos privadas, Realtime, `save_chinchon_game` y bloqueo de nuevas entradas cuando la partida ya ha empezado. |
 | Salas de póker | `supabase/migrations/20261204120000_digital_poker_rooms.sql` | Tipo de juego en `rooms` (`chinchon` o `poker`), asientos de 0 a 8, límite de 4 o 9 jugadores según el juego y entrada en una sala de póker empezada para mirar y pedir sitio. |
 | Cuentas y perfil | `supabase/migrations/20261206120000_account_profiles.sql` | Tabla `profiles` con RLS, avatar y color en `room_members` copiados del perfil y `room_payload` con esos datos. |
+| Presencia | `supabase/migrations/20261206130000_room_presence.sql` | Latido, conexión calculada, jugar por el ausente, expulsar y bloqueo de expulsados. |
+| Salas de Egyptian Ratscrew | `supabase/migrations/20261206140000_ratscrew_rooms.sql` | Tipo de juego `ratscrew`, hasta 6 jugadores y entrada solo antes de empezar. |
+| Edge Function | `supabase/functions/ratscrew-game/` | Árbitro del Egyptian Ratscrew: aplica jugadas y golpes en orden de llegada y juega por los bots. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
 | Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`. |

@@ -213,11 +213,12 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 
 Decisión del 2026-12-06: tercer juego, con baraja americana. Reglas en `TECHNICAL_DESIGN.md`, «Egyptian Ratscrew».
 
-- [ ] Motor: reparto, turnos, desafío de figuras, golpes válidos (dobles y sándwich), penalización por golpe sin motivo, eliminación, vuelta golpeando y fin de partida. Con tests.
-- [ ] Bot con tiempo de reacción variable.
-- [ ] Modo local en un dispositivo: 2 jugadores en la misma pantalla, cada uno con su zona para golpear, o contra bots.
-- [ ] Modo digital por sala (2–6 jugadores, con bots): migración del tipo de juego, Edge Function que decide quién golpeó primero y mesa en tiempo real.
-- [ ] Entrada en la selección de juegos (local y digital) en español e inglés.
+- [x] Motor: reparto, turnos, desafío de figuras, golpes válidos (dobles y sándwich), penalización por golpe sin motivo, eliminación, vuelta golpeando y fin de partida. Con tests (`src/domain/ratscrew.ts`).
+- [x] Bot con tiempo de reacción variable.
+- [x] Modo local en un dispositivo: 1 o 2 personas en la misma pantalla, cada una con sus botones y teclas, con bots (`/digital/ratscrew/local`).
+- [x] Modo digital por sala (2–6 jugadores, con bots): migración `20261206140000_ratscrew_rooms.sql`, Edge Function `ratscrew-game` y mesa en tiempo real.
+- [x] Entrada en la selección de juegos (local y digital) en español e inglés.
+- [ ] Desplegar la migración y la Edge Function `ratscrew-game` y probar una partida con varios dispositivos.
 
 ## Fase 5 — Pulido
 

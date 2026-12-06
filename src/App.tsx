@@ -33,6 +33,8 @@ import { loadGuestIdentity, saveGuestIdentity } from './infrastructure/storage/g
 import { clearSavedDigitalRoom, loadSavedDigitalRoom, saveDigitalRoom } from './infrastructure/storage/digitalRoomStorage'
 import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
 import { DigitalPokerRoom } from './ui/DigitalPokerRoom'
+import { DigitalRatscrewRoom } from './ui/DigitalRatscrewRoom'
+import { RatscrewLocal } from './ui/RatscrewLocal'
 import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
 import { readSupabasePublicConfig } from './infrastructure/supabase/config'
 import {
@@ -157,6 +159,13 @@ const copy = {
     chinchonDigitalText: 'Partida privada por invitación, de 2 a 4 jugadores.',
     pokerDigitalText: "Texas Hold'em en una sala privada: cada uno ve sus cartas y apuesta desde su móvil.",
     pokerDigitalTitle: 'Póker digital',
+    ratscrewTitle: 'Egyptian Ratscrew',
+    ratscrewLocalTitle: 'Egyptian Ratscrew en este dispositivo',
+    ratscrewPlayerRange: '2–6 jugadores',
+    ratscrewText: 'Juego de reflejos: pon carta por turnos y golpea el montón con dobles o sándwich. En sala o en este dispositivo.',
+    ratscrewEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 6 jugadores, con bots, y solo se entra antes de empezar.',
+    ratscrewLocal: 'Jugar en este dispositivo',
+    ratscrewLocalText: 'Sin sala: una o dos personas en la misma pantalla, con bots.',
     pokerEntryIntro: 'Tu nombre temporal se guarda en este dispositivo. La partida admite de 2 a 9 jugadores, puedes añadir bots en la sala y se puede entrar a mirar con la partida empezada.',
     selectGame: 'Seleccionar',
     chinchonDigitalTitle: 'Chinchón digital',
@@ -314,6 +323,13 @@ const copy = {
     chinchonDigitalText: 'Private invite-only game for 2 to 4 players.',
     pokerDigitalText: "Texas Hold'em in a private room: everyone sees their own cards and bets from their phone.",
     pokerDigitalTitle: 'Digital poker',
+    ratscrewTitle: 'Egyptian Ratscrew',
+    ratscrewLocalTitle: 'Egyptian Ratscrew on this device',
+    ratscrewPlayerRange: '2–6 players',
+    ratscrewText: 'A reflex game: take turns playing cards and slap the pile on doubles or sandwiches. In a room or on this device.',
+    ratscrewEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 6 players, with bots, and you can only join before it starts.',
+    ratscrewLocal: 'Play on this device',
+    ratscrewLocalText: 'No room: one or two people on the same screen, with bots.',
     pokerEntryIntro: 'Your temporary name is saved on this device. Games take 2 to 9 players, you can add bots in the room and people can come in to watch mid-game.',
     selectGame: 'Select',
     chinchonDigitalTitle: 'Digital Chinchón',
@@ -407,9 +423,10 @@ function App() {
   const { route, navigate: goTo, linkProps } = useRoute()
   const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
   // Una sala abre la pantalla de su juego; las salas antiguas, sin tipo, son de Chinchón.
-  const view: View = route.name === 'room' ? (digitalRoom?.gameType === 'poker' ? 'digital-poker' : 'digital') : route.name
-  const digitalView = view === 'digital' || view === 'digital-poker'
-  const digitalGameType = view === 'digital-poker' ? 'poker' : 'chinchon'
+  const roomView: View = digitalRoom?.gameType === 'poker' ? 'digital-poker' : digitalRoom?.gameType === 'ratscrew' ? 'digital-ratscrew' : 'digital'
+  const view: View = route.name === 'room' ? roomView : route.name
+  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew'
+  const digitalGameType = view === 'digital-poker' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : 'chinchon'
   const mainRef = useRef<HTMLElement>(null)
   const [playerNames, setPlayerNames] = useState(['', ''])
   const [physicalGame, setPhysicalGame] = useState<PhysicalGame | null>(null)
@@ -466,6 +483,8 @@ function App() {
       'digital-games': t.digital,
       digital: t.chinchonDigitalTitle,
       'digital-poker': t.pokerDigitalTitle,
+      'digital-ratscrew': t.ratscrewTitle,
+      'ratscrew-local': t.ratscrewLocalTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
       account: t.accountTitle,
     }
@@ -530,7 +549,7 @@ function App() {
   useEffect(() => {
     // Solo si la sala es del juego elegido: con una sala de Chinchón guardada se puede preparar una de póker.
     const roomGame = digitalRoom?.gameType ?? 'chinchon'
-    const routeGame = route.name === 'digital' ? 'chinchon' : route.name === 'digital-poker' ? 'poker' : null
+    const routeGame = route.name === 'digital' ? 'chinchon' : route.name === 'digital-poker' ? 'poker' : route.name === 'digital-ratscrew' ? 'ratscrew' : null
     if (digitalRoom && routeGame === roomGame) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
   }, [route.name, digitalRoom?.code, digitalRoom?.gameType, goTo])
 
@@ -761,7 +780,7 @@ function App() {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
     // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
-    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' })
+    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' })
   }
 
   const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
@@ -904,7 +923,7 @@ function App() {
             <div className="subpage-bar">
               <a
                 className="back-link"
-                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : digitalView ? 'digital-games' : 'home' })}
+                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : view === 'ratscrew-local' ? 'digital-ratscrew' : digitalView ? 'digital-games' : 'home' })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' ? t.backHome : view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
@@ -998,10 +1017,22 @@ function App() {
                         <span className="arrow" aria-hidden="true">↗</span>
                         <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
                       </a>
+                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-ratscrew' })}>
+                        <span className="game-selection-icon" aria-hidden="true">✋</span>
+                        <span className="game-selection-copy">
+                          <span className="eyebrow">{t.ratscrewPlayerRange}</span>
+                          <strong>{t.ratscrewTitle}</strong>
+                          <span>{t.ratscrewText}</span>
+                        </span>
+                        <span className="arrow" aria-hidden="true">↗</span>
+                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                      </a>
                     </div>
                   </section>
                 </div>
               </>
+            ) : view === 'ratscrew-local' ? (
+              <RatscrewLocal language={language} />
             ) : view === 'physical' ? (
                 <div className={physicalGame && !gameFinished ? `physical-panel scorekeeper-panel players-${physicalGame.players.length}` : physicalGame ? 'physical-panel game-summary-panel' : 'physical-panel'}>
                   {storageStatusText && <p className={storageStatus === 'saved' ? 'storage-message success' : 'storage-message'} role={storageStatus === 'saved' ? 'status' : 'alert'}>{storageStatusText}</p>}
@@ -1272,6 +1303,14 @@ function App() {
                     </>
                   )}
                 </div>
+              ) : showingRoom && digitalRoom?.gameType === 'ratscrew' ? (
+                  <DigitalRatscrewRoom
+                    room={digitalRoom}
+                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
+                    language={language}
+                    onLeave={() => leaveDigitalRoom('digital-ratscrew')}
+                    onRoomChange={setDigitalRoom}
+                  />
               ) : showingRoom && digitalRoom?.gameType === 'poker' ? (
                   <DigitalPokerRoom
                     room={digitalRoom}
@@ -1292,9 +1331,15 @@ function App() {
                   />
               ) : (
                   <div className="digital-room-panel">
-                    <p className="eyebrow">02 · {t.digital}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : 'Chinchón'}`}</p>
+                    <p className="eyebrow">02 · {t.digital}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : 'Chinchón'}`}</p>
                     <h1>{t.digitalEntryTitle}</h1>
-                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : digitalGameType === 'poker' ? t.pokerEntryIntro : t.digitalEntryIntro}</p>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : t.digitalEntryIntro}</p>
+                    {digitalGameType === 'ratscrew' && !routeRoomCode && (
+                      <a className="rs-local-link" {...linkProps({ name: 'ratscrew-local' })}>
+                        <strong>{t.ratscrewLocal} <span aria-hidden="true">↗</span></strong>
+                        <span>{t.ratscrewLocalText}</span>
+                      </a>
+                    )}
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
                     )}
