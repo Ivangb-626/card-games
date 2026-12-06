@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CARD_BACKS, FELTS, THEMES, type AppSettings, type CardBackStyle, type Felt, type Theme } from '../domain/appSettings'
+import { CARD_BACKS, FELTS, HOME_ORDERS, THEMES, type AppSettings, type CardBackStyle, type Felt, type HomeOrder, type Theme } from '../domain/appSettings'
 import type { Language } from './language'
 
 const copy = {
@@ -14,6 +14,10 @@ const copy = {
     felts: { classic: 'El de cada juego', green: 'Verde', blue: 'Azul', red: 'Rojo', purple: 'Morado', charcoal: 'Grafito' } satisfies Record<Felt, string>,
     cardBack: 'Reverso de las cartas',
     cardBacks: { classic: 'Lila', red: 'Rojo', blue: 'Azul', green: 'Verde', black: 'Negro' } satisfies Record<CardBackStyle, string>,
+    home: 'Inicio',
+    homeOrders: { 'physical-first': 'Físico primero', 'digital-first': 'Digital primero' } satisfies Record<HomeOrder, string>,
+    hidePhysical: 'Ocultar el modo físico',
+    hidePhysicalHint: 'Marca juegos con ★ en la selección para tenerlos en el inicio.',
     fourColor: 'Baraja a cuatro colores',
     fourColorHint: 'Baraja americana: diamantes en azul y tréboles en verde.',
     synced: 'Se guarda en tu cuenta y en este dispositivo.',
@@ -30,6 +34,10 @@ const copy = {
     felts: { classic: "Each game's own", green: 'Green', blue: 'Blue', red: 'Red', purple: 'Purple', charcoal: 'Charcoal' } satisfies Record<Felt, string>,
     cardBack: 'Card back',
     cardBacks: { classic: 'Lilac', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black' } satisfies Record<CardBackStyle, string>,
+    home: 'Home',
+    homeOrders: { 'physical-first': 'Physical first', 'digital-first': 'Digital first' } satisfies Record<HomeOrder, string>,
+    hidePhysical: 'Hide physical mode',
+    hidePhysicalHint: 'Mark games with ★ in the game list to have them on the home screen.',
     fourColor: 'Four-colour deck',
     fourColorHint: 'American deck: diamonds in blue and clubs in green.',
     synced: 'Saved to your account and this device.',
@@ -159,6 +167,26 @@ export function SettingsMenu({ language, settings, synced, onChange }: Props) {
               <small>{t.fourColorHint}</small>
             </span>
             <input type="checkbox" role="switch" checked={settings.cardFace === 'four-color'} onChange={(event) => onChange({ cardFace: event.target.checked ? 'four-color' : 'classic' })} />
+            <span className="settings-switch-track" aria-hidden="true" />
+          </label>
+
+          <fieldset className="settings-group">
+            <legend>{t.home}</legend>
+            <div className="settings-segmented is-two">
+              {HOME_ORDERS.map((order) => (
+                <label key={order}>
+                  <input type="radio" name={`${panelId}-order`} checked={settings.homeOrder === order} onChange={() => onChange({ homeOrder: order })} />
+                  <span>{t.homeOrders[order]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="settings-switch">
+            <span>
+              <strong>{t.hidePhysical}</strong>
+              <small>{t.hidePhysicalHint}</small>
+            </span>
+            <input type="checkbox" role="switch" checked={settings.hidePhysical} onChange={(event) => onChange({ hidePhysical: event.target.checked })} />
             <span className="settings-switch-track" aria-hidden="true" />
           </label>
 

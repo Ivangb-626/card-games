@@ -1042,3 +1042,20 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .account-photo-upload:has(input:focus-visible) { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .account-photo-actions .text-button { margin-top: 0; }
 :root[data-card-face="four-color"] { --suit-diamonds: #1f63c6; --suit-clubs: #1d8a4a; }
+
+/* Inicio a gusto: favoritos, orden de los modos y estrella de favorito */
+.mode-picker.is-digital-first .digital-mode { order: -1; }
+.mode-picker.is-single { grid-template-columns: minmax(0, 1fr); }
+.home-favorites { margin-bottom: 18px; }
+.home-favorites h2 { margin: 0 0 10px; color: var(--muted); font: 600 11px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+.home-favorites h2 span { color: var(--yellow); }
+.home-favorites-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-favorite { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 600; }
+.home-favorite:hover { border-color: var(--yellow); }
+.game-card-slot { position: relative; display: grid; }
+.game-card-slot > a { grid-area: 1 / 1; }
+.favorite-toggle { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--yellow); background: rgb(var(--surface-rgb) / .55); border: 1px solid var(--line); border-radius: 50%; font-size: 20px; line-height: 1; }
+.favorite-toggle[aria-pressed="true"] { background: rgba(241,189,66,.18); border-color: var(--yellow); }
+.game-card-slot .game-selection-card { padding-right: 60px; }
+.rs-local-slot .rs-local-link { padding-right: 64px; }
+.settings-segmented.is-two { grid-template-columns: repeat(2, 1fr); }

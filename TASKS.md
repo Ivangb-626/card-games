@@ -204,9 +204,9 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 
 ### Siguientes pasos
 
-- [ ] Paso 2: ajustes sincronizados (idioma, animaciones, tema claro/oscuro, color del tapete, reverso de las cartas).
-- [ ] Paso 3: foto de perfil subida a Supabase Storage y estilos de cartas y de mesa.
-- [ ] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos).
+- [x] Paso 2: ajustes sincronizados (idioma, animaciones, tema claro/oscuro, color del tapete, reverso de las cartas). Migración `20261206150000_profile_settings.sql`.
+- [x] Paso 3: foto de perfil subida a Supabase Storage (migración `20261206160000_profile_photos.sql`) y baraja americana a cuatro colores; el estilo de mesa es el tapete.
+- [x] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos con ★).
 - [ ] Paso 5: inicio de sesión con Google; después, otras redes sociales.
 
 ## Egyptian Ratscrew

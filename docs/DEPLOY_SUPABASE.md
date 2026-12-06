@@ -17,6 +17,8 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Cuentas y perfil | `supabase/migrations/20261206120000_account_profiles.sql` | Tabla `profiles` con RLS, avatar y color en `room_members` copiados del perfil y `room_payload` con esos datos. |
 | Presencia | `supabase/migrations/20261206130000_room_presence.sql` | Latido, conexión calculada, jugar por el ausente, expulsar y bloqueo de expulsados. |
 | Salas de Egyptian Ratscrew | `supabase/migrations/20261206140000_ratscrew_rooms.sql` | Tipo de juego `ratscrew`, hasta 6 jugadores y entrada solo antes de empezar. |
+| Ajustes en la cuenta | `supabase/migrations/20261206150000_profile_settings.sql` | Columna `profiles.settings` con los ajustes sincronizados. |
+| Fotos de perfil | `supabase/migrations/20261206160000_profile_photos.sql` | Bucket `avatars` con políticas por carpeta, `avatar_url` en perfiles y salas. |
 | Edge Function | `supabase/functions/ratscrew-game/` | Árbitro del Egyptian Ratscrew: aplica jugadas y golpes en orden de llegada y juega por los bots. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |

@@ -15,6 +15,14 @@ export type CardBackStyle = typeof CARD_BACKS[number]
 export const CARD_FACES = ['classic', 'four-color'] as const
 export type CardFaceStyle = typeof CARD_FACES[number]
 
+/** Orden de los modos en el inicio. */
+export const HOME_ORDERS = ['physical-first', 'digital-first'] as const
+export type HomeOrder = typeof HOME_ORDERS[number]
+
+/** Juegos que se pueden marcar como favoritos (pantallas de la aplicación). */
+export const FAVORITE_GAMES = ['physical', 'physical-poker', 'digital', 'digital-poker', 'digital-ratscrew', 'ratscrew-local'] as const
+export type FavoriteGame = typeof FAVORITE_GAMES[number]
+
 /** Ajustes de la aplicación que se sincronizan con la cuenta. `updatedAt` decide qué copia es la más reciente. */
 export type AppSettings = {
   language: Language
@@ -23,6 +31,10 @@ export type AppSettings = {
   felt: Felt
   cardBack: CardBackStyle
   cardFace: CardFaceStyle
+  homeOrder: HomeOrder
+  hidePhysical: boolean
+  /** Accesos directos del inicio, en el orden en que se marcaron. */
+  favorites: FavoriteGame[]
   updatedAt: number
 }
 
@@ -39,8 +51,18 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
     felt: isOneOf(FELTS, saved.felt) ? saved.felt : fallback.felt,
     cardBack: isOneOf(CARD_BACKS, saved.cardBack) ? saved.cardBack : fallback.cardBack,
     cardFace: isOneOf(CARD_FACES, saved.cardFace) ? saved.cardFace : fallback.cardFace,
+    homeOrder: isOneOf(HOME_ORDERS, saved.homeOrder) ? saved.homeOrder : fallback.homeOrder,
+    hidePhysical: typeof saved.hidePhysical === 'boolean' ? saved.hidePhysical : fallback.hidePhysical,
+    favorites: Array.isArray(saved.favorites)
+      ? [...new Set(saved.favorites.filter((game): game is FavoriteGame => isOneOf(FAVORITE_GAMES, game)))]
+      : fallback.favorites,
     updatedAt: typeof saved.updatedAt === 'number' && Number.isFinite(saved.updatedAt) ? saved.updatedAt : fallback.updatedAt,
   }
+}
+
+/** Marca o desmarca un juego como favorito. */
+export function toggleFavorite(favorites: FavoriteGame[], game: FavoriteGame): FavoriteGame[] {
+  return favorites.includes(game) ? favorites.filter((item) => item !== game) : [...favorites, game]
 }
 
 /** Gana la copia cambiada más recientemente; a igualdad, la del dispositivo. */

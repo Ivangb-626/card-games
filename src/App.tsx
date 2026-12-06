@@ -46,6 +46,7 @@ import {
 } from './infrastructure/supabase/roomRepository'
 import type { Language } from './ui/language'
 import { useAppSettings } from './ui/useAppSettings'
+import { toggleFavorite, type FavoriteGame } from './domain/appSettings'
 import { LanguageToggle } from './ui/LanguageToggle'
 import { SettingsMenu } from './ui/SettingsMenu'
 import { AccountButton } from './ui/AccountButton'
@@ -95,6 +96,17 @@ const copy = {
     digitalText: 'Juega en una sala privada por invitación, con amigos o contra bots.',
     appName: 'Card Games',
     accountTitle: 'Cuenta',
+    favoritesTitle: 'Tus juegos',
+    addFavorite: (name: string) => `Añadir ${name} a tus juegos del inicio`,
+    removeFavorite: (name: string) => `Quitar ${name} de tus juegos del inicio`,
+    favoriteNames: {
+      physical: 'Marcador de Chinchón',
+      'physical-poker': 'Póker físico',
+      digital: 'Chinchón digital',
+      'digital-poker': 'Póker digital',
+      'digital-ratscrew': 'Egyptian Ratscrew en sala',
+      'ratscrew-local': 'Egyptian Ratscrew en este dispositivo',
+    } satisfies Record<FavoriteGame, string>,
     backHome: 'Volver al inicio',
     homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
     roomTitle: (code: string) => `Sala ${code}`,
@@ -259,6 +271,17 @@ const copy = {
     digitalText: 'Play in a private invite-only room, with friends or against bots.',
     appName: 'Card Games',
     accountTitle: 'Account',
+    favoritesTitle: 'Your games',
+    addFavorite: (name: string) => `Add ${name} to your home games`,
+    removeFavorite: (name: string) => `Remove ${name} from your home games`,
+    favoriteNames: {
+      physical: 'Chinchón scorekeeper',
+      'physical-poker': 'Physical poker',
+      digital: 'Digital Chinchón',
+      'digital-poker': 'Digital poker',
+      'digital-ratscrew': 'Egyptian Ratscrew in a room',
+      'ratscrew-local': 'Egyptian Ratscrew on this device',
+    } satisfies Record<FavoriteGame, string>,
     backHome: 'Back to home',
     homeIntro: 'Keep score for a game at the table or play a private game with friends.',
     roomTitle: (code: string) => `Room ${code}`,
@@ -456,6 +479,22 @@ function App() {
   useRoomHeartbeat(digitalRoom?.id ?? null)
 
   const changeLanguage = (next: Language) => updateSettings({ language: next })
+
+  /** Estrella para marcar un juego como acceso directo del inicio. */
+  const favoriteToggle = (game: FavoriteGame) => {
+    const marked = settings.favorites.includes(game)
+    const name = t.favoriteNames[game]
+    return (
+      <button
+        className="favorite-toggle"
+        type="button"
+        aria-pressed={marked}
+        aria-label={marked ? t.removeFavorite(name) : t.addFavorite(name)}
+        title={marked ? t.removeFavorite(name) : t.addFavorite(name)}
+        onClick={() => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
+      ><span aria-hidden="true">{marked ? '★' : '☆'}</span></button>
+    )
+  }
 
   useEffect(() => {
     const titles: Record<Route['name'], string> = {
@@ -880,15 +919,32 @@ function App() {
               <h1>{t.appName}</h1>
               <p>{t.homeIntro}</p>
             </div>
-            <nav className="mode-picker" aria-label={t.modesLabel}>
-              <a className="mode-picker-card physical-mode" {...linkProps({ name: 'physical-games' })}>
-                <span className="mode-icon" aria-hidden="true">♧</span>
-                <span className="mode-picker-copy">
-                  <strong>{t.physical}</strong>
-                  <span>{t.physicalText}</span>
-                </span>
-                <span className="arrow" aria-hidden="true">↗</span>
-              </a>
+            {settings.favorites.length > 0 && (
+              <section className="home-favorites" aria-labelledby="home-favorites-title">
+                <h2 id="home-favorites-title"><span aria-hidden="true">★</span> {t.favoritesTitle}</h2>
+                <div className="home-favorites-list">
+                  {settings.favorites.map((game) => (
+                    <a key={game} className="home-favorite" {...linkProps({ name: game })}>
+                      {t.favoriteNames[game]} <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+            <nav
+              className={`mode-picker${settings.homeOrder === 'digital-first' ? ' is-digital-first' : ''}${settings.hidePhysical ? ' is-single' : ''}`}
+              aria-label={t.modesLabel}
+            >
+              {!settings.hidePhysical && (
+                <a className="mode-picker-card physical-mode" {...linkProps({ name: 'physical-games' })}>
+                  <span className="mode-icon" aria-hidden="true">♧</span>
+                  <span className="mode-picker-copy">
+                    <strong>{t.physical}</strong>
+                    <span>{t.physicalText}</span>
+                  </span>
+                  <span className="arrow" aria-hidden="true">↗</span>
+                </a>
+              )}
               <a className="mode-picker-card digital-mode" {...linkProps({ name: 'digital-games' })}>
                 <span className="mode-icon" aria-hidden="true">◈</span>
                 <span className="mode-picker-copy">
@@ -932,31 +988,37 @@ function App() {
                   <section className="game-deck-group" aria-labelledby="deck-group-spanish">
                     <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
                     <div className="game-selection-grid">
-                      <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
-                        <span className="game-selection-icon" aria-hidden="true">♧</span>
-                        <span className="game-selection-copy">
-                          <span className="eyebrow">{t.playerRange}</span>
-                          <strong>Chinchón</strong>
-                          <span>{t.chinchonText}</span>
-                        </span>
-                        <span className="arrow" aria-hidden="true">↗</span>
-                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                      </a>
+                      <div className="game-card-slot">
+                        <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
+                          <span className="game-selection-icon" aria-hidden="true">♧</span>
+                          <span className="game-selection-copy">
+                            <span className="eyebrow">{t.playerRange}</span>
+                            <strong>Chinchón</strong>
+                            <span>{t.chinchonText}</span>
+                          </span>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                        </a>
+                        {favoriteToggle('physical')}
+                      </div>
                     </div>
                   </section>
                   <section className="game-deck-group" aria-labelledby="deck-group-english">
                     <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
                     <div className="game-selection-grid">
-                      <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
-                        <span className="game-selection-icon" aria-hidden="true">♠</span>
-                        <span className="game-selection-copy">
-                          <span className="eyebrow">{t.pokerPlayerRange}</span>
-                          <strong>{t.pokerTitle}</strong>
-                          <span>{t.pokerPhysicalText}</span>
-                        </span>
-                        <span className="arrow" aria-hidden="true">↗</span>
-                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                      </a>
+                      <div className="game-card-slot">
+                        <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
+                          <span className="game-selection-icon" aria-hidden="true">♠</span>
+                          <span className="game-selection-copy">
+                            <span className="eyebrow">{t.pokerPlayerRange}</span>
+                            <strong>{t.pokerTitle}</strong>
+                            <span>{t.pokerPhysicalText}</span>
+                          </span>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                        </a>
+                        {favoriteToggle('physical-poker')}
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -975,41 +1037,50 @@ function App() {
                   <section className="game-deck-group" aria-labelledby="deck-group-spanish">
                     <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
                     <div className="game-selection-grid">
-                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
-                        <span className="game-selection-icon" aria-hidden="true">◈</span>
-                        <span className="game-selection-copy">
-                          <span className="eyebrow">{t.playerRange}</span>
-                          <strong>Chinchón</strong>
-                          <span>{t.chinchonDigitalText}</span>
-                        </span>
-                        <span className="arrow" aria-hidden="true">↗</span>
-                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                      </a>
+                      <div className="game-card-slot">
+                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
+                          <span className="game-selection-icon" aria-hidden="true">◈</span>
+                          <span className="game-selection-copy">
+                            <span className="eyebrow">{t.playerRange}</span>
+                            <strong>Chinchón</strong>
+                            <span>{t.chinchonDigitalText}</span>
+                          </span>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                        </a>
+                        {favoriteToggle('digital')}
+                      </div>
                     </div>
                   </section>
                   <section className="game-deck-group" aria-labelledby="deck-group-english">
                     <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
                     <div className="game-selection-grid">
-                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
-                        <span className="game-selection-icon" aria-hidden="true">♠</span>
-                        <span className="game-selection-copy">
-                          <span className="eyebrow">{t.pokerPlayerRange}</span>
-                          <strong>{t.pokerTitle}</strong>
-                          <span>{t.pokerDigitalText}</span>
-                        </span>
-                        <span className="arrow" aria-hidden="true">↗</span>
-                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                      </a>
-                      <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-ratscrew' })}>
-                        <span className="game-selection-icon" aria-hidden="true">✋</span>
-                        <span className="game-selection-copy">
-                          <span className="eyebrow">{t.ratscrewPlayerRange}</span>
-                          <strong>{t.ratscrewTitle}</strong>
-                          <span>{t.ratscrewText}</span>
-                        </span>
-                        <span className="arrow" aria-hidden="true">↗</span>
-                        <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                      </a>
+                      <div className="game-card-slot">
+                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
+                          <span className="game-selection-icon" aria-hidden="true">♠</span>
+                          <span className="game-selection-copy">
+                            <span className="eyebrow">{t.pokerPlayerRange}</span>
+                            <strong>{t.pokerTitle}</strong>
+                            <span>{t.pokerDigitalText}</span>
+                          </span>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                        </a>
+                        {favoriteToggle('digital-poker')}
+                      </div>
+                      <div className="game-card-slot">
+                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-ratscrew' })}>
+                          <span className="game-selection-icon" aria-hidden="true">✋</span>
+                          <span className="game-selection-copy">
+                            <span className="eyebrow">{t.ratscrewPlayerRange}</span>
+                            <strong>{t.ratscrewTitle}</strong>
+                            <span>{t.ratscrewText}</span>
+                          </span>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
+                        </a>
+                        {favoriteToggle('digital-ratscrew')}
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -1318,10 +1389,13 @@ function App() {
                     <h1>{t.digitalEntryTitle}</h1>
                     <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : t.digitalEntryIntro}</p>
                     {digitalGameType === 'ratscrew' && !routeRoomCode && (
-                      <a className="rs-local-link" {...linkProps({ name: 'ratscrew-local' })}>
-                        <strong>{t.ratscrewLocal} <span aria-hidden="true">↗</span></strong>
-                        <span>{t.ratscrewLocalText}</span>
-                      </a>
+                      <div className="game-card-slot rs-local-slot">
+                        <a className="rs-local-link" {...linkProps({ name: 'ratscrew-local' })}>
+                          <strong>{t.ratscrewLocal} <span aria-hidden="true">↗</span></strong>
+                          <span>{t.ratscrewLocalText}</span>
+                        </a>
+                        {favoriteToggle('ratscrew-local')}
+                      </div>
                     )}
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>

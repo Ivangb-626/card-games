@@ -15,6 +15,9 @@ function initialSettings(): AppSettings {
     felt: 'classic',
     cardBack: 'classic',
     cardFace: 'classic',
+    homeOrder: 'physical-first',
+    hidePhysical: false,
+    favorites: [],
     updatedAt: 0,
   }
   // El idioma y las animaciones tienen sus propias claves; el resto, la de ajustes.
@@ -25,7 +28,8 @@ function initialSettings(): AppSettings {
 function storeLocally(settings: AppSettings) {
   saveLanguage(settings.language)
   saveAnimationsPreference(settings.animations)
-  saveSettings({ theme: settings.theme, felt: settings.felt, cardBack: settings.cardBack, cardFace: settings.cardFace, updatedAt: settings.updatedAt })
+  const { language: _language, animations: _animations, ...rest } = settings
+  saveSettings(rest)
 }
 
 /**

@@ -290,9 +290,9 @@ Decisión del 2026-12-06: tercer juego, de reflejos, con baraja americana. Modos
 Decisión del 2026-12-06: las cuentas son opcionales y se sigue pudiendo jugar como invitado. Se construyen por pasos:
 
 1. Email y contraseña, perfil básico (nombre visible, avatar predefinido y color de jugador). **Hecho.**
-2. Ajustes de la aplicación sincronizados: idioma, animaciones, tema claro/oscuro, color del tapete y reverso de las cartas.
-3. Foto de perfil subida y estilos de cartas y de mesa.
-4. Ordenar el inicio a gusto: posición de los modos, ocultar el modo físico, juegos favoritos.
+2. Ajustes de la aplicación sincronizados: idioma, animaciones, tema claro/oscuro, color del tapete y reverso de las cartas. **Hecho.**
+3. Foto de perfil subida y estilos de cartas y de mesa. **Hecho.**
+4. Ordenar el inicio a gusto: posición de los modos, ocultar el modo físico, juegos favoritos. **Hecho.**
 5. Google (OAuth) y, más adelante, otras redes sociales.
 
 Funcionamiento del paso 1:
@@ -307,6 +307,8 @@ Funcionamiento del paso 1:
 - `room_members` guarda `avatar` y `color`: un disparador los copia del perfil al entrar en la sala y otro los actualiza en las salas abiertas cuando cambia el perfil. `room_payload` los devuelve, y los demás ven el avatar en la sala y en la mesa. Invitados y bots muestran su inicial.
 - El perfil se guarda también en el dispositivo (`card-games:account-profile`) para mostrarlo sin conexión.
 - Con cuenta, el nombre para las salas se rellena con el del perfil y se puede cambiar para una sala concreta.
+- Ajustes (pasos 2 a 4): idioma, animaciones, tema (oscuro por defecto, claro o el del sistema), tapete, reverso, baraja americana a cuatro colores, orden de los modos en el inicio, ocultar el modo físico y juegos favoritos. Siempre se guardan en el dispositivo; con la sesión iniciada, también en `profiles.settings` con la fecha del último cambio, y al iniciar sesión gana la copia más reciente. Se aplican como atributos de `<html>` (`data-theme`, `data-felt`, `data-card-back`, `data-card-face`) que redefinen variables CSS; un script en `index.html` los aplica antes de pintar.
+- Foto de perfil: el navegador la recorta a 256×256 (WebP o JPEG) y la sube a Storage, bucket público `avatars`, en la carpeta de la cuenta (solo ella puede escribir ahí). Se guarda la URL en `profiles.avatar_url` y se copia a los miembros de las salas como el avatar y el color.
 - Configuración necesaria en Supabase: confirmación de email activada, URL de retorno `/cuenta` permitida y la plantilla «Change email address» con el código (`{{ .Token }}`). Ver `docs/DEPLOY_SUPABASE.md`.
 
 ## Deshacer
