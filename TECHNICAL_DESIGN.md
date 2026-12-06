@@ -123,7 +123,7 @@ Primer hito jugable del modo digital. Lo que falta está en `TASKS.md`, Fase 4.
 ### Reglas
 
 - Baraja española de 40 cartas (sin 8 ni 9) más 2 comodines; el 7 y la sota van seguidos. 2–4 jugadores, 7 cartas cada uno.
-- Combinaciones: grupos del mismo número (3–4 cartas) o escaleras del mismo palo (3 o más). Como mucho un comodín por combinación y al menos dos cartas reales.
+- Combinaciones: grupos del mismo número (3–4 cartas) o escaleras del mismo palo (3 o más). Desde el 2026-12-06 se admiten los dos comodines en la misma combinación, siempre con al menos una carta real.
 - En su turno, el jugador roba del mazo o del descarte y después descarta o cierra. Si el mazo se agota, se rebaraja el descarte dejando visible la última carta.
 - Cerrar: se aparta una carta boca abajo y, con las otras 7, solo puede quedar una carta suelta que no sea comodín y valga 5 o menos.
 - Primera vuelta (decisión del 2026-12-05): en cada ronda nadie puede cerrar hasta que todos los que la juegan hayan terminado un turno, es decir, hasta que haya tantos descartes como jugadores (`turnsCompleted` e `inFirstLap`). El primero que puede cerrar es quien empezó la ronda, en su segundo turno. Un intento de cierre antes se rechaza con `first-lap`; la vista común lo indica (`firstLap`) para desactivar el botón, y el bot tampoco cierra. Las partidas guardadas antes de la regla, sin `turnsCompleted`, ya pueden cerrar.
@@ -260,6 +260,20 @@ Decisión del 2026-12-05: el anfitrión puede añadir bots al preparar una sala 
 - Los bots no cuentan para empezar la siguiente ronda con «listos»: la inicia el anfitrión o los jugadores humanos.
 - Póker (`src/domain/pokerBot.ts`): en su turno, el bot estima su probabilidad de ganar simulando 400 manos al azar con sus cartas, la mesa y tantos rivales como siguen en la mano, sin conocer sus cartas. Compara esa probabilidad con la que le tocaría en un reparto justo: apuesta o sube con manos claramente mejores (más cuanto mejores), iguala si la probabilidad compensa lo que cuesta igualar y, si no, pasa o se retira. Para que las simulaciones sean rápidas, las manos se comparan con una puntuación numérica (`pokerHandScore`) que da el mismo orden que la evaluación completa. Los bots se guardan en el estado (`bots`) y la vista común los indica; la acción `bot-step` de `poker-game` juega por el bot al que le toca.
 - En el Chinchón online, cuando otro jugador roba, la carta vuela hasta su asiento: boca abajo desde el mazo o boca arriba desde el descarte, el montón de origen se ilumina y un aviso dice de dónde la ha cogido. La carta que robas tú también llega desde el montón del que la cogiste.
+
+## Egyptian Ratscrew
+
+Decisión del 2026-12-06: tercer juego, de reflejos, con baraja americana. Modos: local en un dispositivo y digital por sala (como el Chinchón digital, con bots). Sin modo físico.
+
+### Reglas
+
+- Baraja americana de 52 cartas, sin comodines. De 2 a 6 jugadores. Se reparte todo boca abajo; si no sale exacto, los primeros reciben una carta más.
+- Por turnos, cada jugador pone la carta de arriba de su montón boca arriba en el centro, sin mirarla.
+- Desafío de figuras: si sale una J, Q, K o A, el siguiente debe poner 1, 2, 3 o 4 cartas. Si entre ellas saca otra figura o un as, el desafío pasa al siguiente con el nuevo número. Si no saca ninguna, quien puso la última figura se lleva el montón.
+- Golpes válidos: dobles (dos cartas del mismo valor seguidas) y sándwich (dos del mismo valor separadas por una). El primero que golpea con un golpe válido se lleva el montón, aunque haya un desafío en marcha.
+- Golpe sin motivo: el jugador pone 1 carta boca abajo debajo del montón. Si no tiene cartas, queda fuera definitivamente.
+- Quien se lleva el montón lo pone debajo del suyo y empieza la siguiente jugada.
+- Quien se queda sin cartas deja de jugar turnos, pero puede volver golpeando bien mientras otros sigan jugando. Gana quien reúne todas las cartas.
 
 ## Cuentas y perfil
 

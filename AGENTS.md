@@ -29,9 +29,10 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 
 - Modos físico y digital privado por invitación.
 - Barajas española y americana.
+- Egyptian Ratscrew como tercer juego (decisión del 2026-12-06): baraja americana, 2–6 jugadores, modos local en un dispositivo y digital por sala con bots, golpes por dobles y sándwich, y 1 carta de penalización por golpe sin motivo.
 - Chinchón primero. Después, póker Texas Hold'em No Limit con un motor compartido, en este orden: mesa física offline, póker digital (sala por código como el Chinchón digital) y sala física online.
 - Chinchón para 2-4 jugadores y 7 cartas por jugador. El marcador físico admite además 5 o 6 jugadores, con un aviso de que no es lo tradicional.
-- Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), cierre con como mucho una carta suelta de 5 o menos y nunca en la primera vuelta de cada ronda, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
+- Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), los dos comodines admitidos en la misma combinación, cierre con como mucho una carta suelta de 5 o menos y nunca en la primera vuelta de cada ronda, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
 - Póker Texas Hold'em para 2-9 jugadores.
 - Invitados admitidos con nombre temporal e identidad local persistente.
 - Cuentas opcionales (decisión del 2026-12-06): se sigue pudiendo jugar como invitado. Primero email y contraseña con confirmación por email; después Google y, más adelante, otras redes sociales. Crear cuenta convierte la sesión de invitado en la cuenta. La cuenta da perfil (nombre visible, avatar, color de jugador, visibles en la mesa) y personalización de la aplicación sincronizada, con copia local para el modo offline. Detalle y pasos en `TECHNICAL_DESIGN.md`, sección «Cuentas y perfil».

@@ -32,7 +32,7 @@
 - [ ] Crear estructura responsive de aplicación.
 - [x] Implementar navegación principal (router propio con URL por pantalla y botón atrás del navegador).
 - [x] Crear componente de carta española (SVG propio con pips, figuras, comodín y reverso).
-- [ ] Crear componente de carta americana.
+- [x] Crear componente de carta americana.
 - [ ] Crear vista de galería de cartas.
 - [ ] Crear estados visuales de lobby y mesa.
 - [ ] Crear componentes de turno, ronda y puntuación.
@@ -67,10 +67,10 @@
 - [ ] Crear interfaz común de motor de juego.
 - [x] Añadir reglas básicas acordadas de chinchón.
 - [x] Implementar el motor de chinchón como primer hito.
-- [ ] Preparar el motor extensible de Texas Hold'em.
-- [ ] Añadir Texas Hold'em completo como segundo hito digital.
-- [ ] Cubrir ciegas, fichas, apuestas, turnos, all-in y resolución automática en Texas Hold'em inicial.
-- [ ] Excluir torneos, recompensas y variantes del alcance inicial de Texas Hold'em.
+- [x] Preparar el motor extensible de Texas Hold'em.
+- [x] Añadir Texas Hold'em completo como segundo hito digital.
+- [x] Cubrir ciegas, fichas, apuestas, turnos, all-in y resolución automática en Texas Hold'em inicial.
+- [x] Excluir torneos, recompensas y variantes del alcance inicial de Texas Hold'em.
 - [ ] Añadir casos de empates o cierre de ronda.
 - [x] Prohibir acciones fuera de turno.
 - [x] Añadir pruebas unitarias de reglas normales.
@@ -104,7 +104,8 @@
 
 ### Pendiente del Chinchón digital (tras el primer hito jugable)
 
-- [ ] Desplegar las migraciones y la Edge Function siguiendo `docs/DEPLOY_SUPABASE.md` y probar una partida real con dos o más dispositivos.
+- [x] Desplegar las migraciones y la Edge Function siguiendo `docs/DEPLOY_SUPABASE.md`.
+- [ ] Probar una partida real con dos o más dispositivos.
 - [ ] Enlace compartible con el código de la sala (además del código).
 - [ ] Estado de conexión real de cada jugador (presencia de Realtime).
 - [ ] Pausa automática a los 30 segundos sin volver y reanudación.
@@ -122,7 +123,8 @@
 - [x] Menú de ajustes junto al idioma con la opción de activar o desactivar las animaciones.
 - [ ] Ligar un comodín eligiendo el extremo de la escalera (ahora ocupa el superior si está libre).
 - [x] Al cerrar, se ponen en la mesa las combinaciones elegidas por el jugador si puntúan igual de bien que el mejor cierre.
-- [ ] Confirmar si se permite más de un comodín por combinación (ahora, como mucho uno).
+- [x] Confirmar si se permite más de un comodín por combinación: sí, los dos (decisión del 2026-12-06).
+- [ ] Permitir los dos comodines en la misma combinación, en el motor, al cerrar, al ligar y en la Edge Function.
 - [ ] Revisar la interfaz de la mesa en móvil, teclado y lector de pantalla.
 
 ## Póker (Texas Hold'em)
@@ -206,6 +208,16 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [ ] Paso 3: foto de perfil subida a Supabase Storage y estilos de cartas y de mesa.
 - [ ] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos).
 - [ ] Paso 5: inicio de sesión con Google; después, otras redes sociales.
+
+## Egyptian Ratscrew
+
+Decisión del 2026-12-06: tercer juego, con baraja americana. Reglas en `TECHNICAL_DESIGN.md`, «Egyptian Ratscrew».
+
+- [ ] Motor: reparto, turnos, desafío de figuras, golpes válidos (dobles y sándwich), penalización por golpe sin motivo, eliminación, vuelta golpeando y fin de partida. Con tests.
+- [ ] Bot con tiempo de reacción variable.
+- [ ] Modo local en un dispositivo: 2 jugadores en la misma pantalla, cada uno con su zona para golpear, o contra bots.
+- [ ] Modo digital por sala (2–6 jugadores, con bots): migración del tipo de juego, Edge Function que decide quién golpeó primero y mesa en tiempo real.
+- [ ] Entrada en la selección de juegos (local y digital) en español e inglés.
 
 ## Fase 5 — Pulido
 
