@@ -286,6 +286,15 @@ Decisión del 2026-12-06: tercer juego, de reflejos, con baraja americana. Modos
 - Modo local (`/digital/ratscrew/local`): 1 o 2 personas y bots en el mismo dispositivo, sin servidor. Con dos personas, la segunda tiene sus botones arriba y girados; con teclado, A/S y K/L (sola: Enter y espacio).
 - Modo digital: sala por código (`game_type = 'ratscrew'`, 2–6 jugadores, solo se entra antes de empezar). La Edge Function `ratscrew-game` aplica las jugadas en orden de llegada y guarda con `save_chinchon_game`. No hay manos privadas: nadie ve sus cartas, y la vista común solo da cuántas tiene cada uno. Pausa por ausencia, jugar por el ausente y expulsar como en el Chinchón; las cartas del expulsado quedan bajo el montón.
 
+## PWA
+
+Decisión del 2026-12-06: service worker propio en `public/sw.js`, sin dependencias. Se registra solo en la versión publicada, con la ruta base de cada despliegue (Vercel o GitHub Pages).
+
+- Navegación: primero la red; sin conexión, la copia guardada de la aplicación (todas las rutas usan `index.html`).
+- Archivos de la build (con hash), iconos y fuentes: desde la caché, guardados la primera vez que se piden.
+- Supabase y otros orígenes no se guardan: las salas digitales necesitan conexión. El modo físico (marcador de Chinchón, mesa de póker y Egyptian Ratscrew en el dispositivo) funciona sin red una vez abierto.
+- Manifiesto `manifest.webmanifest` con iconos SVG (normal y adaptable) para instalar la aplicación.
+
 ## Cuentas y perfil
 
 Decisión del 2026-12-06: las cuentas son opcionales y se sigue pudiendo jugar como invitado. Se construyen por pasos:

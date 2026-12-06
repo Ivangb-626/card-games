@@ -57,7 +57,8 @@
 - [x] Acumular totales con mínimo -50 (victoria) y eliminación a 101.
 - [x] Permitir el reenganche entre rondas con la puntuación más alta en juego.
 - [ ] Verificar el marcador en móvil desde 320 px, teclado y lector de pantalla.
-- [ ] Configurar PWA y validar operación offline del modo físico.
+- [x] Configurar PWA: manifiesto, iconos y service worker propio (`public/sw.js`), sin dependencias nuevas.
+- [ ] Validar en un móvil la instalación y el uso sin conexión del modo físico.
 
 **Criterio de salida:** una partida física permite gestionar jugadores, introducir y cerrar rondas, acumular puntuaciones y reengancharse entre rondas, sin turnos.
 
