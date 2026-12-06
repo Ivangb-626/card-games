@@ -50,6 +50,7 @@ import { SettingsMenu } from './ui/SettingsMenu'
 import { AccountButton } from './ui/AccountButton'
 import { AccountPage } from './ui/AccountPage'
 import { useAccount } from './ui/useAccount'
+import { useRoomHeartbeat } from './ui/RoomPresence'
 import { routePath, type Route } from './ui/routes'
 import { useRoute } from './ui/useRoute'
 
@@ -119,6 +120,7 @@ const copy = {
       'name-duplicate': 'Ya hay alguien con ese nombre en la sala.',
       'game-started': 'No se puede entrar ahora en esa sala: la partida ha terminado o, en el Chinchón, está a mitad de ronda (se puede entrar entre rondas).',
       'not-host': 'Solo el anfitrión puede hacer eso.',
+      expelled: 'El anfitrión te ha expulsado de esa sala.',
     },
     featured: 'Estados de la mesa',
     featuredText: 'Diseñamos la experiencia alrededor de un estado visible y fácil de corregir.',
@@ -275,6 +277,7 @@ const copy = {
       'name-duplicate': 'Someone in the room already has that name.',
       'game-started': 'You cannot join that room right now: the game is over or, in Chinchón, a round is in progress (you can join between rounds).',
       'not-host': 'Only the host can do that.',
+      expelled: 'The host removed you from that room.',
     },
     featured: 'Table states',
     featuredText: 'The experience is built around visible, recoverable state.',
@@ -433,6 +436,8 @@ function App() {
   const t = copy[language]
   const routeRoomCode = route.name === 'room' ? route.code : null
   const showingRoom = digitalRoom !== null && routeRoomCode === digitalRoom.code
+  // Mientras hay una sala abierta, el servidor sabe que sigues en ella (pausa por ausencia a los 30 s).
+  useRoomHeartbeat(digitalRoom?.id ?? null)
 
   useEffect(() => {
     document.documentElement.lang = language

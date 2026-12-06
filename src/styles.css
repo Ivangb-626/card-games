@@ -872,3 +872,21 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .account-choices.is-colors .account-choice span { width: 24px; height: 24px; border-radius: 50%; }
 .account-sign-out { margin-top: 28px; min-height: 44px; }
 .account-panel .form-error .text-button { min-height: 0; margin: 0 0 0 6px; padding: 0 6px; }
+
+/* Salas: enlace de invitación, ausencias y herramientas del anfitrión */
+.room-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 4px; }
+.room-share-url { max-width: 100%; padding: 8px 10px; overflow-wrap: anywhere; color: var(--muted); background: #10131d; border: 1px solid var(--line); border-radius: 6px; font: 12px 'DM Mono', monospace; }
+.room-share .button { min-height: 44px; font-size: 13px; }
+.room-share-status { color: #79e19b; font-size: 13px; }
+.room-share-status:empty { display: none; }
+.absence-panel { display: grid; gap: 10px; padding: 14px 16px; background: rgba(241,189,66,.08); border: 2px dashed rgba(241,189,66,.55); border-radius: 10px; }
+.absence-title { margin: 0; color: var(--yellow); font-weight: 600; line-height: 1.45; }
+.absence-panel .dc-hint { margin: 0; }
+.absence-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.absence-actions .button, .dc-host-tools .button { min-height: 44px; font-size: 13px; }
+.absence-actions .text-button { margin-top: 0; }
+.dc-host-tools { display: flex; justify-content: flex-end; }
+.room-member .end-game-confirm, .absence-actions .end-game-confirm { grid-column: 1 / -1; }
+.connection-dot.reconnecting { animation: presence-blink 1.2s ease-in-out infinite; }
+@keyframes presence-blink { 50% { opacity: .35; } }
+.no-motion .connection-dot.reconnecting { animation: none; }

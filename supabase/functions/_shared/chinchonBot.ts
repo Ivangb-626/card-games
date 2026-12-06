@@ -92,9 +92,10 @@ function chooseLayOff(state: DigitalChinchonState, botId: string): DigitalAction
 /**
  * Siguiente jugada de algún bot, o `null` si ningún bot tiene que actuar. Es una sola acción cada vez, para que
  * la mesa muestre cada paso: robar, descartar o cerrar, ligar una carta, darse por listo o reengancharse.
+ * `autoPlayIds`: jugadores ausentes por los que el anfitrión ha pedido que juegue el bot (no se reenganchan solos).
  */
-export function nextChinchonBotAction(state: DigitalChinchonState): { botId: string; action: DigitalAction } | null {
-  const bot = (id: string) => isBotSeat(state.seats.find((seat) => seat.id === id))
+export function nextChinchonBotAction(state: DigitalChinchonState, autoPlayIds: string[] = []): { botId: string; action: DigitalAction } | null {
+  const bot = (id: string) => isBotSeat(state.seats.find((seat) => seat.id === id)) || autoPlayIds.includes(id)
 
   if (state.phase === 'playing' && bot(state.activePlayerId)) {
     const botId = state.activePlayerId

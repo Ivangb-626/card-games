@@ -81,16 +81,16 @@
 ## Fase 4 — Partida digital privada
 
 - [x] Crear una sala privada.
-- [ ] Generar invitación mediante código corto y enlace compartible con validez de 24 horas.
+- [x] Generar invitación mediante código corto y enlace compartible con validez de 24 horas.
 - [x] Validar acceso por invitación.
 - [x] Permitir entrar como invitado.
 - [x] Sincronizar estado de la sala.
 - [x] Sincronizar acciones y turnos.
-- [ ] Mostrar estado de conexión.
-- [ ] Mostrar jugadores como ausentes fuera del turno o por elección.
-- [ ] Permitir reincorporación al asiento.
-- [ ] Pausar indefinidamente la partida si no vuelve en 30 segundos.
-- [ ] Permitir al anfitrión jugar temporalmente por el jugador ausente o expulsarlo.
+- [x] Mostrar estado de conexión.
+- [x] Mostrar jugadores como ausentes fuera del turno o por elección.
+- [x] Permitir reincorporación al asiento.
+- [x] Pausar indefinidamente la partida si no vuelve en 30 segundos.
+- [x] Permitir al anfitrión jugar temporalmente por el jugador ausente o expulsarlo.
 - [x] Mantener las mismas mecánicas para anfitrión y demás jugadores.
 - [x] Evitar duplicar jugadores al reconectar.
 - [ ] Persistir eventos, checkpoints y estado mínimo necesario en Supabase Postgres.
@@ -106,13 +106,13 @@
 
 - [x] Desplegar las migraciones y la Edge Function siguiendo `docs/DEPLOY_SUPABASE.md`.
 - [ ] Probar una partida real con dos o más dispositivos.
-- [ ] Enlace compartible con el código de la sala (además del código).
-- [ ] Estado de conexión real de cada jugador (presencia de Realtime).
-- [ ] Pausa automática a los 30 segundos sin volver y reanudación.
-- [ ] Que el anfitrión pueda jugar temporalmente por un ausente o expulsarlo.
+- [x] Enlace compartible con el código de la sala (además del código).
+- [x] Estado de conexión real de cada jugador (latido cada 10 s, migración `20261206130000_room_presence.sql`).
+- [x] Pausa automática a los 30 segundos sin volver y reanudación.
+- [x] Que el anfitrión pueda jugar temporalmente por un ausente o expulsarlo.
 - [ ] Deshacer dentro de la ronda y corrección del anfitrión tras el cierre, con checkpoints por ronda (sin exponer manos ocultas en `room_checkpoints`).
-- [ ] Acabar la partida a mano desde la sala digital, como en el modo físico.
-- [ ] Expulsar o sustituir a quien abandona antes de empezar.
+- [x] Acabar la partida a mano desde la sala digital, como en el modo físico.
+- [x] Expulsar o sustituir a quien abandona antes de empezar.
 - [x] Elegir con qué cartas va atada cada carta, desde un menú o arrastrándola encima de otra (2026-12-05).
 - [x] Mejorar el diseño visual de las cartas de la mesa digital (SVG propio con índices, pips y figuras de sota, caballo y rey).
 - [x] Animar las cartas: reparto, robo, descarte, cierre y ligar. También avisos de turno.
@@ -169,7 +169,7 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [x] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
 - [x] Peticiones de entrada y herramientas del anfitrión.
 - [ ] Verificar la mesa en el navegador con varios jugadores (móvil y escritorio).
-- [ ] Ausencias y pausa con la política general de presencia.
+- [x] Ausencias y pausa con la política general de presencia.
 
 ### Bots en las salas digitales
 

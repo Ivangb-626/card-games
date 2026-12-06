@@ -325,6 +325,16 @@ El modelo mínimo debe distinguir:
 
 Una reconexión válida recupera asiento, identidad local, puntos y estado para continuar desde la siguiente ronda. La sala expira a los 30 minutos.
 
+Implementación (2026-12-06, migración `20261206130000_room_presence.sql`):
+
+- Latido: mientras hay una sala abierta, el cliente llama a `room_heartbeat` cada 10 s, al volver a la pestaña y al recuperar la red. `room_payload` calcula la conexión con `last_seen_at`: conectado hasta 15 s, reconectando hasta 30 s y ausente después. Los bots siempre están conectados.
+- Pausa: mientras la ronda (Chinchón) o la mano (póker) está en juego, si un jugador humano sentado está ausente y nadie juega por él, las Edge Functions rechazan las jugadas con `paused`. Los bots tampoco juegan. Quien hace la petición nunca cuenta como ausente.
+- Chinchón: el anfitrión puede pedir que el bot juegue por el ausente (`set_room_member_auto_play`); el bot solo ve lo que vería ese jugador. Al volver, el latido le devuelve el control. También puede expulsarlo (acción `expel`): sus cartas vuelven boca abajo al fondo del mazo, la ronda sigue sin él y, si quedan menos de dos, la partida termina. Si se expulsa a quien cerró mientras los demás ligan, esa ronda no cuenta.
+- Póker: el anfitrión actúa por el ausente (solo pasar o retirarse) o lo expulsa, como ya se hacía; las demás jugadas esperan.
+- Antes de empezar, el anfitrión puede expulsar a cualquiera (`expel_room_member`): su asiento queda libre y no puede volver a entrar en esa sala (`room_expelled`).
+- El anfitrión del Chinchón puede acabar la partida en cualquier momento (acción `end-game`), como en el modo físico: la ronda en curso no cuenta.
+- La sala muestra el enlace de invitación con botón para compartirlo (menú del móvil) o copiarlo.
+
 ## Persistencia e invitaciones
 
 - La identidad temporal se mantiene en el dispositivo mediante almacenamiento local persistente.

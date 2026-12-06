@@ -22,6 +22,25 @@ type Member = {
   auth_user_id: string | null
   is_host: boolean
   is_bot: boolean
+  last_seen_at: string
+  expelled: boolean
+}
+
+/** Tras 30 s sin latido un jugador está ausente y la mano queda en pausa (`room_presence`). */
+const ABSENT_AFTER_MS = 30_000
+
+/** Jugadas normales: con un jugador ausente se paran y solo quedan las herramientas del anfitrión. */
+const PLAY_ACTIONS = new Set(['fold', 'check', 'call', 'bet', 'raise', 'all-in', 'undo', 'start-hand', 'bot-step'])
+
+/** Jugadores sentados ausentes durante una mano. Los bots y quien hace la petición nunca cuentan. */
+function absentPlayers(state: DigitalPokerState, members: Member[], callerId: string): string[] {
+  if (state.poker.phase === 'between-hands' || state.poker.phase === 'finished') return []
+  const now = Date.now()
+  const seated = new Set(state.poker.players.filter((player) => player.status === 'playing').map((player) => player.id))
+  return members
+    .filter((member) => !member.is_bot && !member.expelled && member.id !== callerId && seated.has(member.id))
+    .filter((member) => now - new Date(member.last_seen_at).getTime() > ABSENT_AFTER_MS)
+    .map((member) => member.id)
 }
 
 const corsHeaders = {
@@ -174,7 +193,7 @@ Deno.serve(async (request) => {
 
   const { data: memberRows } = await admin
     .from('room_members')
-    .select('id, display_name, seat, auth_user_id, is_host, is_bot')
+    .select('id, display_name, seat, auth_user_id, is_host, is_bot, last_seen_at, expelled')
     .eq('room_id', roomId)
     .order('seat')
   const members = (memberRows ?? []) as Member[]
@@ -194,6 +213,10 @@ Deno.serve(async (request) => {
 
   const { data: game } = await admin.from('room_games').select('state, version').eq('room_id', roomId).maybeSingle()
   if (!game) return json({ error: 'game-not-started' }, 409)
+
+  // En pausa por ausencia el anfitrión puede actuar por el ausente (pasar o retirarse), expulsarlo o anular la mano.
+  const absent = absentPlayers(game.state as DigitalPokerState, members, me.id)
+  if (absent.length > 0 && PLAY_ACTIONS.has(action.type)) return json({ error: 'paused', absent }, 409)
 
   if (action.type === 'bot-step') {
     const state = game.state as DigitalPokerState

@@ -23,6 +23,7 @@ import {
   canStartNextRound,
   closeRound,
   createScoreboard,
+  endGame,
   getActivePlayers,
   isGameFinished,
   rejoinPlayer,
@@ -114,6 +115,10 @@ export type DigitalAction =
   | { type: 'rejoin' }
   | { type: 'start-next-round' }
   | { type: 'ready-next-round' }
+  /** Anfitrión: saca de la partida a un jugador (por ejemplo, ausente). */
+  | { type: 'expel'; playerId: string }
+  /** Anfitrión: acaba la partida ahora, como en el modo físico. */
+  | { type: 'end-game' }
 
 export type DigitalError =
   | 'player-count'
@@ -134,6 +139,7 @@ export type DigitalError =
   | 'host-cannot-ready'
   | 'cannot-start-round'
   | 'first-lap'
+  | 'cannot-expel-host'
 
 export type DigitalResult =
   | { ok: true; state: DigitalChinchonState }
@@ -424,6 +430,73 @@ function beginNextRound(state: DigitalChinchonState, random: Random): DigitalRes
   return { ok: true, state: dealRound({ ...state, scoreboard }, nextActiveAfter(state.seats, active, state.starterId), random) }
 }
 
+/** Quita al jugador del marcador: deja de contar para ganar o perder. */
+function withoutScoreboardPlayer(scoreboard: PhysicalGame, playerId: string): PhysicalGame {
+  const omit = <T,>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([id]) => id !== playerId))
+  return {
+    ...scoreboard,
+    players: scoreboard.players.filter((player) => player.id !== playerId),
+    scores: omit(scoreboard.scores),
+    roundScores: omit(scoreboard.roundScores),
+    rejoins: omit(scoreboard.rejoins),
+  }
+}
+
+/**
+ * Saca a un jugador de la partida. Sus cartas vuelven boca abajo al fondo del mazo y la ronda sigue sin él; si
+ * quedan menos de dos jugadores, la partida termina. Si estaba ligando, se retiran sus cartas ligadas cuando
+ * no rompen lo que otros han seguido ampliando.
+ */
+function expelPlayer(state: DigitalChinchonState, playerId: string): DigitalResult {
+  if (playerId === state.hostId) return fail('cannot-expel-host')
+  if (!state.seats.some((seat) => seat.id === playerId)) return fail('not-a-player')
+  const turnOrder = state.turnOrder.filter((id) => id !== playerId)
+  const hands = Object.fromEntries(Object.entries(state.hands).filter(([id]) => id !== playerId))
+  const returned = state.phase === 'playing' || state.phase === 'laying-off' ? state.hands[playerId] ?? [] : []
+  let next: DigitalChinchonState = {
+    ...state,
+    seats: state.seats.filter((seat) => seat.id !== playerId),
+    scoreboard: withoutScoreboardPlayer(state.scoreboard, playerId),
+    hands,
+    turnOrder,
+    deck: [...state.deck, ...returned.filter((card) => !state.closing?.layOffs.some((item) => item.card.id === card.id))],
+    nextRoundReady: state.nextRoundReady.filter((id) => id !== playerId),
+    revealed: state.revealed?.filter((hand) => hand.playerId !== playerId) ?? null,
+  }
+
+  if (state.phase === 'playing' && state.activePlayerId === playerId) {
+    next = { ...next, activePlayerId: nextActiveAfter(state.seats, turnOrder, playerId), hasDrawn: false }
+  }
+  if (state.phase === 'laying-off' && state.closing) {
+    const layOffs = state.closing.layOffs.filter((item) => item.playerId !== playerId)
+    const kept = replayLayOffs(state.closing.melds, layOffs) ? layOffs : state.closing.layOffs
+    next = { ...next, closing: { ...state.closing, layOffs: kept, ready: state.closing.ready.filter((id) => id !== playerId) } }
+  }
+
+  const stillPlaying = state.phase === 'playing' || state.phase === 'laying-off' ? turnOrder : getActivePlayers(next.scoreboard).map((player) => player.id)
+  if (stillPlaying.length < DIGITAL_MIN_PLAYERS) return endGameNow(next)
+  if (next.phase === 'laying-off' && next.closing) {
+    const closing = next.closing
+    // Si quien cerró se ha ido o ya no queda nadie por ligar, la ronda se puntúa.
+    const waiting = turnOrder.filter((id) => id !== closing.closerId && !closing.ready.includes(id))
+    if (!turnOrder.includes(closing.closerId)) return endRoundWithoutCloser(next)
+    if (waiting.length === 0) return { ok: true, state: finishRound(next) }
+  }
+  return { ok: true, state: next }
+}
+
+/** Quien cerró ha sido expulsado: la ronda no cuenta y se pasa a la siguiente. */
+function endRoundWithoutCloser(state: DigitalChinchonState): DigitalResult {
+  return { ok: true, state: { ...state, closing: null, revealed: [], phase: 'round-ended', nextRoundReady: [] } }
+}
+
+/** La partida termina ahora, sin contar la ronda en curso, como «Acabar partida» del modo físico. */
+function endGameNow(state: DigitalChinchonState): DigitalResult {
+  const ended = endGame(state.scoreboard)
+  const scoreboard = ended.ok ? ended.game : state.scoreboard
+  return { ok: true, state: { ...state, scoreboard, phase: 'finished', closing: null, nextRoundReady: [] } }
+}
+
 export function applyDigitalAction(
   state: DigitalChinchonState,
   playerId: string,
@@ -467,6 +540,12 @@ export function applyDigitalAction(
       if (state.phase !== 'round-ended') return fail('invalid-phase')
       if (playerId !== state.hostId) return fail('not-host')
       return beginNextRound(state, random)
+    }
+    case 'expel':
+    case 'end-game': {
+      if (playerId !== state.hostId) return fail('not-host')
+      if (state.phase === 'finished') return fail('invalid-phase')
+      return action.type === 'expel' ? expelPlayer(state, action.playerId) : endGameNow(state)
     }
     case 'ready-next-round': {
       if (state.phase !== 'round-ended') return fail('invalid-phase')

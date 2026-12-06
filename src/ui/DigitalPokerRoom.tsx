@@ -18,7 +18,7 @@ import { evaluatePokerHand } from '../domain/pokerHands'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
 import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
-import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
+import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import {
   loadPokerSnapshot,
   sendPokerAction,
@@ -30,6 +30,7 @@ import { digitalPokerCopy, handValueName } from './digitalPokerCopy'
 import type { Language } from './language'
 import { pokerCopy } from './physicalPokerCopy'
 import { PlayerAvatar } from './PlayerAvatar'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { PokerAdminLog } from './PokerAdminLog'
 import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
@@ -128,7 +129,12 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
 
   // Cuando le toca a un bot, cualquier jugador de la sala pide al servidor que juegue; si dos lo piden a la vez,
   // el servidor solo acepta una jugada.
-  const botTurn = poker?.phase === 'betting' && !poker.paused && hand?.activePlayerId
+  // Presencia: con un jugador sentado ausente durante la mano, la mano queda en pausa (el anfitrión puede actuar por él).
+  const inHand = poker !== null && poker.phase !== 'between-hands' && poker.phase !== 'finished'
+  const seatedIds = poker?.players.filter((player) => player.status === 'playing').map((player) => player.id) ?? []
+  const absent = inHand ? absentPlayers(room.members, seatedIds, memberId) : []
+  const p = presenceCopy[language]
+  const botTurn = poker?.phase === 'betting' && !poker.paused && absent.length === 0 && hand?.activePlayerId
     ? (view?.bots ?? []).includes(hand.activePlayerId)
     : false
   // Si la jugada del bot falla (por ejemplo, sin conexión), la mesa no cambia: se vuelve a pedir al rato.
@@ -199,6 +205,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           <>
             <h1>{d.room(room.code)}</h1>
             <p>{d.shareCode}</p>
+            <ShareRoomLink code={room.code} language={language} />
             <div className="room-members" aria-label={d.players}>
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
@@ -210,6 +217,16 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                     <button className="text-button" type="button" disabled={pending} onClick={() => void changeBots(() => removeBotInSupabase(room.id, member.id))}>
                       {d.removeBot(member.name)}
                     </button>
+                  )}
+                  {!member.isBot && !member.isHost && isHost && (
+                    <ConfirmButton
+                      label={p.expel(member.name)}
+                      question={p.expelBeforeStartConfirm(member.name)}
+                      confirmLabel={p.confirmExpel}
+                      cancelLabel={p.cancel}
+                      disabled={pending}
+                      onConfirm={() => void changeBots(() => expelMemberInSupabase(room.id, member.id))}
+                    />
                   )}
                 </article>
               ))}
@@ -481,6 +498,14 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
       </header>
 
       {poker.paused && <div className="poker-banner is-paused" role="status"><p>{t.paused}</p></div>}
+      <AbsencePanel
+        language={language}
+        absent={absent}
+        autoPlayed={[]}
+        isHost={isHost}
+        pending={pending}
+        onExpel={(playerId) => void run({ type: 'expel', playerId })}
+      />
 
       {(hand || view.board.length > 0) && (
         <section className="pk-board" aria-label={d.board}>

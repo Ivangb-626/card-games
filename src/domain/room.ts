@@ -10,6 +10,10 @@ export type RoomMember = {
   /** Avatar y color del perfil; vacíos para invitados, bots y salas anteriores a las cuentas. */
   avatar?: string | null
   color?: string | null
+  /** Ausente por quien el anfitrión ha pedido que juegue el bot hasta que vuelva. */
+  autoPlay?: boolean
+  /** Expulsado con la partida empezada: ya no juega. */
+  expelled?: boolean
 }
 
 export type RoomGameType = 'chinchon' | 'poker'

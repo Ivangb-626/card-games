@@ -376,3 +376,43 @@ describe('Digital Chinchón public view', () => {
     for (const hidden of [...state.hands.beto, ...state.deck]) expect(serialized).not.toContain(`"${hidden.id}"`)
   })
 })
+
+describe('Digital Chinchón host tools', () => {
+  it('lets only the host expel a player, returning their cards to the deck', () => {
+    const game = start()
+    expect(applyDigitalAction(game, 'beto', { type: 'expel', playerId: 'carla' })).toEqual({ ok: false, error: 'not-host' })
+    expect(applyDigitalAction(game, 'host', { type: 'expel', playerId: 'host' })).toEqual({ ok: false, error: 'cannot-expel-host' })
+    const expelled = act(game, 'host', { type: 'expel', playerId: 'carla' })
+    expect(expelled.seats.map((seat) => seat.id)).toEqual(['host', 'beto'])
+    expect(expelled.turnOrder).toEqual(['host', 'beto'])
+    expect(expelled.hands.carla).toBeUndefined()
+    expect(expelled.deck).toHaveLength(game.deck.length + 7)
+    expect(expelled.scoreboard.players.map((player) => player.id)).toEqual(['host', 'beto'])
+  })
+
+  it('passes the turn on when the active player is expelled', () => {
+    let game = start()
+    game = act(game, 'host', { type: 'draw-deck' })
+    game = act(game, 'host', { type: 'discard', cardId: game.hands.host[0].id })
+    expect(game.activePlayerId).toBe('beto')
+    const next = act(game, 'host', { type: 'expel', playerId: 'beto' })
+    expect(next.activePlayerId).toBe('carla')
+    expect(next.hasDrawn).toBe(false)
+  })
+
+  it('finishes the game when fewer than two players are left', () => {
+    const game = start(seats.slice(0, 2))
+    const finished = act(game, 'host', { type: 'expel', playerId: 'beto' })
+    expect(finished.phase).toBe('finished')
+    expect(finished.scoreboard.players.map((player) => player.id)).toEqual(['host'])
+  })
+
+  it('lets the host end the game at any moment', () => {
+    const game = start()
+    expect(applyDigitalAction(game, 'beto', { type: 'end-game' })).toEqual({ ok: false, error: 'not-host' })
+    const ended = act(game, 'host', { type: 'end-game' })
+    expect(ended.phase).toBe('finished')
+    expect(ended.scoreboard.ended).toBe(true)
+    expect(applyDigitalAction(ended, 'host', { type: 'end-game' })).toEqual({ ok: false, error: 'invalid-phase' })
+  })
+})

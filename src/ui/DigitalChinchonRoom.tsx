@@ -30,9 +30,10 @@ import {
   type GameAction,
   type GameSnapshot,
 } from '../infrastructure/supabase/gameRepository'
-import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
+import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase, setMemberAutoPlayInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
 
@@ -145,6 +146,8 @@ const copy = {
       'invalid-meld': 'No puedes devolver esa carta: otra carta ligada depende de ella.',
       'already-ready': 'Ya has marcado «Listo».',
       'not-host': 'Solo el anfitrión puede hacer eso.',
+      paused: 'La partida está en pausa hasta que vuelva quien falta.',
+      'cannot-expel-host': 'No se puede expulsar al anfitrión.',
       'version-conflict': 'La mesa ha cambiado mientras jugabas. Vuelve a intentarlo.',
       'not-configured': 'Supabase no está configurado en este entorno.',
       network: 'No se pudo contactar con el servidor. Comprueba la conexión.',
@@ -246,6 +249,8 @@ const copy = {
       'invalid-meld': "You can't take that card back: another laid-off card depends on it.",
       'already-ready': 'You are already marked as ready.',
       'not-host': 'Only the host can do that.',
+      paused: 'The game is paused until whoever is missing comes back.',
+      'cannot-expel-host': 'The host cannot be removed.',
       'version-conflict': 'The table changed while you were playing. Try again.',
       'not-configured': 'Supabase is not configured here.',
       network: 'Could not reach the server. Check your connection.',
@@ -378,9 +383,12 @@ function FlyingCard({ draw }: { draw: DrawEvent & { key: number } }) {
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
 const BOT_DELAY_MS = 900
 
-/** Indica si algún bot tiene que actuar según la vista común: jugar su turno, ligar o reengancharse. */
-function botPending(view: DigitalPublicView): boolean {
-  const isBot = (id: string) => view.seats.some((seat) => seat.id === id && seat.bot)
+/**
+ * Indica si algún bot tiene que actuar según la vista común: jugar su turno, ligar o reengancharse.
+ * `autoPlayIds`: ausentes por los que juega el bot a petición del anfitrión.
+ */
+function botPending(view: DigitalPublicView, autoPlayIds: string[]): boolean {
+  const isBot = (id: string) => view.seats.some((seat) => seat.id === id && seat.bot) || autoPlayIds.includes(id)
   if (view.phase === 'playing') return isBot(view.activePlayerId)
   if (view.phase === 'laying-off' && view.closing) {
     const closing = view.closing
@@ -438,9 +446,15 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     void sendGameAction(room.id, { type: 'join-game' }).then(() => reload())
   }, [seatedInGame, snapshot?.view.phase, room.id, reload])
 
+  // Presencia: con un jugador ausente la partida está en pausa hasta que vuelva o el anfitrión actúe.
+  const inRound = snapshot?.view.phase === 'playing' || snapshot?.view.phase === 'laying-off'
+  const absent = inRound ? absentPlayers(room.members, snapshot.view.seats.map((seat) => seat.id), memberId) : []
+  const autoPlayed = room.members.filter((member) => member.autoPlay && !member.expelled && snapshot?.view.seats.some((seat) => seat.id === member.id))
+  const autoPlayIds = autoPlayed.map((member) => member.id)
+
   // Cuando le toca a un bot, cualquier jugador de la sala pide al servidor que juegue. Si dos lo piden a la vez,
   // el servidor solo acepta una jugada.
-  const pendingBot = snapshot ? botPending(snapshot.view) : false
+  const pendingBot = snapshot && absent.length === 0 ? botPending(snapshot.view, autoPlayIds) : false
   // Si la jugada del bot falla (por ejemplo, sin conexión), la mesa no cambia: se vuelve a pedir al rato.
   const [botRetry, setBotRetry] = useState(0)
   useEffect(() => {
@@ -480,6 +494,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   }
 
   const view = snapshot?.view ?? null
+  const p = presenceCopy[language]
+  const setAutoPlay = (targetId: string, on: boolean) => void changeBots(() => setMemberAutoPlayInSupabase(room.id, targetId, on))
 
   // Robo de otro jugador o propio en este render: la carta vuela desde donde se cogió y un aviso lo cuenta.
   const previousView = useRef<DigitalPublicView | null>(null)
@@ -511,6 +527,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     <>
       <h1>{t.room(room.code)}</h1>
       <p>{t.shareCode}</p>
+      <ShareRoomLink code={room.code} language={language} />
       <div className="room-members" aria-label={t.players}>
         {room.members.map((member) => (
           <article className="room-member" key={member.id}>
@@ -522,6 +539,16 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               <button className="text-button" type="button" disabled={pending} onClick={() => void changeBots(() => removeBotInSupabase(room.id, member.id))}>
                 {t.removeBot(member.name)}
               </button>
+            )}
+            {!member.isBot && !member.isHost && isHost && (
+              <ConfirmButton
+                label={p.expel(member.name)}
+                question={p.expelBeforeStartConfirm(member.name)}
+                confirmLabel={p.confirmExpel}
+                cancelLabel={p.cancel}
+                disabled={pending}
+                onConfirm={() => void changeBots(() => expelMemberInSupabase(room.id, member.id))}
+              />
             )}
           </article>
         ))}
@@ -873,6 +900,16 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
       </div>
 
+      <AbsencePanel
+        language={language}
+        absent={absent}
+        autoPlayed={autoPlayed}
+        isHost={isHost}
+        pending={pending}
+        onAutoPlay={setAutoPlay}
+        onExpel={(targetId) => void run({ type: 'expel', playerId: targetId })}
+      />
+
       <ol className="dc-seats" aria-label={t.players}>
         {view.seats.map((seat) => {
           const out = isPlayerEliminated(view.scoreboard, seat.id)
@@ -1165,6 +1202,20 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
             </div>
           )}
         </>
+      )}
+
+      {me === view.hostId && (
+        <div className="dc-host-tools">
+          <ConfirmButton
+            className="button secondary"
+            label={p.endGame}
+            question={p.endGameConfirm}
+            confirmLabel={p.confirmEnd}
+            cancelLabel={p.cancel}
+            disabled={pending}
+            onConfirm={() => void run({ type: 'end-game' })}
+          />
+        </div>
       )}
 
       {error && <p className="form-error" role="alert">{error}</p>}

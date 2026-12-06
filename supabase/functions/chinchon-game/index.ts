@@ -23,6 +23,23 @@ type Member = {
   auth_user_id: string | null
   is_host: boolean
   is_bot: boolean
+  last_seen_at: string
+  auto_play: boolean
+  expelled: boolean
+}
+
+/** Tras 30 s sin latido un jugador está ausente y la partida queda en pausa (`room_presence`). */
+const ABSENT_AFTER_MS = 30_000
+
+/** Jugadores de la partida ausentes por los que nadie juega: mientras haya alguno, la partida está en pausa. */
+function absentPlayers(state: DigitalChinchonState, members: Member[], callerId: string): string[] {
+  if (state.phase !== 'playing' && state.phase !== 'laying-off') return []
+  const now = Date.now()
+  return members
+    .filter((member) => !member.is_bot && !member.auto_play && !member.expelled && member.id !== callerId)
+    .filter((member) => state.seats.some((seat) => seat.id === member.id))
+    .filter((member) => now - new Date(member.last_seen_at).getTime() > ABSENT_AFTER_MS)
+    .map((member) => member.id)
 }
 
 const corsHeaders = {
@@ -79,6 +96,12 @@ function readAction(value: unknown): GameAction | null {
     case 'discard':
     case 'take-back':
       return withCard ? { type: candidate.type, cardId: candidate.cardId as string } : null
+    case 'end-game':
+      return { type: 'end-game' }
+    case 'expel':
+      return typeof candidate.playerId === 'string' && candidate.playerId.length > 0 && candidate.playerId.length < 40
+        ? { type: 'expel', playerId: candidate.playerId }
+        : null
     case 'close': {
       if (!withCard) return null
       if (candidate.jokerEnd !== undefined && candidate.jokerEnd !== 'low' && candidate.jokerEnd !== 'high') return null
@@ -170,11 +193,11 @@ Deno.serve(async (request) => {
 
   const { data: memberRows } = await admin
     .from('room_members')
-    .select('id, display_name, seat, auth_user_id, is_host, is_bot')
+    .select('id, display_name, seat, auth_user_id, is_host, is_bot, last_seen_at, auto_play, expelled')
     .eq('room_id', roomId)
     .order('seat')
   const members = (memberRows ?? []) as Member[]
-  const me = members.find((member) => !member.is_bot && member.auth_user_id === userData.user.id)
+  const me = members.find((member) => !member.is_bot && !member.expelled && member.auth_user_id === userData.user.id)
   if (!me) return json({ error: 'not-a-player' }, 403)
 
   if (action.type === 'start-game') {
@@ -193,14 +216,27 @@ Deno.serve(async (request) => {
 
   // Quien haya entrado en la sala con la partida empezada se sienta entre rondas.
   const current = game.state as DigitalChinchonState
-  const seated = addLateSeats(current, members.filter((member) => !member.is_bot).map((member) => ({ id: member.id, name: member.display_name })))
+  const seated = addLateSeats(current, members.filter((member) => !member.is_bot && !member.expelled).map((member) => ({ id: member.id, name: member.display_name })))
   if (action.type === 'join-game') {
     if (seated === current) return json({ ok: true, version: game.version })
     return saveGame(admin, roomId, Number(game.version), seated, me.id, 'chinchon_player_joined', {})
   }
 
+  // En pausa solo se admiten las herramientas del anfitrión: jugar por el ausente (en la sala), expulsarlo o acabar.
+  const absent = absentPlayers(seated, members, me.id)
+  if (absent.length > 0 && action.type !== 'expel' && action.type !== 'end-game') return json({ error: 'paused', absent }, 409)
+
+  if (action.type === 'expel') {
+    const result = applyDigitalAction(seated, me.id, action, secureRandom)
+    if (!result.ok) return json({ error: result.error }, 400)
+    const response = await saveGame(admin, roomId, Number(game.version), result.state, me.id, 'chinchon_expel', { ...action })
+    if (response.ok) await admin.from('room_members').update({ expelled: true, auto_play: false }).eq('id', action.playerId).eq('room_id', roomId)
+    return response
+  }
+
   if (action.type === 'bot-step') {
-    const move = nextChinchonBotAction(seated)
+    const autoPlayIds = members.filter((member) => member.auto_play && !member.expelled).map((member) => member.id)
+    const move = nextChinchonBotAction(seated, autoPlayIds)
     if (!move) return json({ ok: true, version: game.version, idle: true })
     const played = applyDigitalAction(seated, move.botId, move.action, secureRandom)
     if (!played.ok) return json({ error: played.error }, 400)
