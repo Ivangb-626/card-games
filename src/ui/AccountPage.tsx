@@ -13,6 +13,8 @@ import {
 import {
   accountRedirectUrl,
   confirmSignUpCode,
+  removeProfilePhoto,
+  uploadProfilePhoto,
   requestPasswordReset,
   resendSignUpEmail,
   setAccountPassword,
@@ -23,6 +25,7 @@ import {
 } from '../infrastructure/supabase/accountRepository'
 import type { Language } from './language'
 import { AVATAR_GLYPHS, COLOR_VALUES, PlayerAvatar } from './PlayerAvatar'
+import { prepareProfilePhoto, type PhotoError } from './profilePhoto'
 import type { AccountController } from './useAccount'
 
 const copy = {
@@ -71,6 +74,20 @@ const copy = {
     avatar: 'Avatar',
     color: 'Color de jugador',
     preview: 'Así te verán en la mesa',
+    photo: 'Foto de perfil',
+    photoHint: 'Opcional. Se recorta en cuadrado y la ven los demás en la mesa en lugar del avatar.',
+    uploadPhoto: 'Subir foto',
+    changePhoto: 'Cambiar foto',
+    removePhoto: 'Quitar foto',
+    uploadingPhoto: 'Subiendo…',
+    photoSaved: 'Foto guardada.',
+    photoRemoved: 'Foto quitada.',
+    photoFailed: 'No se pudo guardar la foto. Comprueba la conexión.',
+    photoErrors: {
+      'not-image': 'Elige una imagen.',
+      'too-big': 'La imagen es demasiado grande (máximo 15 MB).',
+      unreadable: 'No se pudo leer la imagen.',
+    } satisfies Record<PhotoError, string>,
     saveProfile: 'Guardar perfil',
     savingProfile: 'Guardando…',
     profileSaved: 'Perfil guardado.',
@@ -157,6 +174,20 @@ const copy = {
     avatar: 'Avatar',
     color: 'Player colour',
     preview: 'How others see you at the table',
+    photo: 'Profile photo',
+    photoHint: 'Optional. It is cropped square and others see it at the table instead of the avatar.',
+    uploadPhoto: 'Upload photo',
+    changePhoto: 'Change photo',
+    removePhoto: 'Remove photo',
+    uploadingPhoto: 'Uploading…',
+    photoSaved: 'Photo saved.',
+    photoRemoved: 'Photo removed.',
+    photoFailed: 'The photo could not be saved. Check your connection.',
+    photoErrors: {
+      'not-image': 'Pick an image.',
+      'too-big': 'The image is too big (15 MB at most).',
+      unreadable: 'The image could not be read.',
+    } satisfies Record<PhotoError, string>,
     saveProfile: 'Save profile',
     savingProfile: 'Saving…',
     profileSaved: 'Profile saved.',
@@ -263,7 +294,7 @@ function PasswordForm({ t, onSaved }: { t: Copy; onSaved: () => void }) {
 /** Pantalla de cuenta: iniciar sesión, crear cuenta, recuperar la contraseña, editar el perfil y cerrar sesión. */
 export function AccountPage({ language, controller, guestName, accountPath }: Props) {
   const t = copy[language]
-  const { account, profile, saveProfile, recovering, finishRecovery, linkError, clearLinkError } = controller
+  const { account, profile, saveProfile, setPhoto, recovering, finishRecovery, linkError, clearLinkError } = controller
   const redirectTo = accountRedirectUrl(accountPath)
   const [mode, setMode] = useState<'sign-in' | 'sign-up' | 'reset'>('sign-in')
   const [email, setEmail] = useState('')
@@ -347,7 +378,7 @@ export function AccountPage({ language, controller, guestName, accountPath }: Pr
     void run(async () => {
       const checked = validateProfile(draft)
       if (!checked.ok) return { tone: 'error', text: t.profileErrors[checked.error] }
-      return await saveProfile(checked.profile)
+      return await saveProfile({ ...checked.profile, photoUrl: draft.photoUrl ?? null })
         ? { tone: 'success', text: t.profileSaved }
         : { tone: 'error', text: t.profileSaveFailed }
     })
@@ -405,11 +436,50 @@ export function AccountPage({ language, controller, guestName, accountPath }: Pr
         {!draft ? <p className="room-status" role="status">{t.loading}</p> : (
           <form className="account-form" onSubmit={submitProfile} noValidate>
             <div className="account-preview">
-              <PlayerAvatar name={draft.displayName} avatar={draft.avatar} color={draft.color} size="large" />
+              <PlayerAvatar name={draft.displayName} avatar={draft.avatar} color={draft.color} photoUrl={draft.photoUrl} size="large" />
               <span>
                 <small>{t.preview}</small>
                 <strong>{draft.displayName || '—'}</strong>
               </span>
+            </div>
+            <div className="account-field">
+              <span className="account-field-label">{t.photo}</span>
+              <div className="account-photo-actions">
+                <label className="button secondary account-photo-upload">
+                  {pending ? t.uploadingPhoto : draft.photoUrl ? t.changePhoto : t.uploadPhoto}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={pending}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (!file || account.kind !== 'signed-in') return
+                      const userId = account.userId
+                      void run(async () => {
+                        const prepared = await prepareProfilePhoto(file)
+                        if (!prepared.ok) return { tone: 'error', text: t.photoErrors[prepared.error] }
+                        const uploaded = await uploadProfilePhoto(userId, prepared.photo)
+                        if (!uploaded.ok) return { tone: 'error', text: t.photoFailed }
+                        setPhoto(uploaded.url)
+                        return { tone: 'success', text: t.photoSaved }
+                      })
+                    }}
+                  />
+                </label>
+                {draft.photoUrl && (
+                  <button className="text-button" type="button" disabled={pending} onClick={() => {
+                    if (account.kind !== 'signed-in') return
+                    const userId = account.userId
+                    void run(async () => {
+                      if (!await removeProfilePhoto(userId)) return { tone: 'error', text: t.photoFailed }
+                      setPhoto(null)
+                      return { tone: 'success', text: t.photoRemoved }
+                    })
+                  }}>{t.removePhoto}</button>
+                )}
+              </div>
+              <small>{t.photoHint}</small>
             </div>
             <Field id="account-display-name" label={t.displayName}>
               <input id="account-display-name" value={draft.displayName} maxLength={PROFILE_NAME_MAX} autoComplete="nickname" onChange={(event) => setDraft({ ...draft, displayName: event.target.value })} />

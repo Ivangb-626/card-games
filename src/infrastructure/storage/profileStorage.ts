@@ -14,7 +14,8 @@ export function loadCachedProfile(): CachedProfile | null {
     const profile = saved.profile
     if (saved.version !== STORAGE_VERSION || typeof saved.userId !== 'string' || !profile) return null
     if (typeof profile.displayName !== 'string' || !isProfileAvatar(profile.avatar) || !isProfileColor(profile.color)) return null
-    return { userId: saved.userId, profile: { displayName: profile.displayName, avatar: profile.avatar, color: profile.color } }
+    const photoUrl = typeof profile.photoUrl === 'string' ? profile.photoUrl : null
+    return { userId: saved.userId, profile: { displayName: profile.displayName, avatar: profile.avatar, color: profile.color, photoUrl } }
   } catch {
     return null
   }

@@ -13,6 +13,8 @@ export type Profile = {
   displayName: string
   avatar: ProfileAvatar
   color: ProfileColor
+  /** Foto subida por el jugador; si la hay, se muestra en lugar del avatar predefinido. */
+  photoUrl?: string | null
 }
 
 export type ProfileError = 'name-empty' | 'name-too-long' | 'invalid-avatar' | 'invalid-color'

@@ -11,7 +11,7 @@ export function loadSavedSettings(): unknown {
   }
 }
 
-export function saveSettings(settings: { theme: string; felt: string; cardBack: string; updatedAt: number }): boolean {
+export function saveSettings(settings: { theme: string; felt: string; cardBack: string; cardFace: string; updatedAt: number }): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
     return true

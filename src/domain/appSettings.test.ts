@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newestSettings, readSettings, type AppSettings } from './appSettings'
 
-const base: AppSettings = { language: 'es', animations: true, theme: 'system', felt: 'classic', cardBack: 'classic', updatedAt: 10 }
+const base: AppSettings = { language: 'es', animations: true, theme: 'system', felt: 'classic', cardBack: 'classic', cardFace: 'classic', updatedAt: 10 }
 
 describe('app settings', () => {
   it('keeps valid saved values and falls back on the rest', () => {

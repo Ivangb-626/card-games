@@ -31,11 +31,21 @@ type Props = {
   name: string
   avatar?: string | null
   color?: string | null
+  /** Foto de perfil: si la hay, sustituye al avatar predefinido. */
+  photoUrl?: string | null
   size?: 'small' | 'large'
 }
 
 /** Avatar del jugador. Sin perfil (invitados y bots) muestra la inicial del nombre en gris. */
-export function PlayerAvatar({ name, avatar, color, size = 'small' }: Props) {
+export function PlayerAvatar({ name, avatar, color, photoUrl, size = 'small' }: Props) {
+  if (photoUrl) {
+    const ring = isProfileColor(color) ? COLOR_VALUES[color] : undefined
+    return (
+      <span className={`player-avatar is-${size} has-photo`} style={ring ? { '--player-color': ring } as CSSProperties : undefined} aria-hidden="true">
+        <img src={photoUrl} alt="" loading="lazy" decoding="async" />
+      </span>
+    )
+  }
   const glyph = isProfileAvatar(avatar) ? AVATAR_GLYPHS[avatar] : (name.trim()[0] ?? '?').toUpperCase()
   const tint = isProfileColor(color) ? COLOR_VALUES[color] : undefined
   return (

@@ -75,7 +75,7 @@ export const ratscrewCopy = {
   },
 } as const
 
-export type RatscrewSeatInfo = { id: string; name: string; avatar?: string | null; color?: string | null }
+export type RatscrewSeatInfo = { id: string; name: string; avatar?: string | null; color?: string | null; avatarUrl?: string | null }
 
 function PileCard({ card, language, index }: { card: PokerCard; language: Language; index: number }) {
   return (
@@ -132,7 +132,7 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice }
           return (
             <li key={player.id} className={`rs-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}${meIds.includes(player.id) ? ' is-me' : ''}`} aria-current={active ? 'true' : undefined}>
               <strong className="member-name">
-                <PlayerAvatar name={player.name} avatar={seat?.avatar} color={seat?.color} />
+                <PlayerAvatar name={player.name} avatar={seat?.avatar} color={seat?.color} photoUrl={seat?.avatarUrl} />
                 {player.name}{meIds.length === 1 && meIds[0] === player.id ? ` (${t.you})` : ''}
               </strong>
               <span className="rs-seat-count">{out ? t.out : count === 0 ? t.noCards : t.cards(count)}</span>

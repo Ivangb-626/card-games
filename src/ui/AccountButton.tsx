@@ -23,7 +23,7 @@ export function AccountButton({ language, profile, pending, link }: Props) {
   return (
     <a className={`settings-button account-button${pending ? ' is-pending' : ''}`} aria-label={label} title={label} {...link}>
       {profile ? (
-        <PlayerAvatar name={profile.displayName} avatar={profile.avatar} color={profile.color} />
+        <PlayerAvatar name={profile.displayName} avatar={profile.avatar} color={profile.color} photoUrl={profile.photoUrl} />
       ) : (
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M12 12.2a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />

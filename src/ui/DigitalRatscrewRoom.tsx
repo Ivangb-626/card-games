@@ -186,7 +186,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
-                  <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
+                  <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{t.host}</span>}
                   {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
                   {member.isBot && isHost && (
@@ -233,7 +233,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
 
   const seats = view.players.map((player) => {
     const member = room.members.find((candidate) => candidate.id === player.id)
-    return { id: player.id, name: member?.name ?? player.name, avatar: member?.avatar, color: member?.color }
+    return { id: player.id, name: member?.name ?? player.name, avatar: member?.avatar, color: member?.color, avatarUrl: member?.avatarUrl }
   })
 
   return (

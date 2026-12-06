@@ -162,7 +162,7 @@ export type ProfileLoadResult =
 export async function loadProfileFromSupabase(userId: string): Promise<ProfileLoadResult> {
   const supabase = getSupabaseClient()
   if (!supabase) return { ok: false, error: 'not-configured' }
-  const { data, error } = await supabase.from('profiles').select('display_name, avatar, color').eq('id', userId).maybeSingle()
+  const { data, error } = await supabase.from('profiles').select('display_name, avatar, color, avatar_url').eq('id', userId).maybeSingle()
   if (error) return { ok: false, error: 'supabase-error' }
   if (!data) return { ok: true, profile: null }
   return {
@@ -171,8 +171,32 @@ export async function loadProfileFromSupabase(userId: string): Promise<ProfileLo
       displayName: String(data.display_name),
       avatar: isProfileAvatar(data.avatar) ? data.avatar : 'spade',
       color: isProfileColor(data.color) ? data.color : 'yellow',
+      photoUrl: typeof data.avatar_url === 'string' ? data.avatar_url : null,
     },
   }
+}
+
+/** Ruta de la foto en el bucket `avatars`: cada cuenta solo puede escribir en su carpeta. */
+const photoPath = (userId: string) => `${userId}/avatar`
+
+/** Sube la foto ya recortada y la guarda en el perfil. Devuelve su URL pública (con versión para no ver la anterior). */
+export async function uploadProfilePhoto(userId: string, photo: Blob): Promise<{ ok: true; url: string } | { ok: false; detail?: string }> {
+  const supabase = getSupabaseClient()
+  if (!supabase) return { ok: false }
+  const path = photoPath(userId)
+  const upload = await supabase.storage.from('avatars').upload(path, photo, { upsert: true, contentType: photo.type, cacheControl: '3600' })
+  if (upload.error) return { ok: false, detail: upload.error.message }
+  const url = `${supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl}?v=${Date.now()}`
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId)
+  return error ? { ok: false, detail: error.message } : { ok: true, url }
+}
+
+export async function removeProfilePhoto(userId: string): Promise<boolean> {
+  const supabase = getSupabaseClient()
+  if (!supabase) return false
+  await supabase.storage.from('avatars').remove([photoPath(userId)])
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId)
+  return !error
 }
 
 export async function saveProfileInSupabase(userId: string, profile: Profile): Promise<{ ok: true } | { ok: false; detail?: string }> {

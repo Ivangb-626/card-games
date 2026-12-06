@@ -78,10 +78,22 @@ export function useAccount(guestName: string) {
     return true
   }, [userId])
 
+  /** La foto se sube aparte del resto del perfil: aquí solo se refleja el cambio. */
+  const setPhoto = useCallback((photoUrl: string | null) => {
+    if (!userId) return
+    setProfile((current) => {
+      if (!current) return current
+      const next = { ...current, photoUrl }
+      saveCachedProfile({ userId, profile: next })
+      return next
+    })
+  }, [userId])
+
   return {
     account,
     profile,
     saveProfile,
+    setPhoto,
     recovering,
     finishRecovery: useCallback(() => setRecovering(false), []),
     linkError,

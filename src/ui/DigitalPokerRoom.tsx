@@ -210,7 +210,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
-                  <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} />{member.name}{member.id === memberId ? ` (${d.you})` : ''}</strong>
+                  <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${d.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{d.host}</span>}
                   {member.isBot && <span className="host-badge is-bot">{d.bot}</span>}
                   {member.isBot && isHost && (
@@ -581,7 +581,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           return (
             <li key={player.id} data-seat={player.id} className={`poker-seat${isActive ? ' is-active' : ''}${seat?.folded || !seat ? ' is-out' : ''}`} aria-current={isActive ? 'true' : undefined}>
               <div className="poker-seat-name">
-                <strong className="member-name"><PlayerAvatar name={player.name} avatar={membersById[player.id]?.avatar} color={membersById[player.id]?.color} />{player.name}{player.id === memberId ? ` (${d.you})` : ''}</strong>
+                <strong className="member-name"><PlayerAvatar name={player.name} avatar={membersById[player.id]?.avatar} color={membersById[player.id]?.color} photoUrl={membersById[player.id]?.avatarUrl} />{player.name}{player.id === memberId ? ` (${d.you})` : ''}</strong>
                 <span className="poker-badges">{seatBadges(player).map((badge) => <span key={badge.label} className={badge.tone}>{badge.label}</span>)}</span>
               </div>
               {seatCards(player)}

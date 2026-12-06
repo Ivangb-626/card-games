@@ -14,6 +14,8 @@ const copy = {
     felts: { classic: 'El de cada juego', green: 'Verde', blue: 'Azul', red: 'Rojo', purple: 'Morado', charcoal: 'Grafito' } satisfies Record<Felt, string>,
     cardBack: 'Reverso de las cartas',
     cardBacks: { classic: 'Lila', red: 'Rojo', blue: 'Azul', green: 'Verde', black: 'Negro' } satisfies Record<CardBackStyle, string>,
+    fourColor: 'Baraja a cuatro colores',
+    fourColorHint: 'Baraja americana: diamantes en azul y tréboles en verde.',
     synced: 'Se guarda en tu cuenta y en este dispositivo.',
     local: 'Se guarda en este dispositivo. Inicia sesión para llevarlo a otros.',
   },
@@ -28,6 +30,8 @@ const copy = {
     felts: { classic: "Each game's own", green: 'Green', blue: 'Blue', red: 'Red', purple: 'Purple', charcoal: 'Charcoal' } satisfies Record<Felt, string>,
     cardBack: 'Card back',
     cardBacks: { classic: 'Lilac', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black' } satisfies Record<CardBackStyle, string>,
+    fourColor: 'Four-colour deck',
+    fourColorHint: 'American deck: diamonds in blue and clubs in green.',
     synced: 'Saved to your account and this device.',
     local: 'Saved on this device. Sign in to take it to others.',
   },
@@ -148,6 +152,15 @@ export function SettingsMenu({ language, settings, synced, onChange }: Props) {
               ))}
             </div>
           </fieldset>
+
+          <label className="settings-switch settings-group">
+            <span>
+              <strong>{t.fourColor}</strong>
+              <small>{t.fourColorHint}</small>
+            </span>
+            <input type="checkbox" role="switch" checked={settings.cardFace === 'four-color'} onChange={(event) => onChange({ cardFace: event.target.checked ? 'four-color' : 'classic' })} />
+            <span className="settings-switch-track" aria-hidden="true" />
+          </label>
 
           <p className="settings-note">{synced ? t.synced : t.local}</p>
         </div>

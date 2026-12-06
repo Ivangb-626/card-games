@@ -11,6 +11,10 @@ export type Felt = typeof FELTS[number]
 export const CARD_BACKS = ['classic', 'red', 'blue', 'green', 'black'] as const
 export type CardBackStyle = typeof CARD_BACKS[number]
 
+/** Baraja americana: `four-color` pinta diamantes en azul y tréboles en verde para distinguirlos mejor. */
+export const CARD_FACES = ['classic', 'four-color'] as const
+export type CardFaceStyle = typeof CARD_FACES[number]
+
 /** Ajustes de la aplicación que se sincronizan con la cuenta. `updatedAt` decide qué copia es la más reciente. */
 export type AppSettings = {
   language: Language
@@ -18,6 +22,7 @@ export type AppSettings = {
   theme: Theme
   felt: Felt
   cardBack: CardBackStyle
+  cardFace: CardFaceStyle
   updatedAt: number
 }
 
@@ -33,6 +38,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
     theme: isOneOf(THEMES, saved.theme) ? saved.theme : fallback.theme,
     felt: isOneOf(FELTS, saved.felt) ? saved.felt : fallback.felt,
     cardBack: isOneOf(CARD_BACKS, saved.cardBack) ? saved.cardBack : fallback.cardBack,
+    cardFace: isOneOf(CARD_FACES, saved.cardFace) ? saved.cardFace : fallback.cardFace,
     updatedAt: typeof saved.updatedAt === 'number' && Number.isFinite(saved.updatedAt) ? saved.updatedAt : fallback.updatedAt,
   }
 }

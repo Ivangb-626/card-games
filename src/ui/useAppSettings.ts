@@ -14,6 +14,7 @@ function initialSettings(): AppSettings {
     theme: 'dark',
     felt: 'classic',
     cardBack: 'classic',
+    cardFace: 'classic',
     updatedAt: 0,
   }
   // El idioma y las animaciones tienen sus propias claves; el resto, la de ajustes.
@@ -24,7 +25,7 @@ function initialSettings(): AppSettings {
 function storeLocally(settings: AppSettings) {
   saveLanguage(settings.language)
   saveAnimationsPreference(settings.animations)
-  saveSettings({ theme: settings.theme, felt: settings.felt, cardBack: settings.cardBack, updatedAt: settings.updatedAt })
+  saveSettings({ theme: settings.theme, felt: settings.felt, cardBack: settings.cardBack, cardFace: settings.cardFace, updatedAt: settings.updatedAt })
 }
 
 /**
@@ -42,6 +43,7 @@ export function useAppSettings(userId: string | null) {
     root.dataset.theme = settings.theme
     root.dataset.felt = settings.felt
     root.dataset.cardBack = settings.cardBack
+    root.dataset.cardFace = settings.cardFace
     root.classList.toggle('no-motion', !settings.animations)
   }, [settings])
 
