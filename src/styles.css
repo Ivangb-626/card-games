@@ -1149,7 +1149,7 @@ a.button.primary { color: #17191f; }
 @keyframes pk-pot { 40% { transform: scale(1.18); color: var(--yellow); } }
 .no-motion .pk-board .pk-board-card, .no-motion .pk-my-cards-row .pk-card, .no-motion .poker-pot strong, .no-motion .pk-turn { animation: none !important; }
 
-/* Mesa de bolsillo: pasar el móvil entre turnos sin enseñar las cartas */
+/* Todo en uno: pasar el móvil entre turnos sin enseñar las cartas */
 .pass-device { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: var(--surface); animation: poker-backdrop .2s ease both; }
 .pass-device-card { display: grid; justify-items: center; gap: 12px; max-width: 420px; padding: 28px 22px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; animation: poker-modal-in .3s cubic-bezier(.22,1,.36,1) both; }
 .pass-device-card h2 { margin: 0; font-size: clamp(24px, 6vw, 32px); }

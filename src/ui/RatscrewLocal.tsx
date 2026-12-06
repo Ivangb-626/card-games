@@ -21,7 +21,7 @@ const NOTICE_MS = 1800
 
 const copy = {
   es: {
-    eyebrow: 'Mesa de bolsillo',
+    eyebrow: 'Todo en uno',
     intro: 'Una o dos personas en la misma pantalla, con bots si queréis. Con dos personas, cada una usa su mitad de la pantalla o sus teclas.',
     humans: 'Personas',
     one: '1 persona',
@@ -36,7 +36,7 @@ const copy = {
     change: 'Cambiar jugadores',
   },
   en: {
-    eyebrow: 'Pocket table',
+    eyebrow: 'All in one',
     intro: 'One or two people on the same screen, with bots if you like. With two people, each uses their half of the screen or their keys.',
     humans: 'People',
     one: '1 person',

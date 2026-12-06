@@ -35,7 +35,7 @@ export function handValueName(value: PokerHandValue, language: Language): string
 
 export const digitalPokerCopy = {
   es: {
-    eyebrow: 'Salas online · Póker',
+    eyebrow: 'Salas con código · Póker',
     room: (code: string) => `Sala ${code}`,
     shareCode: `Comparte este código para que se unan. La partida admite de 2 a ${POKER_MAX_PLAYERS} jugadores, y se puede entrar a mirar y pedir sitio con la partida empezada.`,
     players: 'Jugadores',
@@ -109,7 +109,7 @@ export const digitalPokerCopy = {
     } as Record<string, string>,
   },
   en: {
-    eyebrow: 'Online rooms · Poker',
+    eyebrow: 'Code rooms · Poker',
     room: (code: string) => `Room ${code}`,
     shareCode: `Share this code so others can join. Games take 2 to ${POKER_MAX_PLAYERS} players, and people can come in to watch and ask for a seat mid-game.`,
     players: 'Players',

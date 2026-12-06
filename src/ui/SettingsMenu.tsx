@@ -38,7 +38,7 @@ const copy = {
     signIn: 'Iniciar sesión o crear cuenta',
     appearanceNote: 'El tema, el tapete y las cartas están en tu cuenta.',
     goToAccount: 'Ir a la cuenta',
-    modes: { physical: 'Contadores', digital: 'Salas online', local: 'Mesa de bolsillo' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Contadores', digital: 'Salas con código', local: 'Todo en uno' } satisfies Record<GameMode, string>,
   },
   en: {
     open: 'Settings',
@@ -62,7 +62,7 @@ const copy = {
     signIn: 'Sign in or create an account',
     appearanceNote: 'Theme, felt and cards are in your account.',
     goToAccount: 'Go to account',
-    modes: { physical: 'Scorekeepers', digital: 'Online rooms', local: 'Pocket table' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Scorekeepers', digital: 'Code rooms', local: 'All in one' } satisfies Record<GameMode, string>,
   },
 } as const
 

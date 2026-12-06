@@ -18,7 +18,7 @@ import { createLocalStore, localRoom, PassDevice, useLocalStore, type LocalSeat,
 
 const copy = {
   es: {
-    eyebrow: 'Mesa de bolsillo · Chinchón',
+    eyebrow: 'Todo en uno · Chinchón',
     title: 'Chinchón en este dispositivo',
     intro: 'De 2 a 4 jugadores en un solo móvil: pasáoslo en cada turno (nadie ve las cartas de otro) o jugad contra bots.',
     people: 'Personas',
@@ -30,11 +30,11 @@ const copy = {
     bots: 'Bots',
     total: (count: number) => `${count} jugadores en total (de ${DIGITAL_MIN_PLAYERS} a ${DIGITAL_MAX_PLAYERS}).`,
     start: 'Empezar partida',
-    label: 'Mesa de bolsillo',
+    label: 'Todo en uno',
     leave: 'Salir de la partida',
   },
   en: {
-    eyebrow: 'Pocket table · Chinchón',
+    eyebrow: 'All in one · Chinchón',
     title: 'Chinchón on this device',
     intro: '2 to 4 players on one phone: pass it around each turn (nobody sees anyone else’s cards) or play against bots.',
     people: 'People',
@@ -46,7 +46,7 @@ const copy = {
     bots: 'Bots',
     total: (count: number) => `${count} players in total (${DIGITAL_MIN_PLAYERS} to ${DIGITAL_MAX_PLAYERS}).`,
     start: 'Start game',
-    label: 'Pocket table',
+    label: 'All in one',
     leave: 'Leave the game',
   },
 } as const

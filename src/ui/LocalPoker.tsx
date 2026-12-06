@@ -18,7 +18,7 @@ import { createLocalStore, localRoom, PassDevice, useLocalStore, type LocalSeat,
 
 const copy = {
   es: {
-    eyebrow: 'Mesa de bolsillo · Póker',
+    eyebrow: 'Todo en uno · Póker',
     title: 'Póker en este dispositivo',
     intro: "Texas Hold'em de 2 a 9 jugadores en un solo móvil: la app reparte, pasáoslo en cada turno (nadie ve las cartas de otro) o jugad contra bots.",
     people: 'Personas',
@@ -33,10 +33,10 @@ const copy = {
     smallBlind: 'Ciega pequeña (la grande es el doble)',
     invalidConfig: 'Revisa las fichas y la ciega: tienen que ser números enteros y la ciega grande caber varias veces en el stack.',
     start: 'Empezar partida',
-    label: 'Mesa de bolsillo · Póker',
+    label: 'Todo en uno · Póker',
   },
   en: {
-    eyebrow: 'Pocket table · Poker',
+    eyebrow: 'All in one · Poker',
     title: 'Poker on this device',
     intro: "Texas Hold'em for 2 to 9 players on one phone: the app deals, pass it around each turn (nobody sees anyone else’s cards) or play against bots.",
     people: 'People',
@@ -51,7 +51,7 @@ const copy = {
     smallBlind: 'Small blind (the big one is double)',
     invalidConfig: 'Check the chips and the blind: they must be whole numbers and the big blind must fit several times in the stack.',
     start: 'Start game',
-    label: 'Pocket table · Poker',
+    label: 'All in one · Poker',
   },
 } as const
 

@@ -296,9 +296,9 @@ Decisión del 2026-12-06: service worker propio en `public/sw.js`, sin dependenc
 - Supabase y otros orígenes no se guardan: las salas digitales necesitan conexión. El modo físico (marcador de Chinchón, mesa de póker y Egyptian Ratscrew en el dispositivo) funciona sin red una vez abierto.
 - Manifiesto `manifest.webmanifest` con iconos SVG (normal y adaptable) para instalar la aplicación.
 
-## Mesa de bolsillo (un solo dispositivo)
+## Todo en uno (un solo dispositivo)
 
-Decisión del 2026-12-07. Chinchón y póker reutilizan las mesas de las salas online (`DigitalChinchonRoom`, `DigitalPokerRoom`) con una fuente de datos local (`GameSource`): el motor se ejecuta en el dispositivo (`createLocalStore`) en lugar de la Edge Function, con los mismos bots. La mesa se pinta para quien tiene el móvil: la persona a la que le toca o la primera que tiene que ligar; entre rondas o manos, quien empezó la partida. Con dos o más personas, al cambiar de jugador una pantalla «Pasa el móvil a…» tapa la mesa hasta que la siguiente persona la pide, para que nadie vea las cartas de otro. El Egyptian Ratscrew usa su propio modo local. Nada necesita conexión ni se guarda en el servidor.
+Decisión del 2026-12-07. Chinchón y póker reutilizan las mesas de las salas con código (`DigitalChinchonRoom`, `DigitalPokerRoom`) con una fuente de datos local (`GameSource`): el motor se ejecuta en el dispositivo (`createLocalStore`) en lugar de la Edge Function, con los mismos bots. La mesa se pinta para quien tiene el móvil: la persona a la que le toca o la primera que tiene que ligar; entre rondas o manos, quien empezó la partida. Con dos o más personas, al cambiar de jugador una pantalla «Pasa el móvil a…» tapa la mesa hasta que la siguiente persona la pide, para que nadie vea las cartas de otro. El Egyptian Ratscrew usa su propio modo local. Nada necesita conexión ni se guarda en el servidor.
 
 ## Cuentas y perfil
 

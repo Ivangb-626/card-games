@@ -212,11 +212,11 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [ ] Paso 5 (configuración): crear el cliente OAuth en Google Cloud, activar el proveedor Google en Supabase y la variable `VITE_GOOGLE_AUTH=on` en Vercel.
 - [ ] Otras redes sociales.
 
-## Mesa de bolsillo (un solo dispositivo)
+## Todo en uno (un solo dispositivo)
 
-Decisión del 2026-12-07: tercer modo del inicio, para jugar sin sala ni conexión en un solo dispositivo. Los modos se llaman Contadores (antes «modo físico»), Salas online (antes «modo digital») y Mesa de bolsillo.
+Decisión del 2026-12-07: tercer modo del inicio, para jugar sin sala ni conexión en un solo dispositivo. Los modos se llaman Contadores (antes «modo físico»), Salas con código (antes «modo digital») y Todo en uno.
 
-- [x] Botón «Mesa de bolsillo» en el inicio con su selección de juegos.
+- [x] Botón «Todo en uno» en el inicio con su selección de juegos.
 - [x] Egyptian Ratscrew en el dispositivo (1 o 2 personas y bots).
 - [x] Chinchón en un solo dispositivo: pasar el móvil entre jugadores sin ver las manos ajenas, o contra bots.
 - [x] Póker en un solo dispositivo con reparto automático: pasar el móvil entre jugadores, o contra bots.

@@ -38,7 +38,7 @@ export function useLocalStore<S>(store: LocalStore<S> | null): S | null {
 
 export type LocalSeat = { id: string; name: string; bot?: boolean; avatar?: string | null; color?: string | null; avatarUrl?: string | null }
 
-/** Sala ficticia para reutilizar la mesa de las salas online: todos conectados, sin código ni Supabase. */
+/** Sala ficticia para reutilizar la mesa de las salas con código: todos conectados, sin código ni Supabase. */
 export function localRoom(gameType: RoomGameType, seats: LocalSeat[], hostId: string): DigitalRoom {
   return {
     id: `local-${gameType}`,
