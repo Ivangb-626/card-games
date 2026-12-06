@@ -280,20 +280,21 @@ export function SpanishCardFace({ card }: { card: ChinchonCard }) {
 }
 
 /** Reverso propio: retícula diagonal con un rombo central. */
+/** Reverso de las cartas. Sus colores salen del ajuste «Reverso de las cartas» (variables `--back-*`). */
 export function CardBack() {
   const patternId = svgId(useId())
   return (
     <svg className="card-svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" focusable="false">
       <defs>
         <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="#2b2742" />
-          <path d="M0,0 H6 M0,0 V6" stroke="#4a4270" strokeWidth="1.2" />
+          <rect width="6" height="6" style={{ fill: 'var(--back-bg, #2b2742)' }} />
+          <path d="M0,0 H6 M0,0 V6" style={{ stroke: 'var(--back-line, #4a4270)' }} strokeWidth="1.2" />
         </pattern>
       </defs>
-      <Frame fill={`url(#${patternId})`} stroke="#625889" />
-      <rect x="4.5" y="4.5" width={WIDTH - 9} height={HEIGHT - 9} rx="2.5" fill="none" stroke="#f1bd42" strokeOpacity="0.6" strokeWidth="0.7" />
-      <path d={`M${CENTER_X},${CENTER_Y - 10} L${CENTER_X + 7},${CENTER_Y} L${CENTER_X},${CENTER_Y + 10} L${CENTER_X - 7},${CENTER_Y} Z`} fill="#2b2742" stroke="#f1bd42" strokeWidth="1" />
-      <circle cx={CENTER_X} cy={CENTER_Y} r="2.2" fill="#f1bd42" />
+      <rect x="0.75" y="0.75" width={WIDTH - 1.5} height={HEIGHT - 1.5} rx="4.5" fill={`url(#${patternId})`} style={{ stroke: 'var(--back-frame, #625889)' }} strokeWidth="1.5" />
+      <rect x="4.5" y="4.5" width={WIDTH - 9} height={HEIGHT - 9} rx="2.5" fill="none" style={{ stroke: 'var(--back-accent, #f1bd42)' }} strokeOpacity="0.6" strokeWidth="0.7" />
+      <path d={`M${CENTER_X},${CENTER_Y - 10} L${CENTER_X + 7},${CENTER_Y} L${CENTER_X},${CENTER_Y + 10} L${CENTER_X - 7},${CENTER_Y} Z`} style={{ fill: 'var(--back-bg, #2b2742)', stroke: 'var(--back-accent, #f1bd42)' }} strokeWidth="1" />
+      <circle cx={CENTER_X} cy={CENTER_Y} r="2.2" style={{ fill: 'var(--back-accent, #f1bd42)' }} />
     </svg>
   )
 }

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111827" />
     <title>Card Games — mesa para todos</title>
+    <script>
+      // Tema, tapete y reverso guardados: se aplican antes de pintar para que no parpadee el tema oscuro.
+      try {
+        var saved = JSON.parse(localStorage.getItem('card-games:app-settings') || '{}')
+        var root = document.documentElement
+        root.dataset.theme = saved.theme || 'dark'
+        if (saved.felt) root.dataset.felt = saved.felt
+        if (saved.cardBack) root.dataset.cardBack = saved.cardBack
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

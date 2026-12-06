@@ -1,19 +1,65 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { CARD_BACKS, FELTS, THEMES, type AppSettings, type CardBackStyle, type Felt, type Theme } from '../domain/appSettings'
 import type { Language } from './language'
 
 const copy = {
-  es: { open: 'Ajustes', title: 'Ajustes', animations: 'Animaciones', animationsHint: 'Movimiento de cartas y fichas, y avisos de la mesa.' },
-  en: { open: 'Settings', title: 'Settings', animations: 'Animations', animationsHint: 'Card and chip movement, and table cues.' },
+  es: {
+    open: 'Ajustes',
+    title: 'Ajustes',
+    animations: 'Animaciones',
+    animationsHint: 'Movimiento de cartas y fichas, y avisos de la mesa.',
+    theme: 'Tema',
+    themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' } satisfies Record<Theme, string>,
+    felt: 'Tapete',
+    felts: { classic: 'El de cada juego', green: 'Verde', blue: 'Azul', red: 'Rojo', purple: 'Morado', charcoal: 'Grafito' } satisfies Record<Felt, string>,
+    cardBack: 'Reverso de las cartas',
+    cardBacks: { classic: 'Lila', red: 'Rojo', blue: 'Azul', green: 'Verde', black: 'Negro' } satisfies Record<CardBackStyle, string>,
+    synced: 'Se guarda en tu cuenta y en este dispositivo.',
+    local: 'Se guarda en este dispositivo. Inicia sesión para llevarlo a otros.',
+  },
+  en: {
+    open: 'Settings',
+    title: 'Settings',
+    animations: 'Animations',
+    animationsHint: 'Card and chip movement, and table cues.',
+    theme: 'Theme',
+    themes: { system: 'System', dark: 'Dark', light: 'Light' } satisfies Record<Theme, string>,
+    felt: 'Table felt',
+    felts: { classic: "Each game's own", green: 'Green', blue: 'Blue', red: 'Red', purple: 'Purple', charcoal: 'Charcoal' } satisfies Record<Felt, string>,
+    cardBack: 'Card back',
+    cardBacks: { classic: 'Lilac', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black' } satisfies Record<CardBackStyle, string>,
+    synced: 'Saved to your account and this device.',
+    local: 'Saved on this device. Sign in to take it to others.',
+  },
 } as const
+
+/** Muestras de color de cada opción (las mismas que definen las variables de `styles.css`). */
+const FELT_SWATCHES: Record<Felt, string> = {
+  classic: 'linear-gradient(135deg, #30304a 50%, #1f5b45 50%)',
+  green: '#2a7a56',
+  blue: '#2b5f9a',
+  red: '#9a2f3a',
+  purple: '#5d3f99',
+  charcoal: '#3b3f4a',
+}
+const BACK_SWATCHES: Record<CardBackStyle, [string, string]> = {
+  classic: ['#2b2742', '#f1bd42'],
+  red: ['#7c1f2a', '#f7d27a'],
+  blue: ['#1b3768', '#e8eefc'],
+  green: ['#18503a', '#f1e3a6'],
+  black: ['#15161b', '#d9d6cf'],
+}
 
 type Props = {
   language: Language
-  animations: boolean
-  onAnimationsChange: (enabled: boolean) => void
+  settings: AppSettings
+  /** Con la sesión iniciada los ajustes se guardan también en la cuenta. */
+  synced: boolean
+  onChange: (patch: Partial<Omit<AppSettings, 'updatedAt'>>) => void
 }
 
-/** Botón de ajustes junto al idioma. Por ahora solo activa o desactiva las animaciones. */
-export function SettingsMenu({ language, animations, onAnimationsChange }: Props) {
+/** Botón de ajustes junto al idioma: animaciones, tema, tapete y reverso de las cartas. */
+export function SettingsMenu({ language, settings, synced, onChange }: Props) {
   const t = copy[language]
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -63,9 +109,47 @@ export function SettingsMenu({ language, animations, onAnimationsChange }: Props
               <strong>{t.animations}</strong>
               <small>{t.animationsHint}</small>
             </span>
-            <input type="checkbox" role="switch" checked={animations} onChange={(event) => onAnimationsChange(event.target.checked)} />
+            <input type="checkbox" role="switch" checked={settings.animations} onChange={(event) => onChange({ animations: event.target.checked })} />
             <span className="settings-switch-track" aria-hidden="true" />
           </label>
+
+          <fieldset className="settings-group">
+            <legend>{t.theme}</legend>
+            <div className="settings-segmented">
+              {THEMES.map((theme) => (
+                <label key={theme}>
+                  <input type="radio" name={`${panelId}-theme`} checked={settings.theme === theme} onChange={() => onChange({ theme })} />
+                  <span>{t.themes[theme]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="settings-group">
+            <legend>{t.felt}</legend>
+            <div className="settings-swatches">
+              {FELTS.map((felt) => (
+                <label key={felt} className="settings-swatch" title={t.felts[felt]}>
+                  <input type="radio" name={`${panelId}-felt`} checked={settings.felt === felt} onChange={() => onChange({ felt })} aria-label={t.felts[felt]} />
+                  <span aria-hidden="true" style={{ background: FELT_SWATCHES[felt] }} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="settings-group">
+            <legend>{t.cardBack}</legend>
+            <div className="settings-swatches">
+              {CARD_BACKS.map((back) => (
+                <label key={back} className="settings-swatch is-card" title={t.cardBacks[back]}>
+                  <input type="radio" name={`${panelId}-back`} checked={settings.cardBack === back} onChange={() => onChange({ cardBack: back })} aria-label={t.cardBacks[back]} />
+                  <span aria-hidden="true" style={{ background: BACK_SWATCHES[back][0], borderColor: BACK_SWATCHES[back][1] }} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <p className="settings-note">{synced ? t.synced : t.local}</p>
         </div>
       )}
     </div>

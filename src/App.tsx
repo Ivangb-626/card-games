@@ -44,9 +44,8 @@ import {
   getRoomFromSupabase,
   subscribeToRoomInSupabase,
 } from './infrastructure/supabase/roomRepository'
-import { loadSavedLanguage, saveLanguage } from './infrastructure/storage/languageStorage'
-import { loadAnimationsPreference, saveAnimationsPreference } from './infrastructure/storage/motionStorage'
-import { resolveInitialLanguage, type Language } from './ui/language'
+import type { Language } from './ui/language'
+import { useAppSettings } from './ui/useAppSettings'
 import { LanguageToggle } from './ui/LanguageToggle'
 import { SettingsMenu } from './ui/SettingsMenu'
 import { AccountButton } from './ui/AccountButton'
@@ -416,10 +415,6 @@ const copy = {
 } as const
 
 function App() {
-  const [language, setLanguage] = useState<Language>(() => resolveInitialLanguage(loadSavedLanguage(), navigator.languages ?? [navigator.language]))
-  // Sin elección guardada, se respeta la preferencia del sistema de reducir movimiento.
-  const [animations, setAnimations] = useState(() =>
-    loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const { route, navigate: goTo, linkProps } = useRoute()
   const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
   // Una sala abre la pantalla de su juego; las salas antiguas, sin tipo, son de Chinchón.
@@ -450,29 +445,17 @@ function App() {
   const accountController = useAccount(guestName)
   const accountProfile = accountController.profile
   const accountPending = accountController.account.kind === 'pending-email' || accountController.account.kind === 'needs-password'
+  const accountUserId = accountController.account.kind === 'signed-in' ? accountController.account.userId : null
+  // Idioma, animaciones, tema, tapete y reverso: en el dispositivo y, con la sesión iniciada, en la cuenta.
+  const { settings, update: updateSettings } = useAppSettings(accountUserId)
+  const { language, animations } = settings
   const t = copy[language]
   const routeRoomCode = route.name === 'room' ? route.code : null
   const showingRoom = digitalRoom !== null && routeRoomCode === digitalRoom.code
   // Mientras hay una sala abierta, el servidor sabe que sigues en ella (pausa por ausencia a los 30 s).
   useRoomHeartbeat(digitalRoom?.id ?? null)
 
-  useEffect(() => {
-    document.documentElement.lang = language
-  }, [language])
-
-  const changeLanguage = (next: Language) => {
-    setLanguage(next)
-    saveLanguage(next)
-  }
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('no-motion', !animations)
-  }, [animations])
-
-  const changeAnimations = (enabled: boolean) => {
-    setAnimations(enabled)
-    saveAnimationsPreference(enabled)
-  }
+  const changeLanguage = (next: Language) => updateSettings({ language: next })
 
   useEffect(() => {
     const titles: Record<Route['name'], string> = {
@@ -889,7 +872,7 @@ function App() {
             <div className="home-bar">
               <div className="top-tools">
               <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
-              <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+              <SettingsMenu language={language} settings={settings} synced={accountUserId !== null} onChange={updateSettings} />
               <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
             </div>
             </div>
@@ -927,7 +910,7 @@ function App() {
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' ? t.backHome : view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
-                <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+                <SettingsMenu language={language} settings={settings} synced={accountUserId !== null} onChange={updateSettings} />
                 <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
               </div>
             </div>

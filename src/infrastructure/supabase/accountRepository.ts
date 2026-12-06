@@ -186,3 +186,19 @@ export async function saveProfileInSupabase(userId: string, profile: Profile): P
   })
   return error ? { ok: false, detail: error.message } : { ok: true }
 }
+
+/** Ajustes guardados en la cuenta (JSON sin validar: los lee `readSettings`). `null` si no hay perfil o falla. */
+export async function loadSettingsFromSupabase(userId: string): Promise<unknown> {
+  const supabase = getSupabaseClient()
+  if (!supabase) return null
+  const { data, error } = await supabase.from('profiles').select('settings').eq('id', userId).maybeSingle()
+  return error || !data ? null : data.settings
+}
+
+/** Guarda los ajustes en el perfil. Si todavía no hay perfil, no hace nada: se guardarán con el siguiente cambio. */
+export async function saveSettingsInSupabase(userId: string, settings: Record<string, unknown>): Promise<boolean> {
+  const supabase = getSupabaseClient()
+  if (!supabase) return false
+  const { error } = await supabase.from('profiles').update({ settings }).eq('id', userId)
+  return !error
+}
