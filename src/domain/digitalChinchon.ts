@@ -6,6 +6,7 @@ import {
   closingPoints,
   createSpanishDeck,
   extendMeld,
+  isJoker,
   HAND_SIZE,
   placeMeld,
   shuffleCards,
@@ -46,6 +47,8 @@ export type DigitalLayOff = {
   playerId: string
   card: ChinchonCard
   meldIndex: number
+  /** Extremo de la escalera elegido para un comodín. */
+  jokerEnd?: JokerEnd
 }
 
 export type DigitalClosing = {
@@ -105,7 +108,7 @@ export type DigitalAction =
       /** Combinaciones que el jugador ha fijado a mano: se usan al cerrar si puntúan igual de bien. */
       melds?: string[][]
     }
-  | { type: 'lay-off'; cardId: string; meldIndex: number }
+  | { type: 'lay-off'; cardId: string; meldIndex: number; jokerEnd?: JokerEnd }
   | { type: 'take-back'; cardId: string }
   | { type: 'lay-off-ready' }
   | { type: 'rejoin' }
@@ -325,7 +328,7 @@ function closeWith(
 function replayLayOffs(melds: PlacedMeld[], layOffs: DigitalLayOff[]): PlacedMeld[] | null {
   const current = [...melds]
   for (const layOff of layOffs) {
-    const extended = current[layOff.meldIndex] ? extendMeld(current[layOff.meldIndex], layOff.card) : null
+    const extended = current[layOff.meldIndex] ? extendMeld(current[layOff.meldIndex], layOff.card, layOff.jokerEnd) : null
     if (!extended) return null
     current[layOff.meldIndex] = extended
   }
@@ -336,7 +339,7 @@ export function closingMelds(closing: Pick<DigitalClosing, 'melds' | 'layOffs'>)
   return replayLayOffs(closing.melds, closing.layOffs) ?? closing.melds
 }
 
-function layOff(state: DigitalChinchonState, playerId: string, cardId: string, meldIndex: number): DigitalResult {
+function layOff(state: DigitalChinchonState, playerId: string, cardId: string, meldIndex: number, jokerEnd?: JokerEnd): DigitalResult {
   const closing = state.closing as DigitalClosing
   if (closing.closerId === playerId) return fail('is-closer')
   if (closing.ready.includes(playerId)) return fail('already-ready')
@@ -344,11 +347,12 @@ function layOff(state: DigitalChinchonState, playerId: string, cardId: string, m
   if (!card || closing.layOffs.some((item) => item.card.id === cardId)) return fail('card-not-in-hand')
   const meld = closingMelds(closing)[meldIndex]
   if (!meld) return fail('invalid-meld')
-  if (!extendMeld(meld, card)) return fail('cannot-lay-off')
+  if (!extendMeld(meld, card, jokerEnd)) return fail('cannot-lay-off')
+  const item: DigitalLayOff = jokerEnd && isJoker(card) ? { playerId, card, meldIndex, jokerEnd } : { playerId, card, meldIndex }
 
   return {
     ok: true,
-    state: { ...state, closing: { ...closing, layOffs: [...closing.layOffs, { playerId, card, meldIndex }] } },
+    state: { ...state, closing: { ...closing, layOffs: [...closing.layOffs, item] } },
   }
 }
 
@@ -449,7 +453,7 @@ export function applyDigitalAction(
     case 'lay-off-ready': {
       if (state.phase !== 'laying-off' || !state.closing) return fail('invalid-phase')
       if (!state.turnOrder.includes(playerId)) return fail('not-a-player')
-      if (action.type === 'lay-off') return layOff(state, playerId, action.cardId, action.meldIndex)
+      if (action.type === 'lay-off') return layOff(state, playerId, action.cardId, action.meldIndex, action.jokerEnd)
       if (action.type === 'take-back') return takeBack(state, playerId, action.cardId)
       return markLayOffReady(state, playerId)
     }

@@ -11,6 +11,7 @@ import {
   meldsWithCard,
   jokerEndOptions,
   jokerSuitOptions,
+  layOffJokerEnds,
   orderedMeldCards,
   placeMeld,
   preferredClosingArrangement,
@@ -49,8 +50,33 @@ describe('Chinchón melds', () => {
     expect(isValidMeld([card('copas', 2), joker(), card('copas', 4)])).toBe(true)
     expect(isValidMeld([card('copas', 2), card('copas', 3), joker()])).toBe(true)
     expect(isValidMeld([card('copas', 7), card('bastos', 7), joker()])).toBe(true)
-    expect(isValidMeld([card('copas', 2), joker(), joker(2)])).toBe(false)
     expect(isValidMeld([card('copas', 2), joker(), card('copas', 6)])).toBe(false)
+  })
+
+  it('accepts both jokers in the same meld with at least one real card', () => {
+    expect(isValidMeld([card('copas', 2), joker(), joker(2)])).toBe(true)
+    expect(isValidMeld([card('copas', 2), joker(), joker(2), card('copas', 5)])).toBe(true)
+    expect(isValidMeld([card('copas', 2), joker(), joker(2), card('copas', 6)])).toBe(false)
+    expect(isValidMeld([card('oros', 5), card('copas', 5), joker(), joker(2)])).toBe(true)
+    expect(isValidMeld([card('oros', 5), card('copas', 5), card('espadas', 5), joker(), joker(2)])).toBe(false)
+  })
+
+  it('places a lone real card with both jokers as a group with two suits taken', () => {
+    const placed = placeMeld([card('oros', 5), joker(), joker(2)], 'low', 'bastos')!
+    expect(placed).toMatchObject({ kind: 'group', rank: 5, jokerSuits: ['bastos', 'copas'] })
+    expect(extendMeld(placed, card('espadas', 5))).not.toBeNull()
+    expect(extendMeld(placed, card('copas', 5))).toBeNull()
+  })
+
+  it('puts two spare jokers on the chosen end of a run, overflowing to the other', () => {
+    const run = [card('oros', 2), card('oros', 3), joker(), joker(2)]
+    expect(orderedMeldCards(placeMeld(run, 'high')!).map((item) => item.as)).toEqual([null, null, 4, 5])
+    expect(orderedMeldCards(placeMeld(run, 'low')!).map((item) => item.as)).toEqual([1, null, null, 4])
+  })
+
+  it('handles a run where one joker fills a gap and the other extends it', () => {
+    const run = [card('bastos', 4), joker(), card('bastos', 6), joker(2)]
+    expect(orderedMeldCards(placeMeld(run, 'high')!).map((item) => item.as)).toEqual([null, 5, null, 7])
   })
 
   it('validates laying a card off on an existing meld', () => {
@@ -92,9 +118,20 @@ describe('Chinchón jokers keep their position once placed', () => {
     expect(orderedMeldCards(placeMeld(gap)!).map((item) => item.as)).toEqual([null, 3, null])
   })
 
-  it('allows only one joker per meld when laying off', () => {
+  it('lays a joker off on the chosen end of a run', () => {
+    const run = placeMeld([card('bastos', 4), card('bastos', 5), card('bastos', 6)])!
+    expect(layOffJokerEnds(run)).toEqual([{ end: 'low', rank: 3 }, { end: 'high', rank: 7 }])
+    expect(orderedMeldCards(extendMeld(run, joker(), 'low')!).map((item) => item.as)).toEqual([3, null, null, null])
+    expect(orderedMeldCards(extendMeld(run, joker())!).map((item) => item.as)).toEqual([null, null, null, 7])
+  })
+
+  it('lets the second joker be laid off on a meld that already has one', () => {
     const withJoker = placeMeld([card('copas', 2), joker(), card('copas', 4)])!
-    expect(extendMeld(withJoker, joker(2))).toBeNull()
+    const both = extendMeld(withJoker, joker(2))
+    expect(both).not.toBeNull()
+    expect(orderedMeldCards(both!).map((item) => item.as)).toEqual([null, 3, null, 5])
+    const group = placeMeld([card('oros', 4), card('copas', 4), joker()], 'low', 'espadas')!
+    expect(extendMeld(group, joker(2))).toMatchObject({ jokerSuits: ['espadas', 'bastos'] })
   })
 
   it('fixes the suit a joker stands for in a group, so only the other suit can be laid off', () => {

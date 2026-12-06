@@ -121,10 +121,10 @@
 - [x] Elegir el palo que representa el comodín en un grupo (4-4 con comodín como 4 de espadas o de bastos); al ligar solo entra el otro.
 - [x] Mostrar las escaleras de 6 o 7 cartas como una sola combinación.
 - [x] Menú de ajustes junto al idioma con la opción de activar o desactivar las animaciones.
-- [ ] Ligar un comodín eligiendo el extremo de la escalera (ahora ocupa el superior si está libre).
+- [x] Ligar un comodín eligiendo el extremo de la escalera (2026-12-06).
 - [x] Al cerrar, se ponen en la mesa las combinaciones elegidas por el jugador si puntúan igual de bien que el mejor cierre.
 - [x] Confirmar si se permite más de un comodín por combinación: sí, los dos (decisión del 2026-12-06).
-- [ ] Permitir los dos comodines en la misma combinación, en el motor, al cerrar, al ligar y en la Edge Function.
+- [x] Permitir los dos comodines en la misma combinación, en el motor, al cerrar, al ligar y en la Edge Function (2026-12-06).
 - [ ] Revisar la interfaz de la mesa en móvil, teclado y lector de pantalla.
 
 ## Póker (Texas Hold'em)

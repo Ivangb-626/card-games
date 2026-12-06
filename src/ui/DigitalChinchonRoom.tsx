@@ -7,6 +7,7 @@ import {
   jokerEndOptions,
   jokerRankForEnd,
   jokerSuitOptions,
+  layOffJokerEnds,
   meldsWithCard,
   orderedMeldCards,
   placeMeld,
@@ -100,6 +101,7 @@ const copy = {
     closedBy: (name: string) => `${name} ha cerrado. Coloca tus cartas sueltas en sus combinaciones y pulsa «Listo».`,
     closerWaiting: 'Has cerrado. Los demás están ligando sus cartas.',
     layOffHere: 'Ligar aquí',
+    layOffAs: (rank: string) => `Ligar como ${rank}`,
     takeBack: (label: string) => `Devolver ${label} a tu mano`,
     ready: 'Listo',
     readyDone: 'Listo. Esperando al resto…',
@@ -200,6 +202,7 @@ const copy = {
     closedBy: (name: string) => `${name} has closed. Lay your loose cards on their melds and press "Ready".`,
     closerWaiting: 'You closed. The others are laying off their cards.',
     layOffHere: 'Lay off here',
+    layOffAs: (rank: string) => `Lay off as ${rank}`,
     takeBack: (label: string) => `Take ${label} back`,
     ready: 'Ready',
     readyDone: 'Ready. Waiting for the others…',
@@ -950,14 +953,26 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
                       : <CardFace key={card.id} card={card} as={as} asSuit={asSuit} language={language} flipFrom={owner ? `seat-${owner}` : undefined} />
                   })}
                 </div>
-                {layingOff && (
-                  <button
-                    className="button secondary"
-                    type="button"
-                    disabled={!selectedCard || pending}
-                    onClick={() => selectedCard && void run({ type: 'lay-off', cardId: selectedCard.id, meldIndex: index })}
-                  >{t.layOffHere}</button>
-                )}
+                {layingOff && (() => {
+                  // Un comodín en una escalera con los dos extremos libres: se elige dónde va.
+                  const ends = selectedCard && isJoker(selectedCard) ? layOffJokerEnds(meld) : []
+                  return ends.length === 2 ? ends.map(({ end, rank }) => (
+                    <button
+                      key={end}
+                      className="button secondary"
+                      type="button"
+                      disabled={pending}
+                      onClick={() => selectedCard && void run({ type: 'lay-off', cardId: selectedCard.id, meldIndex: index, jokerEnd: end })}
+                    >{t.layOffAs(rankLabel({ id: '', suit: meld.kind === 'run' ? meld.suit : 'oros', rank }))}</button>
+                  )) : (
+                    <button
+                      className="button secondary"
+                      type="button"
+                      disabled={!selectedCard || pending}
+                      onClick={() => selectedCard && void run({ type: 'lay-off', cardId: selectedCard.id, meldIndex: index })}
+                    >{t.layOffHere}</button>
+                  )
+                })()}
               </div>
             )
           })}

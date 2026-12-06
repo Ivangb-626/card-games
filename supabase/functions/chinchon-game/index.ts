@@ -98,8 +98,14 @@ function readAction(value: unknown): GameAction | null {
       }
     }
     case 'lay-off':
+      if (candidate.jokerEnd !== undefined && candidate.jokerEnd !== 'low' && candidate.jokerEnd !== 'high') return null
       return withCard && Number.isSafeInteger(candidate.meldIndex)
-        ? { type: 'lay-off', cardId: candidate.cardId as string, meldIndex: candidate.meldIndex as number }
+        ? {
+            type: 'lay-off',
+            cardId: candidate.cardId as string,
+            meldIndex: candidate.meldIndex as number,
+            jokerEnd: candidate.jokerEnd as 'low' | 'high' | undefined,
+          }
         : null
     default:
       return null

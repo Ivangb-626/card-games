@@ -57,14 +57,15 @@ function rankPosition(card: ChinchonCard): number {
 }
 
 /**
- * Combinación válida: 3 o más cartas, como mucho un comodín y al menos dos cartas reales.
- * Grupo: mismo número (máximo 4 cartas). Escalera: mismo palo y seguidas; el comodín cubre un hueco o un extremo.
+ * Combinación válida: 3 o más cartas, con los dos comodines como mucho y al menos una carta real.
+ * Grupo: mismo número (máximo 4 cartas); una sola carta real con dos comodines cuenta como grupo.
+ * Escalera: mismo palo y seguidas; cada comodín cubre un hueco o un extremo.
  */
 export function isValidMeld(cards: ChinchonCard[]): boolean {
   if (cards.length < 3) return false
   const jokers = cards.filter(isJoker).length
   const real = cards.filter((card) => !isJoker(card))
-  if (jokers > 1 || real.length < 2) return false
+  if (jokers > JOKER_COUNT || real.length < 1) return false
 
   if (real.every((card) => card.rank === real[0].rank)) {
     return cards.length <= SPANISH_SUITS.length && new Set(real.map((card) => card.suit)).size === real.length
@@ -241,8 +242,11 @@ export function closingPoints(hand: ChinchonCard[], arrangement: HandArrangement
  * En las escaleras, `low` y `high` son posiciones de RANK_ORDER.
  */
 export type PlacedMeld =
-  /** `jokerSuit`: palo que representa el comodín del grupo; ese palo ya no se puede ligar. */
-  | { kind: 'group'; rank: number; cards: ChinchonCard[]; jokerSuit?: SpanishSuit }
+  /**
+   * `jokerSuits`: palos que representan los comodines del grupo, en el orden de sus cartas; esos palos ya no se
+   * pueden ligar. `jokerSuit` es el del primero (las partidas guardadas antes de admitir dos comodines solo traen ese).
+   */
+  | { kind: 'group'; rank: number; cards: ChinchonCard[]; jokerSuit?: SpanishSuit; jokerSuits?: SpanishSuit[] }
   | { kind: 'run'; suit: SpanishSuit; low: number; high: number; cards: ChinchonCard[] }
 
 /** Extremo de la escalera que ocupa un comodín que no tapa ningún hueco. */
@@ -253,60 +257,94 @@ function runBounds(real: ChinchonCard[]): { low: number; high: number } {
   return { low: Math.min(...positions), high: Math.max(...positions) }
 }
 
-/** Extremos posibles para el comodín sobrante de una escalera (vacío si no hay que elegir). */
-export function jokerEndOptions(cards: ChinchonCard[]): JokerEnd[] {
-  if (!isValidMeld(cards) || !cards.some(isJoker)) return []
+/** Comodines de una escalera que no tapan ningún hueco y van en los extremos. */
+function spareJokers(cards: ChinchonCard[]): number {
   const real = cards.filter((card) => !isJoker(card))
-  if (real.every((card) => card.rank === real[0].rank)) return []
   const { low, high } = runBounds(real)
-  if (high - low + 1 > real.length) return []
+  return cards.length - real.length - (high - low + 1 - real.length)
+}
+
+function isGroupMeld(cards: ChinchonCard[]): boolean {
+  const real = cards.filter((card) => !isJoker(card))
+  return real.every((card) => card.rank === real[0].rank)
+}
+
+/** Extremos posibles para los comodines sobrantes de una escalera (vacío si no hay que elegir). */
+export function jokerEndOptions(cards: ChinchonCard[]): JokerEnd[] {
+  if (!isValidMeld(cards) || !cards.some(isJoker) || isGroupMeld(cards)) return []
+  if (spareJokers(cards) === 0) return []
+  const { low, high } = runBounds(cards.filter((card) => !isJoker(card)))
   return [low > 0 ? 'low' as const : null, high < RANK_ORDER.length - 1 ? 'high' as const : null]
     .filter((end): end is JokerEnd => end !== null)
 }
 
-/** Palos que puede representar el comodín de un grupo (los que faltan entre las cartas reales). */
+/**
+ * Palos que puede representar el primer comodín de un grupo (los que faltan entre las cartas reales).
+ * Vacío si no hay nada que elegir: los comodines ocupan todos los palos que faltan.
+ */
 export function jokerSuitOptions(cards: ChinchonCard[]): SpanishSuit[] {
-  if (!isValidMeld(cards) || !cards.some(isJoker)) return []
+  if (!isValidMeld(cards) || !cards.some(isJoker) || !isGroupMeld(cards)) return []
   const real = cards.filter((card) => !isJoker(card))
-  if (!real.every((card) => card.rank === real[0].rank)) return []
-  return SPANISH_SUITS.filter((suit) => !real.some((card) => card.suit === suit))
+  const missing = SPANISH_SUITS.filter((suit) => !real.some((card) => card.suit === suit))
+  return missing.length > cards.filter(isJoker).length ? missing : []
 }
 
+/** Palos que representan los comodines de un grupo colocado. */
+export function groupJokerSuits(meld: PlacedMeld): SpanishSuit[] {
+  if (meld.kind !== 'group') return []
+  return meld.jokerSuits ?? (meld.jokerSuit ? [meld.jokerSuit] : [])
+}
+
+/**
+ * Coloca una combinación. En una escalera, los comodines sobrantes van al extremo `jokerEnd` y, si no caben, al otro.
+ * En un grupo, el primer comodín representa `jokerSuit` (si está libre) y el resto, los siguientes palos libres.
+ */
 export function placeMeld(cards: ChinchonCard[], jokerEnd: JokerEnd = 'low', jokerSuit?: SpanishSuit): PlacedMeld | null {
   if (!isValidMeld(cards)) return null
   const real = cards.filter((card) => !isJoker(card))
-  if (real.every((card) => card.rank === real[0].rank)) {
-    const suits = jokerSuitOptions(cards)
-    if (suits.length === 0) return { kind: 'group', rank: real[0].rank, cards: [...cards] }
-    return { kind: 'group', rank: real[0].rank, cards: [...cards], jokerSuit: jokerSuit && suits.includes(jokerSuit) ? jokerSuit : suits[0] }
+  const jokers = cards.length - real.length
+  if (isGroupMeld(cards)) {
+    if (jokers === 0) return { kind: 'group', rank: real[0].rank, cards: [...cards] }
+    const missing = SPANISH_SUITS.filter((suit) => !real.some((card) => card.suit === suit))
+    const first = jokerSuit && missing.includes(jokerSuit) ? jokerSuit : missing[0]
+    const jokerSuits = [first, ...missing.filter((suit) => suit !== first)].slice(0, jokers)
+    return { kind: 'group', rank: real[0].rank, cards: [...cards], jokerSuit: jokerSuits[0], jokerSuits }
   }
 
   let { low, high } = runBounds(real)
   const options = jokerEndOptions(cards)
-  if (options.length > 0) {
-    const end = options.includes(jokerEnd) ? jokerEnd : options[0]
-    if (end === 'low') low -= 1
+  const preferred = options.includes(jokerEnd) ? jokerEnd : options[0]
+  for (let spare = spareJokers(cards); spare > 0; spare -= 1) {
+    const goLow = preferred === 'low' ? low > 0 : high === RANK_ORDER.length - 1
+    if (goLow) low -= 1
     else high += 1
   }
   return { kind: 'run', suit: real[0].suit as SpanishSuit, low, high, cards: [...cards] }
 }
 
-/** Liga una carta a una combinación colocada respetando la posición del comodín; null si no encaja. */
-export function extendMeld(meld: PlacedMeld, card: ChinchonCard): PlacedMeld | null {
-  const hasJoker = meld.cards.some(isJoker)
+/**
+ * Liga una carta a una combinación colocada respetando la posición de los comodines; null si no encaja.
+ * Un comodín ligado a una escalera va al extremo `jokerEnd` si está libre; si no se indica, al superior.
+ */
+export function extendMeld(meld: PlacedMeld, card: ChinchonCard, jokerEnd?: JokerEnd): PlacedMeld | null {
+  const fullOfJokers = meld.cards.filter(isJoker).length >= JOKER_COUNT
   if (meld.kind === 'group') {
     if (meld.cards.length >= SPANISH_SUITS.length) return null
+    const taken = groupJokerSuits(meld)
     if (isJoker(card)) {
-      if (hasJoker) return null
-      const jokerSuit = SPANISH_SUITS.find((suit) => !meld.cards.some((other) => other.suit === suit))
-      return { ...meld, cards: [...meld.cards, card], jokerSuit }
+      if (fullOfJokers) return null
+      const suit = SPANISH_SUITS.find((candidate) => !taken.includes(candidate) && !meld.cards.some((other) => other.suit === candidate))
+      if (!suit) return null
+      const jokerSuits = [...taken, suit]
+      return { ...meld, cards: [...meld.cards, card], jokerSuit: jokerSuits[0], jokerSuits }
     }
-    if (card.rank !== meld.rank || card.suit === meld.jokerSuit || meld.cards.some((other) => other.suit === card.suit)) return null
+    if (card.rank !== meld.rank || taken.includes(card.suit as SpanishSuit) || meld.cards.some((other) => other.suit === card.suit)) return null
     return { ...meld, cards: [...meld.cards, card] }
   }
 
   if (isJoker(card)) {
-    if (hasJoker) return null
+    if (fullOfJokers) return null
+    if (jokerEnd === 'low' && meld.low > 0) return { ...meld, low: meld.low - 1, cards: [...meld.cards, card] }
     if (meld.high < RANK_ORDER.length - 1) return { ...meld, high: meld.high + 1, cards: [...meld.cards, card] }
     if (meld.low > 0) return { ...meld, low: meld.low - 1, cards: [...meld.cards, card] }
     return null
@@ -318,22 +356,33 @@ export function extendMeld(meld: PlacedMeld, card: ChinchonCard): PlacedMeld | n
   return null
 }
 
+/** Extremos de una escalera colocada donde se puede ligar un comodín, con el número que representaría. */
+export function layOffJokerEnds(meld: PlacedMeld): { end: JokerEnd; rank: number }[] {
+  if (meld.kind !== 'run' || meld.cards.filter(isJoker).length >= JOKER_COUNT) return []
+  const ends: { end: JokerEnd; rank: number }[] = []
+  if (meld.low > 0) ends.push({ end: 'low', rank: RANK_ORDER[meld.low - 1] })
+  if (meld.high < RANK_ORDER.length - 1) ends.push({ end: 'high', rank: RANK_ORDER[meld.high + 1] })
+  return ends
+}
+
 /** Carta en orden de mesa; `as` (y `asSuit` en los grupos) es lo que representa el comodín. */
 export type MeldSlot = { card: ChinchonCard; as: number | null; asSuit?: SpanishSuit }
 
 /** Cartas en orden de mesa; `as` es el número que representa el comodín. */
 export function orderedMeldCards(meld: PlacedMeld): MeldSlot[] {
-  const joker = meld.cards.find(isJoker) ?? null
+  const jokers = meld.cards.filter(isJoker)
   if (meld.kind === 'group') {
     const real: MeldSlot[] = meld.cards.filter((card) => !isJoker(card)).map((card) => ({ card, as: null }))
-    return joker ? [...real, { card: joker, as: meld.rank, asSuit: meld.jokerSuit }] : real
+    const suits = groupJokerSuits(meld)
+    return [...real, ...jokers.map((joker, index) => ({ card: joker, as: meld.rank, asSuit: suits[index] }))]
   }
   const bySlot = new Map(meld.cards.filter((card) => !isJoker(card)).map((card) => [rankPosition(card), card]))
   const ordered: MeldSlot[] = []
+  let nextJoker = 0
   for (let position = meld.low; position <= meld.high; position += 1) {
     const card = bySlot.get(position)
     if (card) ordered.push({ card, as: null })
-    else if (joker) ordered.push({ card: joker, as: RANK_ORDER[position] })
+    else if (jokers[nextJoker]) ordered.push({ card: jokers[nextJoker++], as: RANK_ORDER[position] })
   }
   return ordered
 }
