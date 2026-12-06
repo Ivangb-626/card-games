@@ -14,7 +14,9 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
       digital: { icon: '◈', range: '2–4 jugadores', title: 'Chinchón', text: 'Partida privada por invitación, de 2 a 4 jugadores.' },
       'digital-poker': { icon: '♠', range: '2–9 jugadores', title: 'Póker', text: "Texas Hold'em en una sala privada: cada uno ve sus cartas y apuesta desde su móvil." },
       'digital-ratscrew': { icon: '✋', range: '2–6 jugadores', title: 'Egyptian Ratscrew', text: 'Juego de reflejos en sala: pon carta por turnos y golpea el montón con dobles o sándwich.' },
-      'ratscrew-local': { icon: '✋', range: '2–6 jugadores', title: 'Egyptian Ratscrew', text: 'Sin sala: una o dos personas en la misma pantalla, con bots.' },
+      'chinchon-local': { icon: '♧', range: '2–4 jugadores', title: 'Chinchón', text: 'En un solo móvil: os lo pasáis en cada turno o jugáis contra bots.' },
+      'poker-local': { icon: '♠', range: '2–9 jugadores', title: 'Póker', text: "Texas Hold'em con reparto automático en un solo móvil, pasándolo o contra bots." },
+      'ratscrew-local': { icon: '✋', range: '2–6 jugadores', title: 'Egyptian Ratscrew', text: 'Una o dos personas en la misma pantalla, con bots.' },
     },
     select: 'Seleccionar',
     addFavorite: (name: string) => `Añadir ${name} a tus juegos del inicio`,
@@ -28,7 +30,9 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
       digital: { icon: '◈', range: '2–4 players', title: 'Chinchón', text: 'Private invite-only game for 2 to 4 players.' },
       'digital-poker': { icon: '♠', range: '2–9 players', title: 'Poker', text: "Texas Hold'em in a private room: everyone sees their cards and bets from their phone." },
       'digital-ratscrew': { icon: '✋', range: '2–6 players', title: 'Egyptian Ratscrew', text: 'Reflex game in a room: take turns playing cards and slap the pile on doubles or sandwiches.' },
-      'ratscrew-local': { icon: '✋', range: '2–6 players', title: 'Egyptian Ratscrew', text: 'No room: one or two people on the same screen, with bots.' },
+      'chinchon-local': { icon: '♧', range: '2–4 players', title: 'Chinchón', text: 'On one phone: pass it around each turn or play against bots.' },
+      'poker-local': { icon: '♠', range: '2–9 players', title: 'Poker', text: "Texas Hold'em with automatic dealing on one phone, passing it around or against bots." },
+      'ratscrew-local': { icon: '✋', range: '2–6 players', title: 'Egyptian Ratscrew', text: 'One or two people on the same screen, with bots.' },
     },
     select: 'Select',
     addFavorite: (name: string) => `Add ${name} to your home games`,
@@ -38,7 +42,7 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
 
 /** Nombre de un juego con su modo, para favoritos y ajustes. */
 export function gameLabel(game: GameId, language: Language, modeName: (mode: GameMode) => string): string {
-  const mode: GameMode = game === 'ratscrew-local' ? 'local' : game.startsWith('physical') ? 'physical' : 'digital'
+  const mode: GameMode = game.endsWith('-local') ? 'local' : game.startsWith('physical') ? 'physical' : 'digital'
   return `${gameCopy[language].games[game].title} · ${modeName(mode)}`
 }
 

@@ -10,6 +10,8 @@ export type Route =
   | { name: 'digital-poker' }
   | { name: 'digital-ratscrew' }
   | { name: 'ratscrew-local' }
+  | { name: 'chinchon-local' }
+  | { name: 'poker-local' }
   | { name: 'room'; code: string }
   | { name: 'account' }
   | { name: 'settings' }
@@ -29,6 +31,8 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'digital-poker': 'digital/poker',
   'digital-ratscrew': 'digital/ratscrew',
   'ratscrew-local': 'dispositivo/ratscrew',
+  'chinchon-local': 'dispositivo/chinchon',
+  'poker-local': 'dispositivo/poker',
   account: 'cuenta',
   settings: 'ajustes',
   'local-games': 'dispositivo',

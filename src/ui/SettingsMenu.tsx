@@ -38,7 +38,7 @@ const copy = {
     signIn: 'Iniciar sesión o crear cuenta',
     appearanceNote: 'El tema, el tapete y las cartas están en tu cuenta.',
     goToAccount: 'Ir a la cuenta',
-    modes: { physical: 'Modo físico', digital: 'Modo digital', local: 'En este dispositivo' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Contadores', digital: 'Salas online', local: 'Mesa de bolsillo' } satisfies Record<GameMode, string>,
   },
   en: {
     open: 'Settings',
@@ -62,7 +62,7 @@ const copy = {
     signIn: 'Sign in or create an account',
     appearanceNote: 'Theme, felt and cards are in your account.',
     goToAccount: 'Go to account',
-    modes: { physical: 'Physical mode', digital: 'Digital mode', local: 'On this device' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Scorekeepers', digital: 'Online rooms', local: 'Pocket table' } satisfies Record<GameMode, string>,
   },
 } as const
 
@@ -70,7 +70,7 @@ export const modeNames = (language: Language) => copy[language].modes
 
 /** Modo al que pertenece un juego. */
 export function gameMode(game: GameId): GameMode {
-  return game === 'ratscrew-local' ? 'local' : game.startsWith('physical') ? 'physical' : 'digital'
+  return game.endsWith('-local') ? 'local' : game.startsWith('physical') ? 'physical' : 'digital'
 }
 
 type LinkProps = (route: Route) => { href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void }

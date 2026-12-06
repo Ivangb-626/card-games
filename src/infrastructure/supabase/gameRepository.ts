@@ -18,6 +18,24 @@ export type GameActionResult =
   | { ok: true }
   | { ok: false; error: string }
 
+/**
+ * De dónde saca una mesa su partida: la sala en Supabase o, en el modo de un solo dispositivo, un motor local.
+ * `load` devuelve la vista común y las cartas de `memberId`; `subscribe` avisa de cada cambio.
+ */
+export type GameSource<Action, Snapshot> = {
+  load: (memberId: string) => Promise<Snapshot | null>
+  send: (action: Action) => Promise<GameActionResult>
+  subscribe: (onChange: () => void) => (() => void) | null
+}
+
+export function supabaseChinchonSource(roomId: string): GameSource<GameAction, GameSnapshot> {
+  return {
+    load: (memberId) => loadGameSnapshot(roomId, memberId),
+    send: (action) => sendGameAction(roomId, action),
+    subscribe: (onChange) => subscribeToGame(roomId, onChange),
+  }
+}
+
 /** Envía una jugada a la Edge Function, que es quien la valida y la guarda. */
 export function sendGameAction(roomId: string, action: GameAction): Promise<GameActionResult> {
   return invokeGameFunction('chinchon-game', roomId, action)

@@ -35,6 +35,8 @@ import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
 import { DigitalPokerRoom } from './ui/DigitalPokerRoom'
 import { DigitalRatscrewRoom } from './ui/DigitalRatscrewRoom'
 import { RatscrewLocal } from './ui/RatscrewLocal'
+import { LocalChinchon } from './ui/LocalChinchon'
+import { LocalPoker } from './ui/LocalPoker'
 import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
 import { readSupabasePublicConfig } from './infrastructure/supabase/config'
 import {
@@ -94,15 +96,15 @@ const copy = {
     intro: 'Una base clara para jugar con cartas físicas hoy y preparar partidas digitales privadas mañana.',
     primary: 'Explorar la galería',
     secondary: 'Ver modos de juego',
-    physical: 'Modo físico',
-    physicalText: 'Lleva la puntuación de una partida presencial, incluso sin red.',
-    digital: 'Modo digital',
-    digitalText: 'Juega en una sala privada por invitación, con amigos o contra bots.',
+    physical: 'Contadores',
+    physicalText: 'Juegas con cartas de verdad y la app lleva los puntos o las fichas, incluso sin red.',
+    digital: 'Salas online',
+    digitalText: 'Cada uno desde su móvil en una sala privada por invitación, con amigos o contra bots.',
     appName: 'Card Games',
     accountTitle: 'Cuenta',
     settingsTitle: 'Ajustes',
-    local: 'En este dispositivo',
-    localText: 'Sin sala ni conexión: una o dos personas en la misma pantalla, con bots.',
+    local: 'Mesa de bolsillo',
+    localText: 'Todo en un solo móvil: os lo pasáis en cada turno o jugáis contra bots, sin conexión.',
     gameSelectionLocalIntro: 'Juegos para jugar en este dispositivo, sin sala y sin conexión.',
     pokerChoiceTitle: 'Póker con cartas reales',
     pokerChoiceIntro: 'Jugáis con una baraja de verdad y la app lleva las fichas, las ciegas y los botes. Elige cómo:',
@@ -112,7 +114,7 @@ const copy = {
     pokerEachPhoneText: 'Sala con código: cada jugador apuesta desde su móvil y el anfitrión asigna los botes.',
     pokerRoomTitle: 'Póker en sala con cartas reales',
     pokerPhysicalEntryIntro: 'Crea la sala o entra con su código. Las cartas son reales: la app no reparte, el anfitrión asigna los botes y aprueba las recompras. De 2 a 9 jugadores.',
-    offline: 'No hay conexión a internet. El modo digital necesita conexión; el modo físico y «En este dispositivo» funcionan sin ella.',
+    offline: 'No hay conexión a internet. Las salas online la necesitan; los contadores y la mesa de bolsillo funcionan sin ella.',
     favoritesTitle: 'Tus juegos',
     backHome: 'Volver al inicio',
     homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
@@ -272,15 +274,15 @@ const copy = {
     title: 'Your cards, your table, your pace.',
     intro: 'A clear foundation for playing with physical cards today and preparing private digital games tomorrow.',
     secondary: 'View game modes',
-    physical: 'Physical mode',
-    physicalText: 'Keep score for an in-person game, even offline.',
-    digital: 'Digital mode',
-    digitalText: 'Play in a private invite-only room, with friends or against bots.',
+    physical: 'Scorekeepers',
+    physicalText: 'You play with real cards and the app keeps the points or chips, even offline.',
+    digital: 'Online rooms',
+    digitalText: 'Each from their own phone in a private invite-only room, with friends or against bots.',
     appName: 'Card Games',
     accountTitle: 'Account',
     settingsTitle: 'Settings',
-    local: 'On this device',
-    localText: 'No room or connection needed: one or two people on the same screen, with bots.',
+    local: 'Pocket table',
+    localText: 'Everything on one phone: pass it around each turn or play against bots, offline.',
     gameSelectionLocalIntro: 'Games to play on this device, with no room and no connection.',
     pokerChoiceTitle: 'Poker with real cards',
     pokerChoiceIntro: 'You play with a real deck and the app keeps the chips, blinds and pots. Choose how:',
@@ -290,7 +292,7 @@ const copy = {
     pokerEachPhoneText: 'Room with a code: each player bets from their phone and the host awards the pots.',
     pokerRoomTitle: 'Poker room with real cards',
     pokerPhysicalEntryIntro: 'Create the room or join with its code. The cards are real: the app does not deal, the host awards pots and approves rebuys. 2 to 9 players.',
-    offline: 'No internet connection. Digital mode needs a connection; physical mode and "On this device" work without one.',
+    offline: 'No internet connection. Online rooms need one; scorekeepers and the pocket table work without it.',
     favoritesTitle: 'Your games',
     backHome: 'Back to home',
     homeIntro: 'Keep score for a game at the table or play a private game with friends.',
@@ -514,6 +516,8 @@ function App() {
       'digital-poker': t.pokerDigitalTitle,
       'digital-ratscrew': t.ratscrewTitle,
       'ratscrew-local': t.ratscrewLocalTitle,
+      'chinchon-local': `Chinchón · ${t.local}`,
+      'poker-local': `${t.pokerTitle} · ${t.local}`,
       settings: t.settingsTitle,
       'local-games': t.local,
       'physical-poker-table': t.pokerTitle,
@@ -1017,7 +1021,7 @@ function App() {
                 {...linkProps({
                   name: view === 'physical' || view === 'physical-poker' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
-                    : view === 'ratscrew-local' ? 'local-games'
+                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'poker-local' ? 'local-games'
                     : digitalView ? 'digital-games' : 'home',
                 })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' ? t.back : t.backToMode}</span></a>
@@ -1123,6 +1127,10 @@ function App() {
                   onToggleFavorite={(game) => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
                 />
               </>
+            ) : view === 'chinchon-local' ? (
+              <LocalChinchon language={language} profile={accountProfile} />
+            ) : view === 'poker-local' ? (
+              <LocalPoker language={language} profile={accountProfile} />
             ) : view === 'ratscrew-local' ? (
               <RatscrewLocal language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'physical' ? (

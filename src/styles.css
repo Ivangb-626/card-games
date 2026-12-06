@@ -1148,3 +1148,13 @@ a.button.primary { color: #17191f; }
 @keyframes pk-deal { from { opacity: 0; transform: translateY(-24px) rotateY(90deg) scale(.9); } }
 @keyframes pk-pot { 40% { transform: scale(1.18); color: var(--yellow); } }
 .no-motion .pk-board .pk-board-card, .no-motion .pk-my-cards-row .pk-card, .no-motion .poker-pot strong, .no-motion .pk-turn { animation: none !important; }
+
+/* Mesa de bolsillo: pasar el móvil entre turnos sin enseñar las cartas */
+.pass-device { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: var(--surface); animation: poker-backdrop .2s ease both; }
+.pass-device-card { display: grid; justify-items: center; gap: 12px; max-width: 420px; padding: 28px 22px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; animation: poker-modal-in .3s cubic-bezier(.22,1,.36,1) both; }
+.pass-device-card h2 { margin: 0; font-size: clamp(24px, 6vw, 32px); }
+.pass-device-card p { margin: 0; color: var(--muted); line-height: 1.5; }
+.pass-device-card .button { min-height: 56px; width: 100%; font-size: 16px; }
+.pass-device-icon { color: var(--yellow); font-size: 42px; }
+.local-people { display: grid; gap: 12px; margin: 8px 0 0; padding: 0; border: 0; }
+.local-people legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 13px; }

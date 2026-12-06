@@ -19,11 +19,10 @@ import type { PokerCard } from '../domain/pokerCards'
 import { evaluatePokerHand } from '../domain/pokerHands'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
-import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import type { GameSource } from '../infrastructure/supabase/gameRepository'
 import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import {
-  loadPokerSnapshot,
-  sendPokerAction,
+  supabasePokerSource,
   type PokerGameAction,
   type PokerGameSnapshot,
 } from '../infrastructure/supabase/pokerGameRepository'
@@ -61,6 +60,10 @@ type Props = {
   onGoHome: () => void
   /** La sala actualizada tras añadir o quitar un bot, sin esperar al aviso de Realtime. */
   onRoomChange?: (room: DigitalRoom) => void
+  /** Partida en un solo dispositivo: el motor local en lugar de la sala de Supabase. */
+  source?: GameSource<PokerGameAction, PokerGameSnapshot>
+  /** Título en lugar de «Sala CÓDIGO» (modo de un solo dispositivo). */
+  tableLabel?: string
 }
 
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
@@ -83,7 +86,8 @@ function parseChips(value: string): number {
  * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
  * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
  */
-export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange }: Props) {
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel }: Props) {
+  const source = useMemo(() => localSource ?? supabasePokerSource(room.id), [localSource, room.id])
   const t = pokerCopy[language]
   const d = digitalPokerCopy[language]
   const [snapshot, setSnapshot] = useState<PokerGameSnapshot | null>(null)
@@ -101,13 +105,13 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
 
   const reload = useCallback(async () => {
     if (!memberId) return
-    const next = await loadPokerSnapshot(room.id, memberId)
+    const next = await source.load(memberId)
     if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
-  }, [room.id, memberId])
+  }, [source, memberId])
 
   useEffect(() => {
     void reload()
-    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
+    const unsubscribe = source.subscribe(() => { void reload() })
     // Respaldo por si se pierde algún aviso de Realtime.
     const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
     return () => {
@@ -146,7 +150,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   useEffect(() => {
     if (!botTurn || botRetry >= 10) return
     const timer = window.setTimeout(() => {
-      void sendPokerAction(room.id, { type: 'bot-step' }).then((result) => {
+      void source.send({ type: 'bot-step' }).then((result) => {
         setBotRetry((current) => result.ok ? 0 : current + 1)
         return reload()
       })
@@ -170,7 +174,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
 
   const run = async (action: PokerGameAction): Promise<boolean> => {
     setPending(true)
-    const result = await sendPokerAction(room.id, action)
+    const result = await source.send(action)
     setError(result.ok ? null : errorText(result.error))
     await reload()
     setPending(false)
@@ -412,7 +416,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
     const top = best === undefined ? [] : standings.filter((player) => player.status !== 'expelled' && player.stack === best)
     return (
       <div className="digital-room-panel pk-room poker-final">
-        <p className="eyebrow">{d.eyebrow} · {d.room(room.code)}</p>
+        <p className="eyebrow">{tableLabel ?? `${d.eyebrow} · ${d.room(room.code)}`}</p>
         <h1>{t.finishedTitle}</h1>
         <p className="summary-winner" role="status">
           {top.length === 0 ? t.noWinnerText
@@ -496,7 +500,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
     <div className="physical-panel poker-panel pk-room">
       <header className="poker-header">
         <div className="poker-title">
-          <p className="eyebrow">{d.eyebrow} · {d.room(room.code)}</p>
+          <p className="eyebrow">{tableLabel ?? `${d.eyebrow} · ${d.room(room.code)}`}</p>
           <h1>{hand ? `${t.hand(hand.number)} · ${t.streets[hand.street]}` : t.hand(poker.handNumber)}</h1>
           <p className="poker-blinds">{t.blindsNow(poker.config.smallBlind, poker.config.bigBlind)}</p>
         </div>

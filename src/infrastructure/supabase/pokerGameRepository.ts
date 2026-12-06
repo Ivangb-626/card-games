@@ -1,7 +1,7 @@
 import { DEFAULT_POKER_HINTS, type DigitalPokerAction, type DigitalPokerPublicView } from '../../domain/digitalPoker'
 import type { PokerCard } from '../../domain/pokerCards'
 import { getSupabaseClient } from './client'
-import { invokeGameFunction, type GameActionResult } from './gameRepository'
+import { invokeGameFunction, subscribeToGame, type GameActionResult, type GameSource } from './gameRepository'
 
 /** start-game lo usa el anfitrión con el stack inicial y la ciega pequeña; el resto son jugadas del motor. */
 export type PokerGameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
@@ -41,5 +41,13 @@ export async function loadPokerSnapshot(roomId: string, memberId: string): Promi
     view: withDefaults(publicResult.data.view as DigitalPokerPublicView),
     cards: (handResult.data?.cards ?? []) as PokerCard[],
     version: Number(publicResult.data.version),
+  }
+}
+
+export function supabasePokerSource(roomId: string): GameSource<PokerGameAction, PokerGameSnapshot> {
+  return {
+    load: (memberId) => loadPokerSnapshot(roomId, memberId),
+    send: (action) => sendPokerAction(roomId, action),
+    subscribe: (onChange) => subscribeToGame(roomId, onChange),
   }
 }

@@ -71,6 +71,9 @@ describe('ordering', () => {
       { deck: 'english', games: ['physical-poker'] },
       { deck: 'spanish', games: ['physical'] },
     ])
-    expect(gamesByDeck(base, 'local')).toEqual([{ deck: 'english', games: ['ratscrew-local'] }])
+    expect(gamesByDeck(base, 'local')).toEqual([
+      { deck: 'spanish', games: ['chinchon-local'] },
+      { deck: 'english', games: ['poker-local', 'ratscrew-local'] },
+    ])
   })
 })

@@ -45,6 +45,8 @@ describe('routePath', () => {
       { name: 'account' },
       { name: 'digital-ratscrew' },
       { name: 'ratscrew-local' },
+      { name: 'chinchon-local' },
+      { name: 'poker-local' },
       { name: 'settings' },
       { name: 'local-games' },
       { name: 'physical-poker-table' },

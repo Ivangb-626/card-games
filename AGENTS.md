@@ -30,7 +30,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Modos físico y digital privado por invitación.
 - Barajas española y americana.
 - Personalización solo con la sesión iniciada (decisión del 2026-12-07): los invitados solo cambian idioma y animaciones. Con cuenta: tema, tapete y cartas (en Cuenta, sección «Apariencia»), orden de los modos del inicio, de las barajas y de los juegos de cada modo, y juegos favoritos (en la pantalla de Ajustes). En las pantallas de modo se invita a iniciar sesión una vez por visita; seguir como invitado pide confirmación.
-- Inicio con tres modos: físico, digital y «En este dispositivo» (sin sala ni conexión). El póker con cartas reales en sala se crea desde el modo físico; el póker digital siempre reparte la máquina.
+- Inicio con tres modos: Contadores (cartas reales, antes «modo físico»), Salas online (antes «modo digital») y Mesa de bolsillo (un solo dispositivo, sin sala ni conexión: Chinchón, póker y Egyptian Ratscrew, pasando el móvil o contra bots). El póker con cartas reales en sala se crea desde el modo físico; el póker digital siempre reparte la máquina.
 - «Los más jugados» no se implementa: exigiría contar partidas y el proyecto no guarda estadísticas ni historial (decisión del 2026-12-07).
 - Egyptian Ratscrew como tercer juego (decisión del 2026-12-06): baraja americana, 2–6 jugadores, modos local en un dispositivo y digital por sala con bots, golpes por dobles y sándwich, y 1 carta de penalización por golpe sin motivo.
 - Chinchón primero. Después, póker Texas Hold'em No Limit con un motor compartido, en este orden: mesa física offline, póker digital (sala por código como el Chinchón digital) y sala física online.

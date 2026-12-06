@@ -24,11 +24,10 @@ import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, type DigitalPublicView, ty
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
 import type { DigitalRoom } from '../domain/room'
 import {
-  loadGameSnapshot,
-  sendGameAction,
-  subscribeToGame,
+  supabaseChinchonSource,
   type GameAction,
   type GameSnapshot,
+  type GameSource,
 } from '../infrastructure/supabase/gameRepository'
 import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase, setMemberAutoPlayInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
@@ -350,6 +349,10 @@ type Props = {
   onGoHome: () => void
   /** La sala actualizada tras añadir o quitar un bot, sin esperar al aviso de Realtime. */
   onRoomChange?: (room: DigitalRoom) => void
+  /** Partida en un solo dispositivo: el motor local en lugar de la sala de Supabase. */
+  source?: GameSource<GameAction, GameSnapshot>
+  /** Título en lugar de «Sala CÓDIGO» (modo de un solo dispositivo). */
+  tableLabel?: string
 }
 
 /** Robo que acaba de hacer un jugador: de dónde y, si era del descarte, qué carta (que todos veían). */
@@ -413,7 +416,8 @@ function botPending(view: DigitalPublicView, autoPlayIds: string[]): boolean {
   return false
 }
 
-export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange }: Props) {
+export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel }: Props) {
+  const source = useMemo(() => localSource ?? supabaseChinchonSource(room.id), [localSource, room.id])
   const t = copy[language]
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
   const [pending, setPending] = useState(false)
@@ -437,13 +441,13 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
 
   const reload = useCallback(async () => {
     if (!memberId) return
-    const next = await loadGameSnapshot(room.id, memberId)
+    const next = await source.load(memberId)
     if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
-  }, [room.id, memberId])
+  }, [source, memberId])
 
   useEffect(() => {
     void reload()
-    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
+    const unsubscribe = source.subscribe(() => { void reload() })
     // Respaldo por si se pierde algún aviso de Realtime.
     const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
     return () => {
@@ -458,7 +462,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   useEffect(() => {
     if (seatedInGame || lateJoinRequested.current || snapshot?.view.phase !== 'round-ended') return
     lateJoinRequested.current = true
-    void sendGameAction(room.id, { type: 'join-game' }).then(() => reload())
+    void source.send({ type: 'join-game' }).then(() => reload())
   }, [seatedInGame, snapshot?.view.phase, room.id, reload])
 
   // Presencia: con un jugador ausente la partida está en pausa hasta que vuelva o el anfitrión actúe.
@@ -475,7 +479,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   useEffect(() => {
     if (!pendingBot || botRetry >= 10) return
     const timer = window.setTimeout(() => {
-      void sendGameAction(room.id, { type: 'bot-step' }).then((result) => {
+      void source.send({ type: 'bot-step' }).then((result) => {
         setBotRetry((current) => result.ok ? 0 : current + 1)
         return reload()
       })
@@ -497,7 +501,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
 
   const run = async (action: GameAction) => {
     setPending(true)
-    const result = await sendGameAction(room.id, action)
+    const result = await source.send(action)
     if (result.ok) {
       setError(null)
       setSelectedCardId(null)
@@ -864,7 +868,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     const standings = [...view.seats].sort((first, second) => view.scoreboard.scores[first.id] - view.scoreboard.scores[second.id])
     return (
       <div className="digital-room-panel game-summary-panel dc-summary" ref={tableRef}>
-        <p className="eyebrow">Chinchón · {t.room(room.code)} · {t.summaryRounds(view.scoreboard.rounds.length)}</p>
+        <p className="eyebrow">Chinchón · {tableLabel ?? t.room(room.code)} · {t.summaryRounds(view.scoreboard.rounds.length)}</p>
         <h1>{t.finished}</h1>
         {winners.length > 0 ? (
           <p className="summary-winner" role="status">
@@ -910,7 +914,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     <div className="digital-room-panel dc-table" aria-busy={pending} ref={tableRef}>
       <div className="dc-heading">
         <div>
-          <p className="eyebrow">Chinchón · {t.room(room.code)}</p>
+          <p className="eyebrow">Chinchón · {tableLabel ?? t.room(room.code)}</p>
           <h1>{t.round(view.scoreboard.round)}</h1>
         </div>
         <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>

@@ -11,7 +11,7 @@ function payoutList(entry: PokerLogEntry, name: Name, separator: string): string
 
 export const pokerCopy = {
   es: {
-    eyebrow: 'Modo físico · Póker',
+    eyebrow: 'Contadores · Póker',
     setupTitle: 'Preparar la mesa',
     setupIntro: 'Las cartas son reales y las fichas viven en este dispositivo: pasáoslo por turnos para apostar. Funciona sin conexión.',
     playerName: (index: number) => `Jugador ${index}`,
@@ -208,7 +208,7 @@ export const pokerCopy = {
     },
   },
   en: {
-    eyebrow: 'In-person mode · Poker',
+    eyebrow: 'Scorekeepers · Poker',
     setupTitle: 'Set up the table',
     setupIntro: 'Cards are real and chips live on this device: pass it around to bet on your turn. Works offline.',
     playerName: (index: number) => `Player ${index}`,
