@@ -834,3 +834,41 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-exchange-ways { display: grid; gap: 6px; }
 .poker-exchange-ways .button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .poker-exchange-ways small { color: var(--muted); font-weight: 500; }
+
+/* Cuenta y perfil */
+.account-button { color: var(--muted); text-decoration: none; }
+.account-button:hover { color: var(--ink); }
+.account-button.is-pending { border-color: var(--yellow); }
+.player-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; color: var(--muted); background: #2a2f42; border: 1px solid var(--line); border-radius: 50%; font: 600 13px/1 'Space Grotesk', system-ui, sans-serif; }
+.player-avatar.has-color { color: #17191f; background: var(--player-color); border-color: var(--player-color); }
+.player-avatar.is-large { width: 56px; height: 56px; font-size: 28px; }
+.account-button .player-avatar { width: 34px; height: 34px; font-size: 17px; }
+.member-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.account-panel { max-width: 560px; }
+.account-panel h1 { font-size: clamp(32px, 5vw, 48px); }
+.account-tabs { display: inline-flex; gap: 2px; margin: 8px 0 4px; padding: 3px; background: #10131d; border: 1px solid var(--line); border-radius: 999px; }
+.account-tabs button { min-height: 40px; padding: 0 16px; color: var(--muted); background: transparent; border: 0; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.account-tabs button[aria-pressed="true"] { color: #17191f; background: var(--yellow); }
+.account-form { display: grid; gap: 16px; margin-top: 20px; }
+.account-form > .button { justify-self: start; min-height: 44px; }
+.account-field { display: grid; gap: 7px; }
+.account-field label { color: var(--muted); font-size: 13px; }
+.account-field small, .account-note { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.account-note { margin: 0; }
+.account-field input { width: 100%; padding: 11px 12px; color: var(--ink); background: #10131d; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.account-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.account-links .text-button { margin-top: 8px; padding-left: 0; }
+.account-success { margin: 16px 0 0; color: #79e19b; font-size: 13px; line-height: 1.45; }
+.account-preview { display: flex; align-items: center; gap: 14px; padding: 14px; background: #10131d; border: 1px solid var(--line); border-radius: 8px; }
+.account-preview span { display: grid; gap: 2px; min-width: 0; }
+.account-preview small { color: var(--muted); font-size: 12px; }
+.account-preview strong { overflow-wrap: anywhere; font-size: 18px; }
+.account-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.account-choices legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 13px; }
+.account-choice { position: relative; display: grid; place-items: center; width: 46px; height: 46px; background: #10131d; border: 1px solid var(--line); border-radius: 10px; font-size: 22px; cursor: pointer; }
+.account-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.account-choice:has(input:checked) { border-color: var(--yellow); background: rgba(241,189,66,.12); }
+.account-choice:has(input:focus-visible) { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.account-choices.is-colors .account-choice span { width: 24px; height: 24px; border-radius: 50%; }
+.account-sign-out { margin-top: 28px; min-height: 44px; }
+.account-panel .form-error .text-button { min-height: 0; margin: 0 0 0 6px; padding: 0 6px; }

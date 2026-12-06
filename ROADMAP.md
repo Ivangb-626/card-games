@@ -90,4 +90,3 @@ Resultado verificable: recorrido completo sin datos de prueba ni errores visible
 - Motor de chat avanzado.
 - Compatibilidad avanzada con todos los juegos o barajas.
 - Torneos, recompensas y variantes de Texas Hold'em.
-- Integración definitiva de login hasta decidir su propósito.

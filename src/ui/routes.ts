@@ -7,6 +7,7 @@ export type Route =
   | { name: 'digital' }
   | { name: 'digital-poker' }
   | { name: 'room'; code: string }
+  | { name: 'account' }
 
 type StaticRouteName = Exclude<Route['name'], 'room'>
 
@@ -18,6 +19,7 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'digital-games': 'digital',
   digital: 'digital/chinchon',
   'digital-poker': 'digital/poker',
+  account: 'cuenta',
 }
 
 const ROOM_PREFIX = 'sala/'

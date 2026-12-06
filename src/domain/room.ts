@@ -7,6 +7,9 @@ export type RoomMember = {
   isBot?: boolean
   connection: 'connected' | 'reconnecting' | 'absent' | 'paused'
   seat: number
+  /** Avatar y color del perfil; vacíos para invitados, bots y salas anteriores a las cuentas. */
+  avatar?: string | null
+  color?: string | null
 }
 
 export type RoomGameType = 'chinchon' | 'poker'

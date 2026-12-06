@@ -31,6 +31,7 @@ import {
 } from '../infrastructure/supabase/gameRepository'
 import { addBotInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
+import { PlayerAvatar } from './PlayerAvatar'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
 
@@ -499,6 +500,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const activeNow = view?.phase === 'playing' ? view.activePlayerId : null
   useEffect(() => { lastActive.current = activeNow })
   const names = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member.name])), [room.members])
+  const membersById = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member])), [room.members])
   const nameOf = (id: string) => names[id] ?? view?.seats.find((seat) => seat.id === id)?.name ?? '?'
   const isHost = memberId !== null && memberId === room.hostMemberId
 
@@ -510,7 +512,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         {room.members.map((member) => (
           <article className="room-member" key={member.id}>
             <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
-            <strong>{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
+            <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
             {member.isHost && <span className="host-badge">{t.host}</span>}
             {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
             {member.isBot && isHost && (
@@ -879,7 +881,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               aria-current={active ? 'true' : undefined}
               data-flip-anchor={`seat-${seat.id}`}
             >
-              <strong>{seat.name}{seat.id === me ? ` (${t.you})` : ''}</strong>
+              <strong className="member-name"><PlayerAvatar name={seat.name} avatar={membersById[seat.id]?.avatar} color={membersById[seat.id]?.color} />{seat.name}{seat.id === me ? ` (${t.you})` : ''}</strong>
               <span className="dc-seat-total" key={view.scoreboard.scores[seat.id]}>{view.scoreboard.scores[seat.id]}</span>
               <span className="dc-seat-meta">
                 {seat.id === view.hostId && <span className="host-badge">{t.host}</span>}

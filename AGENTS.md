@@ -34,7 +34,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Chinchón digital: baraja de 40 cartas más 2 comodines (7 y sota seguidos), cierre con como mucho una carta suelta de 5 o menos y nunca en la primera vuelta de cada ronda, ligar manual simultáneo, tope de 70 por ronda y validación en la Edge Function `chinchon-game` con las manos en secreto.
 - Póker Texas Hold'em para 2-9 jugadores.
 - Invitados admitidos con nombre temporal e identidad local persistente.
-- Login opcional futuro para amigos y perfiles.
+- Cuentas opcionales (decisión del 2026-12-06): se sigue pudiendo jugar como invitado. Primero email y contraseña con confirmación por email; después Google y, más adelante, otras redes sociales. Crear cuenta convierte la sesión de invitado en la cuenta. La cuenta da perfil (nombre visible, avatar, color de jugador, visibles en la mesa) y personalización de la aplicación sincronizada, con copia local para el modo offline. Detalle y pasos en `TECHNICAL_DESIGN.md`, sección «Cuentas y perfil».
 - Código corto y enlace compartible con validez de 24 horas; QR futuro.
 - Desconexión y reincorporación.
 - Deshacer todas las acciones dentro de la ronda; solo el creador/admin puede deshacer tras confirmar el cierre.
@@ -69,7 +69,7 @@ Durante una fase de implementación aprobada:
 - Cambiar backend o proveedor concretado.
 - Cambiar las reglas confirmadas de chinchón o Texas Hold'em.
 - Cambiar el mecanismo de invitación.
-- Añadir login o definir su propósito.
+- Cambiar el propósito de las cuentas o añadir métodos de inicio de sesión fuera de los pasos acordados.
 - Añadir estadísticas o historial.
 - Cambiar barajas, juegos o alcance del MVP.
 - Cambiar las políticas de reconexión.

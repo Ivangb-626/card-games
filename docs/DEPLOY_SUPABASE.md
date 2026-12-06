@@ -14,6 +14,7 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Esquema de salas | `supabase/migrations/20261123200000_replace_room_draft_schema.sql` | Borra el borrador y crea salas, jugadores, invitaciones, eventos y RLS tal como los usa la aplicación. |
 | Migración de partida | `supabase/migrations/20261123200100_digital_chinchon_games.sql` | Estado privado de la partida, vista común, manos privadas, Realtime, `save_chinchon_game` y bloqueo de nuevas entradas cuando la partida ya ha empezado. |
 | Salas de póker | `supabase/migrations/20261204120000_digital_poker_rooms.sql` | Tipo de juego en `rooms` (`chinchon` o `poker`), asientos de 0 a 8, límite de 4 o 9 jugadores según el juego y entrada en una sala de póker empezada para mirar y pedir sitio. |
+| Cuentas y perfil | `supabase/migrations/20261206120000_account_profiles.sql` | Tabla `profiles` con RLS, avatar y color en `room_members` copiados del perfil y `room_payload` con esos datos. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
 | Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`. |
@@ -24,6 +25,15 @@ Los invitados entran con una sesión anónima de Supabase.
 
 1. Abre el panel de Supabase → proyecto **card-games** → **Authentication** → **Sign In / Providers**.
 2. Comprueba que **Allow anonymous sign-ins** está activado. Si no lo está, actívalo y guarda.
+
+## Paso 1b · Configurar las cuentas
+
+Las cuentas usan email y contraseña con confirmación. En el panel de Supabase → proyecto **card-games** → **Authentication**:
+
+1. **Sign In / Providers** → **Email**: activado, con **Confirm email** activado. Conviene subir la longitud mínima de la contraseña a 8, la misma que pide la aplicación.
+2. **URL Configuration**: **Site URL** `https://card-games-umber.vercel.app`. En **Redirect URLs** añade `https://card-games-umber.vercel.app/cuenta`, `http://localhost:5173/cuenta` y, si se usa GitHub Pages, `https://ivangb-626.github.io/card-games/cuenta`.
+3. **Emails** → plantilla **Change email address** (crear cuenta convierte al invitado cambiando su email): añade el código para poder confirmar sin salir de la pestaña, por ejemplo `<p>Tu código: <strong>{{ .Token }}</strong></p>`, y deja el enlace `{{ .ConfirmationURL }}`.
+4. El SMTP incluido en Supabase solo envía unos pocos correos por hora y es para pruebas. Para uso real, configura un SMTP propio en **Authentication** → **Emails** → **SMTP Settings**.
 
 ## Paso 2 · Sincronizar el motor compartido
 

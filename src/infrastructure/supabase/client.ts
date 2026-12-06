@@ -11,7 +11,8 @@ export function getSupabaseClient(): SupabaseClient | null {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      // Los enlaces de confirmación de email y de recuperar contraseña vuelven con la sesión en la URL.
+      detectSessionInUrl: true,
     },
   })
   return client

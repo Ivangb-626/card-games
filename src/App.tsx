@@ -47,7 +47,10 @@ import { loadAnimationsPreference, saveAnimationsPreference } from './infrastruc
 import { resolveInitialLanguage, type Language } from './ui/language'
 import { LanguageToggle } from './ui/LanguageToggle'
 import { SettingsMenu } from './ui/SettingsMenu'
-import type { Route } from './ui/routes'
+import { AccountButton } from './ui/AccountButton'
+import { AccountPage } from './ui/AccountPage'
+import { useAccount } from './ui/useAccount'
+import { routePath, type Route } from './ui/routes'
 import { useRoute } from './ui/useRoute'
 
 const ROOM_REFRESH_MS = 5000
@@ -89,6 +92,8 @@ const copy = {
     digital: 'Modo digital',
     digitalText: 'Juega en una sala privada por invitación, con amigos o contra bots.',
     appName: 'Card Games',
+    accountTitle: 'Cuenta',
+    backHome: 'Volver al inicio',
     homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
     roomTitle: (code: string) => `Sala ${code}`,
     digitalEntryTitle: 'Crear o entrar en una sala',
@@ -243,6 +248,8 @@ const copy = {
     digital: 'Digital mode',
     digitalText: 'Play in a private invite-only room, with friends or against bots.',
     appName: 'Card Games',
+    accountTitle: 'Account',
+    backHome: 'Back to home',
     homeIntro: 'Keep score for a game at the table or play a private game with friends.',
     roomTitle: (code: string) => `Room ${code}`,
     digitalEntryTitle: 'Create or join a room',
@@ -420,6 +427,9 @@ function App() {
   const [digitalPending, setDigitalPending] = useState<'create' | 'join' | null>(null)
   const [restoringRoomCode, setRestoringRoomCode] = useState<string | null>(() => loadSavedDigitalRoom()?.code ?? null)
   const supabaseConfiguration = readSupabasePublicConfig()
+  const accountController = useAccount(guestName)
+  const accountProfile = accountController.profile
+  const accountPending = accountController.account.kind === 'pending-email' || accountController.account.kind === 'needs-password'
   const t = copy[language]
   const routeRoomCode = route.name === 'room' ? route.code : null
   const showingRoom = digitalRoom !== null && routeRoomCode === digitalRoom.code
@@ -452,6 +462,7 @@ function App() {
       digital: t.chinchonDigitalTitle,
       'digital-poker': t.pokerDigitalTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
+      account: t.accountTitle,
     }
     document.title = route.name === 'home' ? t.appName : `${titles[route.name]} · ${t.appName}`
   }, [route.name, routeRoomCode, t])
@@ -480,6 +491,11 @@ function App() {
     const result = loadGuestIdentity()
     if (result.ok) setGuestName(result.identity?.name ?? '')
   }, [])
+
+  // Con cuenta, el nombre para las salas es el del perfil (se puede cambiar para una sala concreta).
+  useEffect(() => {
+    if (accountProfile) setGuestName(accountProfile.displayName)
+  }, [accountProfile?.displayName])
 
   // Reconexión: si este dispositivo estaba en una sala, vuelve a entrar con la misma identidad.
   useEffect(() => {
@@ -850,6 +866,7 @@ function App() {
               <div className="top-tools">
               <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
               <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+              <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
             </div>
             </div>
             <div className="home-heading">
@@ -883,13 +900,21 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : digitalView ? 'digital-games' : 'home' })}
-              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
+              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' ? t.backHome : view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
                 <SettingsMenu language={language} animations={animations} onAnimationsChange={changeAnimations} />
+                <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
               </div>
             </div>
-            {view === 'physical-games' ? (
+            {view === 'account' ? (
+              <AccountPage
+                language={language}
+                controller={accountController}
+                guestName={guestName}
+                accountPath={routePath({ name: 'account' }, import.meta.env.BASE_URL)}
+              />
+            ) : view === 'physical-games' ? (
               <>
                 <div className="subpage-heading">
                   <p className="eyebrow">01 · {t.physical}</p>

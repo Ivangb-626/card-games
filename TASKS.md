@@ -187,6 +187,26 @@ Reutiliza la sala, la Edge Function y el guardado del póker digital.
 - [ ] Registro de todas las intervenciones del administrador en `room_events`.
 - [ ] Ausencias y pausa con la política general de presencia.
 
+## Cuentas y perfil
+
+Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil».
+
+### Paso 1 · Cuenta y perfil básico
+
+- [x] Crear cuenta con email y contraseña, convirtiendo la sesión de invitado (mismo usuario, conserva sus salas).
+- [x] Confirmar el email con el código o con el enlace del correo; elegir contraseña si se confirmó por enlace.
+- [x] Iniciar sesión, cerrar sesión y recuperar la contraseña.
+- [x] Perfil con nombre visible, avatar predefinido y color de jugador, con copia local (migración `20261206120000_account_profiles.sql`).
+- [x] Avatar y color visibles para los demás en las salas digitales.
+- [ ] Configurar Auth en Supabase (confirmación de email, URL de retorno, plantilla con código) y aplicar la migración en producción.
+
+### Siguientes pasos
+
+- [ ] Paso 2: ajustes sincronizados (idioma, animaciones, tema claro/oscuro, color del tapete, reverso de las cartas).
+- [ ] Paso 3: foto de perfil subida a Supabase Storage y estilos de cartas y de mesa.
+- [ ] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos).
+- [ ] Paso 5: inicio de sesión con Google; después, otras redes sociales.
+
 ## Fase 5 — Pulido
 
 - [ ] Revisar todas las rutas en móvil.

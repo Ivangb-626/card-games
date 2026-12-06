@@ -71,7 +71,7 @@ Representa un palo, valor y metadatos visuales. Debe ser independiente del motor
 Define el conjunto de cartas, reverso, asignación de palos y reglas visuales. Debe soportar baraja española y americana sin mezclarlas en un único tipo.
 
 ### Jugador
-Representa una posición en la mesa y una identidad local persistida. Inicialmente será invitado sin registro. El login futuro debe quedar detrás de una interfaz de identidad intercambiable para añadir amigos y perfiles sin alterar el motor.
+Representa una posición en la mesa y una identidad local persistida. Puede ser invitado sin registro o tener cuenta (ver «Cuentas y perfil»). La cuenta no cambia el motor: el jugador sigue identificado en la sala por su miembro y su identidad local.
 
 ### Sala
 
@@ -261,6 +261,30 @@ Decisión del 2026-12-05: el anfitrión puede añadir bots al preparar una sala 
 - Póker (`src/domain/pokerBot.ts`): en su turno, el bot estima su probabilidad de ganar simulando 400 manos al azar con sus cartas, la mesa y tantos rivales como siguen en la mano, sin conocer sus cartas. Compara esa probabilidad con la que le tocaría en un reparto justo: apuesta o sube con manos claramente mejores (más cuanto mejores), iguala si la probabilidad compensa lo que cuesta igualar y, si no, pasa o se retira. Para que las simulaciones sean rápidas, las manos se comparan con una puntuación numérica (`pokerHandScore`) que da el mismo orden que la evaluación completa. Los bots se guardan en el estado (`bots`) y la vista común los indica; la acción `bot-step` de `poker-game` juega por el bot al que le toca.
 - En el Chinchón online, cuando otro jugador roba, la carta vuela hasta su asiento: boca abajo desde el mazo o boca arriba desde el descarte, el montón de origen se ilumina y un aviso dice de dónde la ha cogido. La carta que robas tú también llega desde el montón del que la cogiste.
 
+## Cuentas y perfil
+
+Decisión del 2026-12-06: las cuentas son opcionales y se sigue pudiendo jugar como invitado. Se construyen por pasos:
+
+1. Email y contraseña, perfil básico (nombre visible, avatar predefinido y color de jugador). **Hecho.**
+2. Ajustes de la aplicación sincronizados: idioma, animaciones, tema claro/oscuro, color del tapete y reverso de las cartas.
+3. Foto de perfil subida y estilos de cartas y de mesa.
+4. Ordenar el inicio a gusto: posición de los modos, ocultar el modo físico, juegos favoritos.
+5. Google (OAuth) y, más adelante, otras redes sociales.
+
+Funcionamiento del paso 1:
+
+- Supabase Auth. Las contraseñas las guarda Supabase con hash bcrypt; la aplicación nunca las almacena.
+- Crear cuenta convierte la sesión anónima del invitado (`updateUser` con el email): el usuario conserva su id, así que sigue en sus salas. Si no había sesión, se abre una de invitado antes.
+- Hay que confirmar el email. El correo trae un código de 6 cifras y un enlace. Con el código, la cuenta se completa en la misma pestaña y se guarda la contraseña que se escribió al registrarse. Con el enlace se vuelve a `/cuenta` y se pide la contraseña, porque Supabase no deja ponerla antes de confirmar el email. La marca `password_set` de los metadatos indica que la cuenta ya la tiene.
+- Iniciar sesión en otro dispositivo sustituye la sesión de invitado de ese dispositivo. Las salas se recuperan igual que antes, por la identidad local.
+- Cerrar sesión solo afecta a este dispositivo. La siguiente acción en una sala abre otra sesión de invitado.
+- Recuperar contraseña envía un enlace que vuelve a `/cuenta` en modo recuperación.
+- Tabla `profiles` (una fila por cuenta, RLS: cada uno ve y edita la suya; las sesiones anónimas no pueden crearla). El perfil se crea al completar la cuenta con el nombre del registro.
+- `room_members` guarda `avatar` y `color`: un disparador los copia del perfil al entrar en la sala y otro los actualiza en las salas abiertas cuando cambia el perfil. `room_payload` los devuelve, y los demás ven el avatar en la sala y en la mesa. Invitados y bots muestran su inicial.
+- El perfil se guarda también en el dispositivo (`card-games:account-profile`) para mostrarlo sin conexión.
+- Con cuenta, el nombre para las salas se rellena con el del perfil y se puede cambiar para una sala concreta.
+- Configuración necesaria en Supabase: confirmación de email activada, URL de retorno `/cuenta` permitida y la plantilla «Change email address» con el código (`{{ .Token }}`). Ver `docs/DEPLOY_SUPABASE.md`.
+
 ## Deshacer
 
 Se mantiene un historial de acciones dentro de la ronda:
@@ -312,7 +336,7 @@ La base debe permitir, sin reescribir el dominio:
 - Nuevos tipos de baraja.
 - Nuevos motores de juego.
 - Nuevas reglas por variante.
-- Login futuro detrás de una identidad intercambiable.
+- Cuentas opcionales sobre la misma sesión de Supabase que usan los invitados.
 - Persistencia adicional.
 - Observabilidad técnica sin perfiles públicos ni estadísticas de producto.
 
