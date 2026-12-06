@@ -40,6 +40,12 @@ Las cuentas usan email y contraseña con confirmación. En el panel de Supabase 
 3. **Emails** → plantilla **Change email address** (crear cuenta convierte al invitado cambiando su email): añade el código para poder confirmar sin salir de la pestaña, por ejemplo `<p>Tu código: <strong>{{ .Token }}</strong></p>`, y deja el enlace `{{ .ConfirmationURL }}`.
 4. El SMTP incluido en Supabase solo envía unos pocos correos por hora y es para pruebas. Para uso real, configura un SMTP propio en **Authentication** → **Emails** → **SMTP Settings**.
 
+## Paso 1c · Iniciar sesión con Google (cuando se quiera activar)
+
+1. En Google Cloud Console, crea un cliente OAuth de tipo «Aplicación web» con la URI de redirección `https://pqvoolwxgffdmxbvpujs.supabase.co/auth/v1/callback`.
+2. En Supabase → **Authentication** → **Sign In / Providers** → **Google**, actívalo con el Client ID y el Client Secret.
+3. En Vercel, añade la variable `VITE_GOOGLE_AUTH=on` y vuelve a desplegar: aparece el botón «Continuar con Google» en la pantalla de cuenta.
+
 ## Paso 2 · Sincronizar el motor compartido
 
 Cada vez que cambie el dominio hay que copiarlo a la Edge Function:

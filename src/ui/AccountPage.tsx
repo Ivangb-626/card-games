@@ -13,7 +13,9 @@ import {
 import {
   accountRedirectUrl,
   confirmSignUpCode,
+  GOOGLE_AUTH_ENABLED,
   removeProfilePhoto,
+  signInWithGoogle,
   uploadProfilePhoto,
   requestPasswordReset,
   resendSignUpEmail,
@@ -47,6 +49,8 @@ const copy = {
     signUp: 'Crear cuenta',
     signingUp: 'Creando cuenta…',
     signUpNote: 'Si estás en una sala como invitado, sigues en ella con tu cuenta.',
+    google: 'Continuar con Google',
+    or: 'o con tu email',
     forgot: '¿Has olvidado tu contraseña?',
     resetTitle: 'Recuperar contraseña',
     resetIntro: 'Te enviaremos un enlace para elegir una contraseña nueva.',
@@ -147,6 +151,8 @@ const copy = {
     signUp: 'Create account',
     signingUp: 'Creating account…',
     signUpNote: 'If you are in a room as a guest, you stay in it with your account.',
+    google: 'Continue with Google',
+    or: 'or with your email',
     forgot: 'Forgot your password?',
     resetTitle: 'Reset password',
     resetIntro: 'We will email you a link to choose a new password.',
@@ -529,6 +535,17 @@ export function AccountPage({ language, controller, guestName, accountPath }: Pr
       <>
         <h1>{t.guestTitle}</h1>
         <p>{t.guestIntro}</p>
+        {GOOGLE_AUTH_ENABLED && (
+          <>
+            <button className="button secondary account-google" type="button" disabled={pending} onClick={() => void run(async () => {
+              const result = await signInWithGoogle(redirectTo)
+              if (!result.ok) return { tone: 'error', text: t.accountErrors[result.error] }
+            })}>
+              <span aria-hidden="true">G</span> {t.google}
+            </button>
+            <p className="account-divider">{t.or}</p>
+          </>
+        )}
         <div className="account-tabs" role="group" aria-label={t.guestTitle}>
           <button type="button" aria-pressed={mode === 'sign-in'} onClick={() => setMode('sign-in')}>{t.signInTab}</button>
           <button type="button" aria-pressed={mode === 'sign-up'} onClick={() => setMode('sign-up')}>{t.signUpTab}</button>

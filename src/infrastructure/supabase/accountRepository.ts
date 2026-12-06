@@ -39,7 +39,9 @@ export function accountFromSession(session: Session | null): AccountSnapshot {
   if (!user) return { kind: 'guest' }
   if (user.is_anonymous) return user.new_email ? { kind: 'pending-email', email: user.new_email } : { kind: 'guest' }
   const email = user.email ?? ''
-  if (user.user_metadata?.[PASSWORD_SET_FLAG] !== true) return { kind: 'needs-password', userId: user.id, email }
+  // Quien entra con Google (u otra red social) no necesita contraseña.
+  const viaProvider = (user.identities ?? []).some((identity) => identity.provider !== 'email') || (user.app_metadata?.provider ?? 'email') !== 'email'
+  if (!viaProvider && user.user_metadata?.[PASSWORD_SET_FLAG] !== true) return { kind: 'needs-password', userId: user.id, email }
   return { kind: 'signed-in', userId: user.id, email }
 }
 
@@ -121,6 +123,17 @@ export async function setAccountPassword(password: string): Promise<AccountResul
   return error ? authError(error) : { ok: true }
 }
 
+/** Inicio de sesión con Google (paso 5). Solo se muestra si está activado con `VITE_GOOGLE_AUTH=on`. */
+export const GOOGLE_AUTH_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'on'
+
+/** Lleva a Google y vuelve a la pantalla de cuenta con la sesión iniciada. */
+export async function signInWithGoogle(redirectTo: string): Promise<AccountResult> {
+  const supabase = getSupabaseClient()
+  if (!supabase) return { ok: false, error: 'not-configured' }
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+  return error ? authError(error) : { ok: true }
+}
+
 export async function signInWithEmail(email: string, password: string): Promise<AccountResult> {
   const supabase = getSupabaseClient()
   if (!supabase) return { ok: false, error: 'not-configured' }
@@ -151,8 +164,10 @@ export async function getSignUpDisplayName(): Promise<string> {
   const supabase = getSupabaseClient()
   if (!supabase) return ''
   const { data } = await supabase.auth.getUser()
-  const name = data.user?.user_metadata?.display_name
-  return typeof name === 'string' ? name : ''
+  const metadata = data.user?.user_metadata ?? {}
+  // Con Google el nombre viene en `full_name` o `name`.
+  const name = [metadata.display_name, metadata.full_name, metadata.name].find((value) => typeof value === 'string' && value.trim())
+  return typeof name === 'string' ? name.trim().slice(0, 24) : ''
 }
 
 export type ProfileLoadResult =
