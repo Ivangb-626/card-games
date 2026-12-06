@@ -205,6 +205,7 @@ Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aport
 - Quien se queda sin fichas puede pedir una recompra al administrador. Si la aprueba, recibe de nuevo el stack inicial. No hay límite de recompras mientras el administrador las apruebe. Propuesta: solo entre manos.
 - Se puede pedir entrar en una partida empezada, pero solo entre manos y hasta 9 jugadores. El administrador acepta o rechaza la petición. Quien entra recibe el stack inicial y juega desde la siguiente mano.
 - Propuesta para la mesa offline: el administrador es quien tiene el dispositivo. Las acciones de administración, las recompras y las entradas piden una confirmación explícita en pantalla. La partida se guarda en el dispositivo con un formato versionado, como el marcador de Chinchón.
+- Sala física online (2026-12-06): es una sala de póker normal en la que el anfitrión activa «Cartas reales» al prepararla (`start-game` con `physical`). La partida usa el modo `physical` del motor: la Edge Function `poker-game` no reparte, cada jugador apuesta desde su móvil, la mesa avisa al repartidor de cada calle y en el showdown el anfitrión asigna los botes (`award-pots`) tras revisar el reparto. Quien se queda sin fichas pide recompra (`request-rebuy`) y el anfitrión la aprueba o rechaza entre manos. No juegan bots. El plazo para deshacer lo mide la Edge Function con su hora, y cada acción queda en `room_events`.
 
 ### Póker digital
 

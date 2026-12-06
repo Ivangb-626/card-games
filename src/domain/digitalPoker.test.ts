@@ -209,3 +209,34 @@ describe('digital poker hand hints', () => {
   })
 })
 
+
+describe('Physical online poker room', () => {
+  function startPhysical(): DigitalPokerState {
+    const result = startDigitalPoker(seats, 'ana', undefined, Math.random, ['beto'], true)
+    if (!result.ok) throw new Error(result.error)
+    return result.state
+  }
+
+  it('deals no cards and ignores bots, since the cards are real', () => {
+    const state = startPhysical()
+    expect(state.poker.hand).not.toBeNull()
+    expect(state.poker.mode).toBe('physical')
+    expect(state.deal).toBeNull()
+    expect(state.bots).toEqual([])
+    expect(digitalPokerPrivateHands(state)).toEqual(Object.fromEntries(seats.map((seat) => [seat.id, []])))
+  })
+
+  it('waits for the host to award the pot at showdown', () => {
+    let state = startPhysical()
+    for (let guard = 0; state.poker.phase === 'betting' && guard < 40; guard += 1) {
+      const active = state.poker.hand!.activePlayerId as string
+      const seat = state.poker.hand!.seats[active]
+      state = act(state, active, seat.bet === state.poker.hand!.currentBet ? { type: 'check' } : { type: 'call' })
+    }
+    expect(state.poker.phase).toBe('showdown')
+    const contenders = state.poker.hand!.order
+    expect(applyDigitalPokerAction(state, 'beto', { type: 'award-pots', winners: [[contenders[0]]] }, 0).ok).toBe(false)
+    const awarded = act(state, 'ana', { type: 'award-pots', winners: [[contenders[0]]] })
+    expect(awarded.poker.phase).toBe('between-hands')
+  })
+})

@@ -121,6 +121,8 @@ function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: Po
 /** Ajusta las cartas al estado de las apuestas: reparte al empezar la mano, saca la mesa de cada calle y resuelve el showdown. */
 function syncCards(state: DigitalPokerState, random: Random): DigitalPokerState {
   const { poker } = state
+  // Sala física online: las cartas son reales y el anfitrión asigna los botes; aquí no se reparte nada.
+  if (poker.mode === 'physical') return state
   let { deal, showdown } = state
   const hand = poker.hand
   if (!hand) {
@@ -152,21 +154,26 @@ function shownValue(state: DigitalPokerState, deal: DigitalPokerDeal, id: string
   return deal.board.length >= 3 ? evaluatePokerHand([...deal.holes[id], ...deal.board]) : null
 }
 
+/**
+ * Empieza la partida de la sala. Con `physical` es la sala física online: cartas reales, cada uno apuesta desde su
+ * móvil, el anfitrión asigna los botes y aprueba recompras. Sin bots, que no pueden jugar con cartas reales.
+ */
 export function startDigitalPoker(
   seats: PokerSeat[],
   hostId: string,
   config?: PokerConfig,
   random: Random = Math.random,
   bots: string[] = [],
+  physical = false,
 ): DigitalPokerResult {
-  const started = startPokerGame(seats, hostId, config, 'digital')
+  const started = startPokerGame(seats, hostId, config, physical ? 'physical' : 'digital')
   if (!started.ok) return started
   const initial: DigitalPokerState = {
     poker: started.state,
     deal: null,
     showdown: null,
     hints: DEFAULT_POKER_HINTS,
-    bots: bots.filter((id) => seats.some((seat) => seat.id === id) && id !== hostId),
+    bots: physical ? [] : bots.filter((id) => seats.some((seat) => seat.id === id) && id !== hostId),
   }
   return { ok: true, state: syncCards(initial, random) }
 }

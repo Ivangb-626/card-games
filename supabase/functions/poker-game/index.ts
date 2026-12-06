@@ -13,7 +13,7 @@ import {
 import { POKER_MAX_PLAYERS, pokerConfigFor } from '../_shared/poker.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
+type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; physical: boolean } | { type: 'bot-step' }
 
 type Member = {
   id: string
@@ -76,7 +76,7 @@ function readAction(value: unknown): GameAction | null {
   switch (candidate.type) {
     case 'start-game':
       return isInteger(candidate.startingStack) && isInteger(candidate.smallBlind)
-        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind }
+        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind, physical: candidate.physical === true }
         : null
     case 'fold':
     case 'check':
@@ -90,7 +90,18 @@ function readAction(value: unknown): GameAction | null {
     case 'finish-game':
     case 'show-hand':
     case 'bot-step':
+    case 'request-rebuy':
       return { type: candidate.type }
+    case 'approve-rebuy':
+    case 'reject-rebuy':
+      return isId(candidate.playerId) ? { type: candidate.type, playerId: candidate.playerId } : null
+    case 'award-pots': {
+      // Ganadores de cada bote en la sala física: como mucho 10 botes de hasta 9 jugadores.
+      const winners = candidate.winners
+      const valid = Array.isArray(winners) && winners.length > 0 && winners.length <= 10
+        && winners.every((ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 9 && ids.every(isId))
+      return valid ? { type: 'award-pots', winners: winners as string[][] } : null
+    }
     case 'bet':
     case 'raise':
       return isInteger(candidate.to) ? { type: candidate.type, to: candidate.to } : null
@@ -203,12 +214,14 @@ Deno.serve(async (request) => {
   if (action.type === 'start-game') {
     if (!me.is_host) return json({ error: 'not-host' }, 403)
     if (room.status !== 'waiting') return json({ error: 'invalid-phase' }, 409)
-    const seats = members.slice(0, POKER_MAX_PLAYERS).map((member) => ({ id: member.id, name: member.display_name }))
+    // En la sala física (cartas reales) no juegan bots: se quedan sin asiento.
+    const seated = action.physical ? members.filter((member) => !member.is_bot) : members
+    const seats = seated.slice(0, POKER_MAX_PLAYERS).map((member) => ({ id: member.id, name: member.display_name }))
     const config = pokerConfigFor(action.startingStack, action.smallBlind)
     const bots = members.filter((member) => member.is_bot).map((member) => member.id)
-    const started = startDigitalPoker(seats, me.id, config, secureRandom, bots)
+    const started = startDigitalPoker(seats, me.id, config, secureRandom, bots, action.physical)
     if (!started.ok) return json({ error: started.error }, 400)
-    return saveGame(admin, roomId, 0, started.state, me.id, 'poker_game_started', { ...config })
+    return saveGame(admin, roomId, 0, started.state, me.id, 'poker_game_started', { ...config, physical: action.physical })
   }
 
   const { data: game } = await admin.from('room_games').select('state, version').eq('room_id', roomId).maybeSingle()

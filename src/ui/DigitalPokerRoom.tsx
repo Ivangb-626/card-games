@@ -5,6 +5,8 @@ import {
   playersWithChips,
   pokerAvailableActions,
   pokerConfigFor,
+  applyPokerAction,
+  pokerPots,
   pokerStandings,
   POKER_MAX_PLAYERS,
   POKER_MAX_REASON_LENGTH,
@@ -35,6 +37,7 @@ import { PokerAdminLog } from './PokerAdminLog'
 import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { PokerHandSummary } from './PokerHandSummary'
+import { PokerAwardPots } from './PokerAwardPots'
 import { PokerModal } from './PokerModal'
 import { CardBack } from './SpanishCard'
 
@@ -85,6 +88,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const [snapshot, setSnapshot] = useState<PokerGameSnapshot | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [physicalMode, setPhysicalMode] = useState(false)
   const [configDraft, setConfigDraft] = useState({
     startingStack: String(DEFAULT_POKER_CONFIG.startingStack),
     smallBlind: String(DEFAULT_POKER_CONFIG.smallBlind),
@@ -244,7 +248,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 className="pk-config"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind })
+                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind, physical: physicalMode })
                 }}
               >
                 <h2>{d.configTitle}</h2>
@@ -268,6 +272,14 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                   ))}
                 </div>
                 {Number.isSafeInteger(smallBlind) && smallBlind > 0 && <p className="poker-note">{t.bigBlindIs(smallBlind * 2)}</p>}
+                <label className="settings-switch pk-physical-switch">
+                  <span>
+                    <strong>{d.physicalMode}</strong>
+                    <small>{d.physicalModeHint}</small>
+                  </span>
+                  <input type="checkbox" role="switch" checked={physicalMode} onChange={(event) => setPhysicalMode(event.target.checked)} />
+                  <span className="settings-switch-track" aria-hidden="true" />
+                </label>
                 {!configValid && <p className="form-error" role="alert">{t.setupErrors.config}</p>}
                 {room.members.length < POKER_MIN_PLAYERS && <p className="dc-hint">{d.needPlayers}</p>}
                 <button className="button primary" type="submit" disabled={pending || !configValid || room.members.length < POKER_MIN_PLAYERS}>
@@ -304,6 +316,9 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const myValue = showMyValue && myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
   const canShowMine = memberId !== null && view.lastDeal?.players.includes(memberId) === true && !view.shown[memberId]
   const requested = poker.joinRequests.some((request) => request.id === memberId)
+  // Sala física online: cartas reales, sin reparto; el anfitrión asigna los botes y aprueba recompras.
+  const physical = poker.mode === 'physical'
+  const rebuyRequested = memberId !== null && poker.rebuyRequests.includes(memberId)
 
   const confirmModal = (title: string, text: string, action: PokerGameAction, label: string, tone: 'default' | 'danger' = 'default') => (
     <PokerModal title={title} closeLabel={t.close} onClose={() => setDialog(null)} tone={tone}>
@@ -507,7 +522,13 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         onExpel={(playerId) => void run({ type: 'expel', playerId })}
       />
 
-      {(hand || view.board.length > 0) && (
+      {physical && hand && !poker.paused && (
+        <div className="poker-banner" role="status">
+          <p>{poker.phase === 'showdown' ? d.awaitingAward : t.dealer[hand.street]}</p>
+        </div>
+      )}
+
+      {!physical && (hand || view.board.length > 0) && (
         <section className="pk-board" aria-label={d.board}>
           {Array.from({ length: BOARD_SLOTS }, (_, index) => {
             const card = view.board[index]
@@ -564,6 +585,19 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </button>
       )}
 
+      {physical && isHost && poker.phase === 'showdown' && hand && !poker.paused && (
+        <PokerAwardPots
+          key={hand.number}
+          t={t}
+          pots={pokerPots(hand)}
+          nameOf={nameOf}
+          preview={(winners) => applyPokerAction(state, poker.hostId, { type: 'award-pots', winners }, Date.now())}
+          pending={pending}
+          onConfirm={(winners) => void run({ type: 'award-pots', winners })}
+          errorText={errorText}
+        />
+      )}
+
       {lastResult && (
         <section className="pk-result">
           <PokerHandSummary t={t} result={lastResult} nameOf={nameOf} animatedHand={animatedHand} />
@@ -615,7 +649,13 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </div>
       )}
       {!me && requested && <p className="room-status" role="status">{d.seatRequested}</p>}
-      {me?.status === 'busted' && <p className="room-status" role="status">{d.eliminated}</p>}
+      {me?.status === 'busted' && !physical && <p className="room-status" role="status">{d.eliminated}</p>}
+      {me?.status === 'busted' && physical && (
+        <div className="pk-spectator">
+          <p>{rebuyRequested ? d.rebuyRequested : d.bustedPhysical}</p>
+          {!rebuyRequested && <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'request-rebuy' })}>{d.requestRebuy}</button>}
+        </div>
+      )}
       {me?.status === 'expelled' && <p className="room-status" role="status">{d.expelled}</p>}
 
       {betweenHands && (
@@ -634,6 +674,22 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
             )}
           </section>
         ) : me?.status === 'playing' && <p className="room-status" role="status">{d.waitingNextHand}</p>
+      )}
+
+      {isHost && physical && poker.rebuyRequests.length > 0 && (
+        <section className="pk-requests" aria-labelledby="pk-rebuys-title">
+          <h2 id="pk-rebuys-title">{d.rebuyRequestsTitle}</h2>
+          <ul>
+            {poker.rebuyRequests.map((id) => (
+              <li key={id}>
+                <strong>{nameOf(id)}</strong>
+                <button className="button primary" type="button" disabled={pending || !betweenHands || poker.paused} onClick={() => void run({ type: 'approve-rebuy', playerId: id })}>{d.rebuyApprove}</button>
+                <button className="button secondary" type="button" disabled={pending || poker.paused} onClick={() => void run({ type: 'reject-rebuy', playerId: id })}>{d.reject}</button>
+              </li>
+            ))}
+          </ul>
+          {!betweenHands && <p className="poker-note">{d.approveHint}</p>}
+        </section>
       )}
 
       {isHost && poker.joinRequests.length > 0 && (
@@ -667,7 +723,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
             )}
             <button className="poker-tool is-danger" type="button" onClick={() => openDialog({ kind: 'finish' })}><span aria-hidden="true">■</span> {t.finish}</button>
           </div>
-          <fieldset className="pk-hints">
+          {!physical && <fieldset className="pk-hints">
             <legend>{d.hintsTitle}</legend>
             {(['live', 'end'] as const).map((key) => (
               <label key={key}>
@@ -680,7 +736,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 {key === 'live' ? d.hintLive : d.hintEnd}
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
           <p className="poker-note">{d.absentHint}</p>
           {adminLog}
         </section>

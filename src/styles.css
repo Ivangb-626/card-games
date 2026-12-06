@@ -1059,3 +1059,4 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .game-card-slot .game-selection-card { padding-right: 60px; }
 .rs-local-slot .rs-local-link { padding-right: 64px; }
 .settings-segmented.is-two { grid-template-columns: repeat(2, 1fr); }
+.pk-physical-switch { margin: 14px 0 4px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }

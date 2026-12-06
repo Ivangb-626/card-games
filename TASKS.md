@@ -183,11 +183,11 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 
 Reutiliza la sala, la Edge Function y el guardado del póker digital.
 
-- [ ] Modo físico en la Edge Function `poker-game`: sin cartas, con avisos al repartidor y botes asignados por el administrador.
-- [ ] Peticiones de entrada y recompras entre manos aprobadas por el administrador.
-- [ ] Plazo de deshacer medido en el servidor.
-- [ ] Registro de todas las intervenciones del administrador en `room_events`.
-- [ ] Ausencias y pausa con la política general de presencia.
+- [x] Modo físico en la Edge Function `poker-game`: sin cartas, con avisos al repartidor y botes asignados por el administrador (opción «Cartas reales» al preparar la sala).
+- [x] Peticiones de entrada y recompras entre manos aprobadas por el administrador.
+- [x] Plazo de deshacer medido en el servidor (la Edge Function usa su propia hora).
+- [x] Registro de todas las intervenciones del administrador en `room_events` (un evento `poker_*` por acción).
+- [x] Ausencias y pausa con la política general de presencia.
 
 ## Cuentas y perfil
 
