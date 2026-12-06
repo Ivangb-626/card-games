@@ -1,13 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { newestSettings, readSettings, toggleFavorite, type AppSettings } from './appSettings'
+import {
+  DEFAULT_PERSONALIZATION,
+  effectiveSettings,
+  gamesByDeck,
+  moveGame,
+  moveInOrder,
+  newestSettings,
+  readSettings,
+  toggleFavorite,
+  type AppSettings,
+} from './appSettings'
 
-const base: AppSettings = { language: 'es', animations: true, theme: 'system', felt: 'classic', cardBack: 'classic', cardFace: 'classic', homeOrder: 'physical-first', hidePhysical: false, favorites: [], updatedAt: 10 }
+const base: AppSettings = { language: 'es', animations: true, ...DEFAULT_PERSONALIZATION, updatedAt: 10 }
 
 describe('app settings', () => {
   it('keeps valid saved values and falls back on the rest', () => {
     expect(readSettings({ language: 'en', theme: 'light', felt: 'neon', cardBack: 'red', animations: 'no' }, base))
       .toEqual({ ...base, language: 'en', theme: 'light', cardBack: 'red' })
     expect(readSettings(null, base)).toBe(base)
+  })
+
+  it('reads the old home order and hide-physical settings', () => {
+    const read = readSettings({ homeOrder: 'digital-first', hidePhysical: true }, base)
+    expect(read.modeOrder).toEqual(['digital', 'physical', 'local'])
+    expect(read.hiddenModes).toEqual(['physical'])
+  })
+
+  it('completes partial orders and drops unknown entries', () => {
+    expect(readSettings({ modeOrder: ['local', 'casino'] }, base).modeOrder).toEqual(['local', 'physical', 'digital'])
+    expect(readSettings({ deckOrder: ['english'] }, base).deckOrder).toEqual(['english', 'spanish'])
   })
 
   it('keeps the most recently changed copy, preferring the device on a tie', () => {
@@ -21,5 +42,35 @@ describe('app settings', () => {
     expect(readSettings({ favorites: ['digital', 'casino', 'digital', 'ratscrew-local'] }, base).favorites).toEqual(['digital', 'ratscrew-local'])
     expect(toggleFavorite(['digital'], 'digital-poker')).toEqual(['digital', 'digital-poker'])
     expect(toggleFavorite(['digital', 'digital-poker'], 'digital')).toEqual(['digital-poker'])
+  })
+
+  it('applies only language and animations for guests', () => {
+    const custom: AppSettings = { ...base, language: 'en', animations: false, theme: 'light', favorites: ['digital'], modeOrder: ['local', 'digital', 'physical'] }
+    expect(effectiveSettings(custom, true)).toBe(custom)
+    expect(effectiveSettings(custom, false)).toEqual({ ...base, language: 'en', animations: false })
+  })
+})
+
+describe('ordering', () => {
+  it('moves items up and down within bounds', () => {
+    expect(moveInOrder(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b'])
+    expect(moveInOrder(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('moves a game only within its mode and deck', () => {
+    const order = moveGame(base.gameOrder, 'digital-ratscrew', -1)
+    expect(gamesByDeck({ ...base, gameOrder: order }, 'digital')).toEqual([
+      { deck: 'spanish', games: ['digital'] },
+      { deck: 'english', games: ['digital-ratscrew', 'digital-poker'] },
+    ])
+    expect(moveGame(base.gameOrder, 'digital', -1)).toEqual(base.gameOrder)
+  })
+
+  it('groups the games of a mode by deck in the chosen deck order', () => {
+    expect(gamesByDeck({ ...base, deckOrder: ['english', 'spanish'] }, 'physical')).toEqual([
+      { deck: 'english', games: ['physical-poker'] },
+      { deck: 'spanish', games: ['physical'] },
+    ])
+    expect(gamesByDeck(base, 'local')).toEqual([{ deck: 'english', games: ['ratscrew-local'] }])
   })
 })

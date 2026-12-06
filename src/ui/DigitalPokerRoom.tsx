@@ -31,6 +31,7 @@ import { AmericanCardFace, americanCardName } from './AmericanCard'
 import { digitalPokerCopy, handValueName } from './digitalPokerCopy'
 import type { Language } from './language'
 import { pokerCopy } from './physicalPokerCopy'
+import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { PokerAdminLog } from './PokerAdminLog'
@@ -88,7 +89,6 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const [snapshot, setSnapshot] = useState<PokerGameSnapshot | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [physicalMode, setPhysicalMode] = useState(false)
   const [configDraft, setConfigDraft] = useState({
     startingStack: String(DEFAULT_POKER_CONFIG.startingStack),
     smallBlind: String(DEFAULT_POKER_CONFIG.smallBlind),
@@ -210,6 +210,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
             <h1>{d.room(room.code)}</h1>
             <p>{d.shareCode}</p>
             <ShareRoomLink code={room.code} language={language} />
+            <HowToPlay game="poker" language={language} />
             <div className="room-members" aria-label={d.players}>
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
@@ -248,7 +249,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 className="pk-config"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind, physical: physicalMode })
+                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind })
                 }}
               >
                 <h2>{d.configTitle}</h2>
@@ -272,14 +273,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                   ))}
                 </div>
                 {Number.isSafeInteger(smallBlind) && smallBlind > 0 && <p className="poker-note">{t.bigBlindIs(smallBlind * 2)}</p>}
-                <label className="settings-switch pk-physical-switch">
-                  <span>
-                    <strong>{d.physicalMode}</strong>
-                    <small>{d.physicalModeHint}</small>
-                  </span>
-                  <input type="checkbox" role="switch" checked={physicalMode} onChange={(event) => setPhysicalMode(event.target.checked)} />
-                  <span className="settings-switch-track" aria-hidden="true" />
-                </label>
+                {room.physical && <p className="poker-note pk-physical-note">{d.physicalModeHint}</p>}
                 {!configValid && <p className="form-error" role="alert">{t.setupErrors.config}</p>}
                 {room.members.length < POKER_MIN_PLAYERS && <p className="dc-hint">{d.needPlayers}</p>}
                 <button className="button primary" type="submit" disabled={pending || !configValid || room.members.length < POKER_MIN_PLAYERS}>

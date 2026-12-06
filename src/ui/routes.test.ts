@@ -45,6 +45,10 @@ describe('routePath', () => {
       { name: 'account' },
       { name: 'digital-ratscrew' },
       { name: 'ratscrew-local' },
+      { name: 'settings' },
+      { name: 'local-games' },
+      { name: 'physical-poker-table' },
+      { name: 'physical-poker-room' },
     ]
     for (const base of ['/', '/card-games/']) {
       for (const route of routes) expect(parseRoute(routePath(route, base), base)).toEqual(route)

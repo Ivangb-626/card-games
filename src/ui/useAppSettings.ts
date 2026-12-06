@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
+import { DEFAULT_PERSONALIZATION, effectiveSettings, newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
 import { loadSavedLanguage, saveLanguage } from '../infrastructure/storage/languageStorage'
 import { loadAnimationsPreference, saveAnimationsPreference } from '../infrastructure/storage/motionStorage'
 import { loadSavedSettings, saveSettings } from '../infrastructure/storage/settingsStorage'
@@ -11,13 +11,7 @@ function initialSettings(): AppSettings {
     language: resolveInitialLanguage(loadSavedLanguage(), navigator.languages ?? [navigator.language]),
     // Sin elección guardada, se respeta la preferencia del sistema de reducir movimiento.
     animations: loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-    theme: 'dark',
-    felt: 'classic',
-    cardBack: 'classic',
-    cardFace: 'classic',
-    homeOrder: 'physical-first',
-    hidePhysical: false,
-    favorites: [],
+    ...DEFAULT_PERSONALIZATION,
     updatedAt: 0,
   }
   // El idioma y las animaciones tienen sus propias claves; el resto, la de ajustes.
@@ -32,24 +26,38 @@ function storeLocally(settings: AppSettings) {
   saveSettings(rest)
 }
 
+/** Marca para `index.html`: si la última vez había sesión, aplica la apariencia guardada antes de pintar. */
+const PERSONALIZED_KEY = 'card-games:personalized'
+
 /**
  * Ajustes de la aplicación. Siempre se guardan en el dispositivo; con la sesión iniciada, también en la cuenta.
- * Al iniciar sesión gana la copia cambiada más recientemente.
+ * Al iniciar sesión gana la copia cambiada más recientemente. Sin sesión solo se aplican el idioma y las animaciones
+ * (`effective`); mientras se comprueba la sesión se mantiene lo guardado para que no parpadee.
  */
-export function useAppSettings(userId: string | null) {
+export function useAppSettings(userId: string | null, accountResolved: boolean) {
   const [settings, setSettings] = useState<AppSettings>(initialSettings)
   const latest = useRef(settings)
   latest.current = settings
+  const effective = accountResolved ? effectiveSettings(settings, userId !== null) : settings
 
   useEffect(() => {
     const root = document.documentElement
-    root.lang = settings.language
-    root.dataset.theme = settings.theme
-    root.dataset.felt = settings.felt
-    root.dataset.cardBack = settings.cardBack
-    root.dataset.cardFace = settings.cardFace
-    root.classList.toggle('no-motion', !settings.animations)
-  }, [settings])
+    root.lang = effective.language
+    root.dataset.theme = effective.theme
+    root.dataset.felt = effective.felt
+    root.dataset.cardBack = effective.cardBack
+    root.dataset.cardFace = effective.cardFace
+    root.classList.toggle('no-motion', !effective.animations)
+  }, [effective])
+
+  useEffect(() => {
+    if (!accountResolved) return
+    try {
+      window.localStorage.setItem(PERSONALIZED_KEY, userId ? '1' : '0')
+    } catch {
+      // Sin almacenamiento solo se pierde evitar el parpadeo.
+    }
+  }, [accountResolved, userId])
 
   // Con la cuenta: se trae su copia y se queda la más reciente; si la del dispositivo es más nueva, se sube.
   useEffect(() => {
@@ -77,5 +85,5 @@ export function useAppSettings(userId: string | null) {
     if (userId) void saveSettingsInSupabase(userId, next)
   }, [userId])
 
-  return { settings, update }
+  return { settings: effective, update }
 }

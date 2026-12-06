@@ -32,6 +32,7 @@ import {
 } from '../infrastructure/supabase/gameRepository'
 import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase, setMemberAutoPlayInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
+import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
@@ -542,6 +543,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       <h1>{t.room(room.code)}</h1>
       <p>{t.shareCode}</p>
       <ShareRoomLink code={room.code} language={language} />
+      <HowToPlay game="chinchon" language={language} />
       <div className="room-members" aria-label={t.players}>
         {room.members.map((member) => (
           <article className="room-member" key={member.id}>

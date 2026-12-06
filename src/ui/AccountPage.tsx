@@ -25,6 +25,8 @@ import {
   startSignUp,
   type AccountError,
 } from '../infrastructure/supabase/accountRepository'
+import type { AppSettings } from '../domain/appSettings'
+import { AppearanceSettings } from './AppearanceSettings'
 import type { Language } from './language'
 import { AVATAR_GLYPHS, COLOR_VALUES, PlayerAvatar } from './PlayerAvatar'
 import { prepareProfilePhoto, type PhotoError } from './profilePhoto'
@@ -245,6 +247,9 @@ type Props = {
   controller: AccountController
   guestName: string
   accountPath: string
+  /** Ajustes de apariencia: solo se muestran con la sesión iniciada. */
+  settings: AppSettings
+  onSettingsChange: (patch: Partial<Omit<AppSettings, 'updatedAt'>>) => void
 }
 
 function Feedback({ message }: { message: Message }) {
@@ -298,7 +303,7 @@ function PasswordForm({ t, onSaved }: { t: Copy; onSaved: () => void }) {
 }
 
 /** Pantalla de cuenta: iniciar sesión, crear cuenta, recuperar la contraseña, editar el perfil y cerrar sesión. */
-export function AccountPage({ language, controller, guestName, accountPath }: Props) {
+export function AccountPage({ language, controller, guestName, accountPath, settings, onSettingsChange }: Props) {
   const t = copy[language]
   const { account, profile, saveProfile, setPhoto, recovering, finishRecovery, linkError, clearLinkError } = controller
   const redirectTo = accountRedirectUrl(accountPath)
@@ -511,6 +516,7 @@ export function AccountPage({ language, controller, guestName, accountPath }: Pr
             <button className="button primary" type="submit" disabled={pending}>{pending ? t.savingProfile : t.saveProfile}</button>
           </form>
         )}
+        <AppearanceSettings language={language} settings={settings} onChange={onSettingsChange} />
         <button className="button secondary account-sign-out" type="button" disabled={pending} onClick={signOut}>{pending ? t.signingOut : t.signOut}</button>
       </>
     )

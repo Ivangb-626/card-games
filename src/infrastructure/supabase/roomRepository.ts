@@ -52,8 +52,9 @@ async function callRoomRpc(name: string, args: Record<string, string | boolean>)
   return { ok: true, room: data as DigitalRoom }
 }
 
-export function createRoomInSupabase(identityId: string, name: string, gameType: RoomGameType = 'chinchon'): Promise<RoomRepositoryResult> {
-  return callRoomRpc('create_private_room', { p_identity_id: identityId, p_display_name: name, p_game_type: gameType })
+/** `physical`: sala de póker con cartas reales (se crea desde el modo físico). */
+export function createRoomInSupabase(identityId: string, name: string, gameType: RoomGameType = 'chinchon', physical = false): Promise<RoomRepositoryResult> {
+  return callRoomRpc('create_private_room', { p_identity_id: identityId, p_display_name: name, p_game_type: gameType, p_physical: physical })
 }
 
 export function joinRoomInSupabase(code: string, identityId: string, name: string): Promise<RoomRepositoryResult> {

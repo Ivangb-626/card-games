@@ -1063,3 +1063,45 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .account-google { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 8px; font-size: 14px; }
 .account-google span { display: grid; place-items: center; width: 24px; height: 24px; margin: 0; color: #17191f; background: #fff; border-radius: 50%; font-weight: 700; }
 .account-divider { margin: 12px 0 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+
+/* Modos del inicio en el orden elegido, incluido «En este dispositivo» */
+.home { max-width: 980px; }
+.mode-picker.modes-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mode-picker.modes-1 { grid-template-columns: minmax(0, 1fr); }
+.local-mode, .local-game-card { background: var(--card-local, #23384a); }
+:root[data-theme="light"] .local-mode, :root[data-theme="light"] .local-game-card { background: #dfeaf2; }
+@media (max-width: 860px) { .mode-picker.modes-3 { grid-template-columns: 1fr; } .mode-picker.modes-3 .mode-picker-card { min-height: 0; } }
+.home-favorite small { color: var(--muted); font-weight: 400; }
+.poker-choice { margin-bottom: 18px; }
+
+/* Pantalla de ajustes */
+.settings-page { max-width: 640px; display: grid; gap: 18px; }
+.settings-page h1 { margin: 0; }
+.settings-section { display: grid; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.settings-section h2 { margin: 0; font-size: 18px; }
+.settings-section h3 { margin: 10px 0 0; color: var(--muted); font: 600 11px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-weight: 600; font-size: 14px; }
+.settings-locked { justify-items: start; }
+.settings-locked p { margin: 0; color: var(--soft-ink); line-height: 1.5; }
+.settings-locked .button { min-height: 44px; display: inline-grid; place-items: center; text-decoration: none; }
+a.button.primary { color: #17191f; }
+.order-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.order-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 6px 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-weight: 600; }
+.order-list small { color: var(--muted); font-weight: 400; }
+.order-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.order-check input { width: 20px; height: 20px; accent-color: var(--yellow); }
+.order-buttons { display: flex; gap: 4px; }
+.order-buttons button { width: 40px; height: 40px; padding: 0; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+.order-buttons button:not(:disabled):hover { border-color: var(--yellow); }
+
+/* Apariencia en la cuenta */
+.appearance { display: grid; gap: 6px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.appearance h2 { margin: 0; font-size: 20px; }
+.appearance-preview { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; padding: 18px 12px; background: var(--felt, radial-gradient(circle at 50% 40%, #1f5b45, #143a2d)); border-radius: 14px; }
+.appearance-preview .dc-card { width: 48px; height: 68px; }
+
+/* Aviso de iniciar sesión y reglas */
+.login-prompt-actions { display: grid; gap: 8px; }
+.login-prompt-actions .button { min-height: 48px; display: grid; place-items: center; text-decoration: none; font-size: 14px; }
+.how-to-play { margin: 14px 0; }
+.pk-physical-note { margin: 12px 0 0; padding: 10px 12px; background: rgba(241,189,66,.08); border: 1px solid rgba(241,189,66,.4); border-radius: 8px; }

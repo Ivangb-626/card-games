@@ -10,6 +10,7 @@ import {
   setMemberAutoPlayInSupabase,
 } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
+import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { claimWaitMs, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
@@ -213,10 +214,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
                 <p className="dc-hint">{t.botHint}</p>
               </div>
             )}
-            <details className="rs-rules">
-              <summary>{r.rulesTitle}</summary>
-              <ul>{r.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-            </details>
+            <HowToPlay game="ratscrew" language={language} />
             {isHost ? (
               <>
                 {room.members.length < 2 && <p className="dc-hint">{t.needPlayers}</p>}

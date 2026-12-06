@@ -11,7 +11,10 @@
     <script>
       // Tema, tapete y reverso guardados: se aplican antes de pintar para que no parpadee el tema oscuro.
       try {
-        var saved = JSON.parse(localStorage.getItem('card-games:app-settings') || '{}')
+        // Solo con la sesión iniciada la última vez: los invitados usan la apariencia de siempre.
+        var saved = localStorage.getItem('card-games:personalized') === '1'
+          ? JSON.parse(localStorage.getItem('card-games:app-settings') || '{}')
+          : {}
         var root = document.documentElement
         root.dataset.theme = saved.theme || 'dark'
         if (saved.felt) root.dataset.felt = saved.felt

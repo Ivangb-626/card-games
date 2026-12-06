@@ -3,6 +3,8 @@ export type Route =
   | { name: 'physical-games' }
   | { name: 'physical' }
   | { name: 'physical-poker' }
+  | { name: 'physical-poker-table' }
+  | { name: 'physical-poker-room' }
   | { name: 'digital-games' }
   | { name: 'digital' }
   | { name: 'digital-poker' }
@@ -10,6 +12,8 @@ export type Route =
   | { name: 'ratscrew-local' }
   | { name: 'room'; code: string }
   | { name: 'account' }
+  | { name: 'settings' }
+  | { name: 'local-games' }
 
 type StaticRouteName = Exclude<Route['name'], 'room'>
 
@@ -18,12 +22,16 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'physical-games': 'fisico',
   physical: 'fisico/chinchon',
   'physical-poker': 'fisico/poker',
+  'physical-poker-table': 'fisico/poker/mesa',
+  'physical-poker-room': 'fisico/poker/sala',
   'digital-games': 'digital',
   digital: 'digital/chinchon',
   'digital-poker': 'digital/poker',
   'digital-ratscrew': 'digital/ratscrew',
-  'ratscrew-local': 'digital/ratscrew/local',
+  'ratscrew-local': 'dispositivo/ratscrew',
   account: 'cuenta',
+  settings: 'ajustes',
+  'local-games': 'dispositivo',
 }
 
 const ROOM_PREFIX = 'sala/'

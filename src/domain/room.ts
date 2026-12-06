@@ -25,6 +25,8 @@ export type DigitalRoom = {
   code: string
   /** Las salas creadas antes de existir el póker no lo indican: son de Chinchón. */
   gameType?: RoomGameType
+  /** Póker con cartas reales (sala física online). */
+  physical?: boolean
   hostMemberId: string
   status: 'waiting' | 'playing' | 'finished' | 'expired'
   expiresAt: string

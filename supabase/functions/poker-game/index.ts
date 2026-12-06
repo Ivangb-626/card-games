@@ -13,7 +13,7 @@ import {
 import { POKER_MAX_PLAYERS, pokerConfigFor } from '../_shared/poker.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; physical: boolean } | { type: 'bot-step' }
+type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
 
 type Member = {
   id: string
@@ -76,7 +76,7 @@ function readAction(value: unknown): GameAction | null {
   switch (candidate.type) {
     case 'start-game':
       return isInteger(candidate.startingStack) && isInteger(candidate.smallBlind)
-        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind, physical: candidate.physical === true }
+        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind }
         : null
     case 'fold':
     case 'check':
@@ -198,7 +198,7 @@ Deno.serve(async (request) => {
   if (!roomId || !action) return json({ error: 'invalid-request' }, 400)
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const { data: room } = await admin.from('rooms').select('id, status, game_type').eq('id', roomId).maybeSingle()
+  const { data: room } = await admin.from('rooms').select('id, status, game_type, physical').eq('id', roomId).maybeSingle()
   if (!room) return json({ error: 'room-not-found' }, 404)
   if (room.game_type !== 'poker') return json({ error: 'wrong-game' }, 409)
 
@@ -214,14 +214,15 @@ Deno.serve(async (request) => {
   if (action.type === 'start-game') {
     if (!me.is_host) return json({ error: 'not-host' }, 403)
     if (room.status !== 'waiting') return json({ error: 'invalid-phase' }, 409)
-    // En la sala física (cartas reales) no juegan bots: se quedan sin asiento.
-    const seated = action.physical ? members.filter((member) => !member.is_bot) : members
+    // La sala física (cartas reales) se crea desde el modo físico; ahí no juegan bots: se quedan sin asiento.
+    const physical = room.physical === true
+    const seated = physical ? members.filter((member) => !member.is_bot) : members
     const seats = seated.slice(0, POKER_MAX_PLAYERS).map((member) => ({ id: member.id, name: member.display_name }))
     const config = pokerConfigFor(action.startingStack, action.smallBlind)
     const bots = members.filter((member) => member.is_bot).map((member) => member.id)
-    const started = startDigitalPoker(seats, me.id, config, secureRandom, bots, action.physical)
+    const started = startDigitalPoker(seats, me.id, config, secureRandom, bots, physical)
     if (!started.ok) return json({ error: started.error }, 400)
-    return saveGame(admin, roomId, 0, started.state, me.id, 'poker_game_started', { ...config, physical: action.physical })
+    return saveGame(admin, roomId, 0, started.state, me.id, 'poker_game_started', { ...config, physical })
   }
 
   const { data: game } = await admin.from('room_games').select('state, version').eq('room_id', roomId).maybeSingle()

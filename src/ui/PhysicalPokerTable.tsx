@@ -57,11 +57,15 @@ function parseChips(value: string): number {
   return value.trim() === '' ? Number.NaN : Number(value)
 }
 
-export function PhysicalPokerTable({ language }: { language: Language }) {
+/** `defaultName`: con la sesión iniciada, el jugador 1 es el nombre del perfil (se puede cambiar). */
+export function PhysicalPokerTable({ language, defaultName }: { language: Language; defaultName?: string }) {
   const t = pokerCopy[language]
   const [game, setGame] = useState<PokerState | null>(null)
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('loading')
-  const [names, setNames] = useState(['', ''])
+  const [names, setNames] = useState(() => [defaultName ?? '', ''])
+  useEffect(() => {
+    if (defaultName) setNames((current) => current[0] === '' ? [defaultName, ...current.slice(1)] : current)
+  }, [defaultName])
   const [configDraft, setConfigDraft] = useState({
     startingStack: String(DEFAULT_POKER_CONFIG.startingStack),
     smallBlind: String(DEFAULT_POKER_CONFIG.smallBlind),

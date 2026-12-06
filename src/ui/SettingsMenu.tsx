@@ -1,197 +1,229 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { CARD_BACKS, FELTS, HOME_ORDERS, THEMES, type AppSettings, type CardBackStyle, type Felt, type HomeOrder, type Theme } from '../domain/appSettings'
+import type { MouseEvent } from 'react'
+import {
+  gamesByDeck,
+  MODES,
+  moveGame,
+  moveInOrder,
+  toggleFavorite,
+  type AppSettings,
+  type DeckGroup,
+  type GameId,
+  type GameMode,
+} from '../domain/appSettings'
+import { gameCopy } from './GameSelection'
 import type { Language } from './language'
+import { LanguageToggle } from './LanguageToggle'
+import type { Route } from './routes'
 
 const copy = {
   es: {
     open: 'Ajustes',
     title: 'Ajustes',
+    general: 'General',
+    language: 'Idioma',
     animations: 'Animaciones',
     animationsHint: 'Movimiento de cartas y fichas, y avisos de la mesa.',
-    theme: 'Tema',
-    themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' } satisfies Record<Theme, string>,
-    felt: 'Tapete',
-    felts: { classic: 'El de cada juego', green: 'Verde', blue: 'Azul', red: 'Rojo', purple: 'Morado', charcoal: 'Grafito' } satisfies Record<Felt, string>,
-    cardBack: 'Reverso de las cartas',
-    cardBacks: { classic: 'Lila', red: 'Rojo', blue: 'Azul', green: 'Verde', black: 'Negro' } satisfies Record<CardBackStyle, string>,
     home: 'Inicio',
-    homeOrders: { 'physical-first': 'Físico primero', 'digital-first': 'Digital primero' } satisfies Record<HomeOrder, string>,
-    hidePhysical: 'Ocultar el modo físico',
-    hidePhysicalHint: 'Marca juegos con ★ en la selección para tenerlos en el inicio.',
-    fourColor: 'Baraja a cuatro colores',
-    fourColorHint: 'Baraja americana: diamantes en azul y tréboles en verde.',
-    synced: 'Se guarda en tu cuenta y en este dispositivo.',
-    local: 'Se guarda en este dispositivo. Inicia sesión para llevarlo a otros.',
+    homeIntro: 'Ordena los modos con las flechas y elige cuáles se ven.',
+    show: (name: string) => `Mostrar ${name} en el inicio`,
+    games: 'Orden de los juegos',
+    gamesIntro: 'Cada modo agrupa sus juegos por baraja. Ordena las barajas y, dentro de cada una, los juegos.',
+    decks: 'Barajas',
+    favorites: 'Tus juegos del inicio',
+    favoritesEmpty: 'Marca juegos con ★ en la selección de juegos para tenerlos a mano en el inicio.',
+    removeFavorite: (name: string) => `Quitar ${name}`,
+    up: (name: string) => `Subir ${name}`,
+    down: (name: string) => `Bajar ${name}`,
+    locked: 'Inicia sesión para ordenar el inicio, los juegos y las barajas, marcar favoritos y elegir tema, tapete y cartas.',
+    signIn: 'Iniciar sesión o crear cuenta',
+    appearanceNote: 'El tema, el tapete y las cartas están en tu cuenta.',
+    goToAccount: 'Ir a la cuenta',
+    modes: { physical: 'Modo físico', digital: 'Modo digital', local: 'En este dispositivo' } satisfies Record<GameMode, string>,
   },
   en: {
     open: 'Settings',
     title: 'Settings',
+    general: 'General',
+    language: 'Language',
     animations: 'Animations',
     animationsHint: 'Card and chip movement, and table cues.',
-    theme: 'Theme',
-    themes: { system: 'System', dark: 'Dark', light: 'Light' } satisfies Record<Theme, string>,
-    felt: 'Table felt',
-    felts: { classic: "Each game's own", green: 'Green', blue: 'Blue', red: 'Red', purple: 'Purple', charcoal: 'Charcoal' } satisfies Record<Felt, string>,
-    cardBack: 'Card back',
-    cardBacks: { classic: 'Lilac', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black' } satisfies Record<CardBackStyle, string>,
     home: 'Home',
-    homeOrders: { 'physical-first': 'Physical first', 'digital-first': 'Digital first' } satisfies Record<HomeOrder, string>,
-    hidePhysical: 'Hide physical mode',
-    hidePhysicalHint: 'Mark games with ★ in the game list to have them on the home screen.',
-    fourColor: 'Four-colour deck',
-    fourColorHint: 'American deck: diamonds in blue and clubs in green.',
-    synced: 'Saved to your account and this device.',
-    local: 'Saved on this device. Sign in to take it to others.',
+    homeIntro: 'Order the modes with the arrows and choose which ones show.',
+    show: (name: string) => `Show ${name} on the home screen`,
+    games: 'Game order',
+    gamesIntro: 'Each mode groups its games by deck. Order the decks and, within each one, the games.',
+    decks: 'Decks',
+    favorites: 'Your home games',
+    favoritesEmpty: 'Mark games with ★ in the game list to keep them handy on the home screen.',
+    removeFavorite: (name: string) => `Remove ${name}`,
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    locked: 'Sign in to order the home screen, games and decks, mark favourites and choose theme, felt and cards.',
+    signIn: 'Sign in or create an account',
+    appearanceNote: 'Theme, felt and cards are in your account.',
+    goToAccount: 'Go to account',
+    modes: { physical: 'Physical mode', digital: 'Digital mode', local: 'On this device' } satisfies Record<GameMode, string>,
   },
 } as const
 
-/** Muestras de color de cada opción (las mismas que definen las variables de `styles.css`). */
-const FELT_SWATCHES: Record<Felt, string> = {
-  classic: 'linear-gradient(135deg, #30304a 50%, #1f5b45 50%)',
-  green: '#2a7a56',
-  blue: '#2b5f9a',
-  red: '#9a2f3a',
-  purple: '#5d3f99',
-  charcoal: '#3b3f4a',
+export const modeNames = (language: Language) => copy[language].modes
+
+/** Modo al que pertenece un juego. */
+export function gameMode(game: GameId): GameMode {
+  return game === 'ratscrew-local' ? 'local' : game.startsWith('physical') ? 'physical' : 'digital'
 }
-const BACK_SWATCHES: Record<CardBackStyle, [string, string]> = {
-  classic: ['#2b2742', '#f1bd42'],
-  red: ['#7c1f2a', '#f7d27a'],
-  blue: ['#1b3768', '#e8eefc'],
-  green: ['#18503a', '#f1e3a6'],
-  black: ['#15161b', '#d9d6cf'],
+
+type LinkProps = (route: Route) => { href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void }
+
+/** Botón de ajustes junto al idioma: abre la pantalla de ajustes. */
+export function SettingsButton({ language, link }: { language: Language; link: ReturnType<LinkProps> }) {
+  const t = copy[language]
+  return (
+    <a className="settings-button" aria-label={t.open} title={t.open} {...link}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" />
+        <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" />
+      </svg>
+    </a>
+  )
+}
+
+/** Flechas para subir o bajar un elemento de una lista ordenable. */
+function MoveButtons({ name, first, last, onMove, t }: { name: string; first: boolean; last: boolean; onMove: (step: -1 | 1) => void; t: typeof copy[Language] }) {
+  return (
+    <span className="order-buttons">
+      <button type="button" disabled={first} aria-label={t.up(name)} title={t.up(name)} onClick={() => onMove(-1)}>↑</button>
+      <button type="button" disabled={last} aria-label={t.down(name)} title={t.down(name)} onClick={() => onMove(1)}>↓</button>
+    </span>
+  )
 }
 
 type Props = {
   language: Language
   settings: AppSettings
-  /** Con la sesión iniciada los ajustes se guardan también en la cuenta. */
-  synced: boolean
+  signedIn: boolean
+  linkProps: LinkProps
+  onLanguageChange: (language: Language) => void
   onChange: (patch: Partial<Omit<AppSettings, 'updatedAt'>>) => void
 }
 
-/** Botón de ajustes junto al idioma: animaciones, tema, tapete y reverso de las cartas. */
-export function SettingsMenu({ language, settings, synced, onChange }: Props) {
+/**
+ * Pantalla de ajustes. El idioma y las animaciones son para todos; ordenar el inicio, los juegos y las barajas y
+ * los favoritos, solo con la sesión iniciada. La apariencia está en la cuenta.
+ */
+export function SettingsPage({ language, settings, signedIn, linkProps, onLanguageChange, onChange }: Props) {
   const t = copy[language]
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const panelId = useId()
-
-  // Se cierra con Escape o al pulsar fuera, y el foco vuelve al botón.
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-    const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open])
+  const games = gameCopy[language]
+  const gameName = (game: GameId) => games.games[game].title
+  const deckName = (deck: DeckGroup) => games.decks[deck].title
 
   return (
-    <div className="settings-menu" ref={rootRef}>
-      <button
-        ref={buttonRef}
-        className="settings-button"
-        type="button"
-        aria-label={t.open}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" />
-          <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" />
-        </svg>
-      </button>
-      {open && (
-        <div className="settings-panel" id={panelId} role="group" aria-label={t.title}>
-          <p className="settings-title">{t.title}</p>
-          <label className="settings-switch">
-            <span>
-              <strong>{t.animations}</strong>
-              <small>{t.animationsHint}</small>
-            </span>
-            <input type="checkbox" role="switch" checked={settings.animations} onChange={(event) => onChange({ animations: event.target.checked })} />
-            <span className="settings-switch-track" aria-hidden="true" />
-          </label>
+    <div className="digital-room-panel settings-page">
+      <p className="eyebrow">{t.title}</p>
+      <h1>{t.title}</h1>
 
-          <fieldset className="settings-group">
-            <legend>{t.theme}</legend>
-            <div className="settings-segmented">
-              {THEMES.map((theme) => (
-                <label key={theme}>
-                  <input type="radio" name={`${panelId}-theme`} checked={settings.theme === theme} onChange={() => onChange({ theme })} />
-                  <span>{t.themes[theme]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="settings-group">
-            <legend>{t.felt}</legend>
-            <div className="settings-swatches">
-              {FELTS.map((felt) => (
-                <label key={felt} className="settings-swatch" title={t.felts[felt]}>
-                  <input type="radio" name={`${panelId}-felt`} checked={settings.felt === felt} onChange={() => onChange({ felt })} aria-label={t.felts[felt]} />
-                  <span aria-hidden="true" style={{ background: FELT_SWATCHES[felt] }} />
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="settings-group">
-            <legend>{t.cardBack}</legend>
-            <div className="settings-swatches">
-              {CARD_BACKS.map((back) => (
-                <label key={back} className="settings-swatch is-card" title={t.cardBacks[back]}>
-                  <input type="radio" name={`${panelId}-back`} checked={settings.cardBack === back} onChange={() => onChange({ cardBack: back })} aria-label={t.cardBacks[back]} />
-                  <span aria-hidden="true" style={{ background: BACK_SWATCHES[back][0], borderColor: BACK_SWATCHES[back][1] }} />
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <label className="settings-switch settings-group">
-            <span>
-              <strong>{t.fourColor}</strong>
-              <small>{t.fourColorHint}</small>
-            </span>
-            <input type="checkbox" role="switch" checked={settings.cardFace === 'four-color'} onChange={(event) => onChange({ cardFace: event.target.checked ? 'four-color' : 'classic' })} />
-            <span className="settings-switch-track" aria-hidden="true" />
-          </label>
-
-          <fieldset className="settings-group">
-            <legend>{t.home}</legend>
-            <div className="settings-segmented is-two">
-              {HOME_ORDERS.map((order) => (
-                <label key={order}>
-                  <input type="radio" name={`${panelId}-order`} checked={settings.homeOrder === order} onChange={() => onChange({ homeOrder: order })} />
-                  <span>{t.homeOrders[order]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className="settings-switch">
-            <span>
-              <strong>{t.hidePhysical}</strong>
-              <small>{t.hidePhysicalHint}</small>
-            </span>
-            <input type="checkbox" role="switch" checked={settings.hidePhysical} onChange={(event) => onChange({ hidePhysical: event.target.checked })} />
-            <span className="settings-switch-track" aria-hidden="true" />
-          </label>
-
-          <p className="settings-note">{synced ? t.synced : t.local}</p>
+      <section className="settings-section" aria-labelledby="settings-general">
+        <h2 id="settings-general">{t.general}</h2>
+        <div className="settings-row">
+          <span>{t.language}</span>
+          <LanguageToggle language={language} label={t.language} onChange={onLanguageChange} />
         </div>
+        <label className="settings-switch">
+          <span>
+            <strong>{t.animations}</strong>
+            <small>{t.animationsHint}</small>
+          </span>
+          <input type="checkbox" role="switch" checked={settings.animations} onChange={(event) => onChange({ animations: event.target.checked })} />
+          <span className="settings-switch-track" aria-hidden="true" />
+        </label>
+      </section>
+
+      {!signedIn ? (
+        <section className="settings-section settings-locked">
+          <p><span aria-hidden="true">🔒</span> {t.locked}</p>
+          <a className="button primary" {...linkProps({ name: 'account' })}>{t.signIn}</a>
+        </section>
+      ) : (
+        <>
+          <section className="settings-section" aria-labelledby="settings-home">
+            <h2 id="settings-home">{t.home}</h2>
+            <p className="account-note">{t.homeIntro}</p>
+            <ol className="order-list">
+              {settings.modeOrder.map((mode, index) => (
+                <li key={mode}>
+                  <label className="order-check">
+                    <input
+                      type="checkbox"
+                      checked={!settings.hiddenModes.includes(mode)}
+                      // Siempre queda al menos un modo visible.
+                      disabled={!settings.hiddenModes.includes(mode) && settings.hiddenModes.length >= MODES.length - 1}
+                      aria-label={t.show(t.modes[mode])}
+                      onChange={(event) => onChange({
+                        hiddenModes: event.target.checked ? settings.hiddenModes.filter((item) => item !== mode) : [...settings.hiddenModes, mode],
+                      })}
+                    />
+                    <span>{t.modes[mode]}</span>
+                  </label>
+                  <MoveButtons name={t.modes[mode]} first={index === 0} last={index === settings.modeOrder.length - 1} t={t}
+                    onMove={(step) => onChange({ modeOrder: moveInOrder(settings.modeOrder, mode, step) })} />
+                </li>
+              ))}
+            </ol>
+
+            <h3>{t.favorites}</h3>
+            {settings.favorites.length === 0 ? <p className="account-note">{t.favoritesEmpty}</p> : (
+              <ol className="order-list">
+                {settings.favorites.map((game, index) => (
+                  <li key={game}>
+                    <span>{gameName(game)} <small>· {t.modes[gameMode(game)]}</small></span>
+                    <span className="order-buttons">
+                      <MoveButtons name={gameName(game)} first={index === 0} last={index === settings.favorites.length - 1} t={t}
+                        onMove={(step) => onChange({ favorites: moveInOrder(settings.favorites, game, step) })} />
+                      <button type="button" aria-label={t.removeFavorite(gameName(game))} title={t.removeFavorite(gameName(game))}
+                        onClick={() => onChange({ favorites: toggleFavorite(settings.favorites, game) })}>✕</button>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section className="settings-section" aria-labelledby="settings-games">
+            <h2 id="settings-games">{t.games}</h2>
+            <p className="account-note">{t.gamesIntro}</p>
+            <h3>{t.decks}</h3>
+            <ol className="order-list">
+              {settings.deckOrder.map((deck, index) => (
+                <li key={deck}>
+                  <span>{games.decks[deck].icon} {deckName(deck)}</span>
+                  <MoveButtons name={deckName(deck)} first={index === 0} last={index === settings.deckOrder.length - 1} t={t}
+                    onMove={(step) => onChange({ deckOrder: moveInOrder(settings.deckOrder, deck, step) })} />
+                </li>
+              ))}
+            </ol>
+            {settings.modeOrder.map((mode) => (
+              <div key={mode}>
+                <h3>{t.modes[mode]}</h3>
+                {gamesByDeck(settings, mode).map(({ deck, games: list }) => (
+                  <ol className="order-list" key={deck} aria-label={`${t.modes[mode]} · ${deckName(deck)}`}>
+                    {list.map((game, index) => (
+                      <li key={game}>
+                        <span>{gameName(game)} <small>· {deckName(deck)}</small></span>
+                        <MoveButtons name={gameName(game)} first={index === 0} last={index === list.length - 1} t={t}
+                          onMove={(step) => onChange({ gameOrder: moveGame(settings.gameOrder, game, step) })} />
+                      </li>
+                    ))}
+                  </ol>
+                ))}
+              </div>
+            ))}
+          </section>
+
+          <section className="settings-section settings-locked">
+            <p>{t.appearanceNote}</p>
+            <a className="button secondary" {...linkProps({ name: 'account' })}>{t.goToAccount}</a>
+          </section>
+        </>
       )}
     </div>
   )

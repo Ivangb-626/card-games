@@ -11,6 +11,7 @@ import {
   type RatscrewPlayer,
   type RatscrewState,
 } from '../domain/ratscrew'
+import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 
@@ -56,10 +57,14 @@ const KEYS = [{ play: 'a', slap: 's' }, { play: 'k', slap: 'l' }]
 
 type Setup = { humans: 1 | 2; names: string[]; bots: number }
 
-export function RatscrewLocal({ language }: { language: Language }) {
+/** `defaultName`: con la sesión iniciada, la persona 1 es el nombre del perfil (se puede cambiar). */
+export function RatscrewLocal({ language, defaultName }: { language: Language; defaultName?: string }) {
   const t = copy[language]
   const r = ratscrewCopy[language]
-  const [setup, setSetup] = useState<Setup>({ humans: 1, names: ['', ''], bots: 1 })
+  const [setup, setSetup] = useState<Setup>({ humans: 1, names: [defaultName ?? '', ''], bots: 1 })
+  useEffect(() => {
+    if (defaultName) setSetup((current) => current.names[0] === '' ? { ...current, names: [defaultName, current.names[1]] } : current)
+  }, [defaultName])
   const [state, setState] = useState<RatscrewState | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const total = setup.humans + setup.bots
@@ -133,10 +138,7 @@ export function RatscrewLocal({ language }: { language: Language }) {
         <p className="eyebrow">{r.title} · {t.eyebrow}</p>
         <h1>{r.title}</h1>
         <p>{t.intro}</p>
-        <details className="rs-rules" open>
-          <summary>{r.rulesTitle}</summary>
-          <ul>{r.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-        </details>
+        <HowToPlay game="ratscrew" language={language} open />
         <fieldset className="account-choices rs-choice">
           <legend>{t.humans}</legend>
           {([1, 2] as const).map((count) => (

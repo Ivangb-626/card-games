@@ -46,9 +46,12 @@ import {
 } from './infrastructure/supabase/roomRepository'
 import type { Language } from './ui/language'
 import { useAppSettings } from './ui/useAppSettings'
-import { toggleFavorite, type FavoriteGame } from './domain/appSettings'
+import { toggleFavorite, type GameMode } from './domain/appSettings'
 import { LanguageToggle } from './ui/LanguageToggle'
-import { SettingsMenu } from './ui/SettingsMenu'
+import { gameMode, modeNames, SettingsButton, SettingsPage } from './ui/SettingsMenu'
+import { gameCopy, GameSelection } from './ui/GameSelection'
+import { LoginPrompt, loginPromptDismissed } from './ui/LoginPrompt'
+import { HowToPlay } from './ui/HowToPlay'
 import { AccountButton } from './ui/AccountButton'
 import { AccountPage } from './ui/AccountPage'
 import { useAccount } from './ui/useAccount'
@@ -96,17 +99,20 @@ const copy = {
     digitalText: 'Juega en una sala privada por invitación, con amigos o contra bots.',
     appName: 'Card Games',
     accountTitle: 'Cuenta',
+    settingsTitle: 'Ajustes',
+    local: 'En este dispositivo',
+    localText: 'Sin sala ni conexión: una o dos personas en la misma pantalla, con bots.',
+    gameSelectionLocalIntro: 'Juegos para jugar en este dispositivo, sin sala y sin conexión.',
+    pokerChoiceTitle: 'Póker con cartas reales',
+    pokerChoiceIntro: 'Jugáis con una baraja de verdad y la app lleva las fichas, las ciegas y los botes. Elige cómo:',
+    pokerOneDevice: 'Un solo dispositivo',
+    pokerOneDeviceText: 'Un móvil o tableta en el centro de la mesa lleva toda la partida.',
+    pokerEachPhone: 'Cada uno desde su móvil',
+    pokerEachPhoneText: 'Sala con código: cada jugador apuesta desde su móvil y el anfitrión asigna los botes.',
+    pokerRoomTitle: 'Póker en sala con cartas reales',
+    pokerPhysicalEntryIntro: 'Crea la sala o entra con su código. Las cartas son reales: la app no reparte, el anfitrión asigna los botes y aprueba las recompras. De 2 a 9 jugadores.',
+    offline: 'No hay conexión a internet. El modo digital necesita conexión; el modo físico y «En este dispositivo» funcionan sin ella.',
     favoritesTitle: 'Tus juegos',
-    addFavorite: (name: string) => `Añadir ${name} a tus juegos del inicio`,
-    removeFavorite: (name: string) => `Quitar ${name} de tus juegos del inicio`,
-    favoriteNames: {
-      physical: 'Marcador de Chinchón',
-      'physical-poker': 'Póker físico',
-      digital: 'Chinchón digital',
-      'digital-poker': 'Póker digital',
-      'digital-ratscrew': 'Egyptian Ratscrew en sala',
-      'ratscrew-local': 'Egyptian Ratscrew en este dispositivo',
-    } satisfies Record<FavoriteGame, string>,
     backHome: 'Volver al inicio',
     homeIntro: 'Lleva el marcador de una partida en la mesa o juega una partida privada con amigos.',
     roomTitle: (code: string) => `Sala ${code}`,
@@ -271,17 +277,20 @@ const copy = {
     digitalText: 'Play in a private invite-only room, with friends or against bots.',
     appName: 'Card Games',
     accountTitle: 'Account',
+    settingsTitle: 'Settings',
+    local: 'On this device',
+    localText: 'No room or connection needed: one or two people on the same screen, with bots.',
+    gameSelectionLocalIntro: 'Games to play on this device, with no room and no connection.',
+    pokerChoiceTitle: 'Poker with real cards',
+    pokerChoiceIntro: 'You play with a real deck and the app keeps the chips, blinds and pots. Choose how:',
+    pokerOneDevice: 'One device',
+    pokerOneDeviceText: 'A phone or tablet in the middle of the table runs the whole game.',
+    pokerEachPhone: 'Each from their phone',
+    pokerEachPhoneText: 'Room with a code: each player bets from their phone and the host awards the pots.',
+    pokerRoomTitle: 'Poker room with real cards',
+    pokerPhysicalEntryIntro: 'Create the room or join with its code. The cards are real: the app does not deal, the host awards pots and approves rebuys. 2 to 9 players.',
+    offline: 'No internet connection. Digital mode needs a connection; physical mode and "On this device" work without one.',
     favoritesTitle: 'Your games',
-    addFavorite: (name: string) => `Add ${name} to your home games`,
-    removeFavorite: (name: string) => `Remove ${name} from your home games`,
-    favoriteNames: {
-      physical: 'Chinchón scorekeeper',
-      'physical-poker': 'Physical poker',
-      digital: 'Digital Chinchón',
-      'digital-poker': 'Digital poker',
-      'digital-ratscrew': 'Egyptian Ratscrew in a room',
-      'ratscrew-local': 'Egyptian Ratscrew on this device',
-    } satisfies Record<FavoriteGame, string>,
     backHome: 'Back to home',
     homeIntro: 'Keep score for a game at the table or play a private game with friends.',
     roomTitle: (code: string) => `Room ${code}`,
@@ -441,10 +450,14 @@ function App() {
   const { route, navigate: goTo, linkProps } = useRoute()
   const [digitalRoom, setDigitalRoom] = useState<DigitalRoom | null>(null)
   // Una sala abre la pantalla de su juego; las salas antiguas, sin tipo, son de Chinchón.
-  const roomView: View = digitalRoom?.gameType === 'poker' ? 'digital-poker' : digitalRoom?.gameType === 'ratscrew' ? 'digital-ratscrew' : 'digital'
+  const roomView: View = digitalRoom?.gameType === 'poker'
+    ? (digitalRoom.physical ? 'physical-poker-room' : 'digital-poker')
+    : digitalRoom?.gameType === 'ratscrew' ? 'digital-ratscrew' : 'digital'
   const view: View = route.name === 'room' ? roomView : route.name
-  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew'
-  const digitalGameType = view === 'digital-poker' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : 'chinchon'
+  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew' || view === 'physical-poker-room'
+  const digitalGameType = view === 'digital-poker' || view === 'physical-poker-room' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : 'chinchon'
+  // Sala de póker con cartas reales: se crea desde el modo físico.
+  const physicalPokerEntry = view === 'physical-poker-room'
   const mainRef = useRef<HTMLElement>(null)
   const [playerNames, setPlayerNames] = useState(['', ''])
   const [physicalGame, setPhysicalGame] = useState<PhysicalGame | null>(null)
@@ -470,7 +483,9 @@ function App() {
   const accountPending = accountController.account.kind === 'pending-email' || accountController.account.kind === 'needs-password'
   const accountUserId = accountController.account.kind === 'signed-in' ? accountController.account.userId : null
   // Idioma, animaciones, tema, tapete y reverso: en el dispositivo y, con la sesión iniciada, en la cuenta.
-  const { settings, update: updateSettings } = useAppSettings(accountUserId)
+  const accountResolved = accountController.account.kind !== 'loading'
+  const signedIn = accountUserId !== null
+  const { settings, update: updateSettings } = useAppSettings(accountUserId, accountResolved)
   const { language, animations } = settings
   const t = copy[language]
   const routeRoomCode = route.name === 'room' ? route.code : null
@@ -480,21 +495,10 @@ function App() {
 
   const changeLanguage = (next: Language) => updateSettings({ language: next })
 
-  /** Estrella para marcar un juego como acceso directo del inicio. */
-  const favoriteToggle = (game: FavoriteGame) => {
-    const marked = settings.favorites.includes(game)
-    const name = t.favoriteNames[game]
-    return (
-      <button
-        className="favorite-toggle"
-        type="button"
-        aria-pressed={marked}
-        aria-label={marked ? t.removeFavorite(name) : t.addFavorite(name)}
-        title={marked ? t.removeFavorite(name) : t.addFavorite(name)}
-        onClick={() => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
-      ><span aria-hidden="true">{marked ? '★' : '☆'}</span></button>
-    )
-  }
+  const [loginPromptClosed, setLoginPromptClosed] = useState(loginPromptDismissed)
+  const showLoginPrompt = accountResolved && !signedIn && supabaseConfiguration.ok && !loginPromptClosed
+    && (view === 'physical-games' || view === 'digital-games' || view === 'local-games')
+  const modeName = (mode: GameMode) => modeNames(language)[mode]
 
   useEffect(() => {
     const titles: Record<Route['name'], string> = {
@@ -507,6 +511,10 @@ function App() {
       'digital-poker': t.pokerDigitalTitle,
       'digital-ratscrew': t.ratscrewTitle,
       'ratscrew-local': t.ratscrewLocalTitle,
+      settings: t.settingsTitle,
+      'local-games': t.local,
+      'physical-poker-table': t.pokerTitle,
+      'physical-poker-room': t.pokerRoomTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
       account: t.accountTitle,
     }
@@ -543,6 +551,12 @@ function App() {
     if (accountProfile) setGuestName(accountProfile.displayName)
   }, [accountProfile?.displayName])
 
+  // En el marcador físico, el jugador 1 es el del perfil (se puede cambiar antes de empezar).
+  useEffect(() => {
+    const name = accountProfile?.displayName
+    if (name) setPlayerNames((current) => current[0] === '' ? [name, ...current.slice(1)] : current)
+  }, [accountProfile?.displayName])
+
   // Reconexión: si este dispositivo estaba en una sala, vuelve a entrar con la misma identidad.
   useEffect(() => {
     const saved = loadSavedDigitalRoom()
@@ -571,9 +585,13 @@ function App() {
   useEffect(() => {
     // Solo si la sala es del juego elegido: con una sala de Chinchón guardada se puede preparar una de póker.
     const roomGame = digitalRoom?.gameType ?? 'chinchon'
-    const routeGame = route.name === 'digital' ? 'chinchon' : route.name === 'digital-poker' ? 'poker' : route.name === 'digital-ratscrew' ? 'ratscrew' : null
-    if (digitalRoom && routeGame === roomGame) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
-  }, [route.name, digitalRoom?.code, digitalRoom?.gameType, goTo])
+    const routeGame = route.name === 'digital' ? 'chinchon'
+      : route.name === 'digital-poker' || route.name === 'physical-poker-room' ? 'poker'
+      : route.name === 'digital-ratscrew' ? 'ratscrew' : null
+    // El póker con cartas reales y el digital son salas distintas.
+    const samePokerKind = roomGame !== 'poker' || (digitalRoom?.physical === true) === (route.name === 'physical-poker-room')
+    if (digitalRoom && routeGame === roomGame && samePokerKind) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
+  }, [route.name, digitalRoom?.code, digitalRoom?.gameType, digitalRoom?.physical, goTo])
 
   // Un enlace de sala rellena el código de invitación.
   useEffect(() => {
@@ -802,10 +820,13 @@ function App() {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
     // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
-    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' })
+    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' || target === 'physical-poker-room' })
   }
 
   const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
+    // Sin red, el error de Supabase no dice nada útil: se explica que falta la conexión.
+    const offline = !navigator.onLine || /fetch|network|load failed/i.test(detail ?? '')
+    if (offline && (error === 'guest-session-failed' || error === 'supabase-error')) return { field: 'general', message: t.offline }
     const message = error === 'supabase-error' ? fallback : t.roomErrors[error]
     return {
       field: ROOM_ERROR_FIELDS[error] ?? 'general',
@@ -826,7 +847,7 @@ function App() {
       setDigitalPending(null)
       return
     }
-    const result = await createRoomInSupabase(identity.id, identity.name, digitalGameType)
+    const result = await createRoomInSupabase(identity.id, identity.name, digitalGameType, physicalPokerEntry)
     if (!result.ok) {
       setDigitalError(roomError(result.error, result.detail, t.createFailed))
     } else {
@@ -911,7 +932,7 @@ function App() {
             <div className="home-bar">
               <div className="top-tools">
               <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
-              <SettingsMenu language={language} settings={settings} synced={accountUserId !== null} onChange={updateSettings} />
+              <SettingsButton language={language} link={linkProps({ name: 'settings' })} />
               <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
             </div>
             </div>
@@ -925,34 +946,30 @@ function App() {
                 <div className="home-favorites-list">
                   {settings.favorites.map((game) => (
                     <a key={game} className="home-favorite" {...linkProps({ name: game })}>
-                      {t.favoriteNames[game]} <span aria-hidden="true">↗</span>
+                      {gameCopy[language].games[game].title} <small>· {modeName(gameMode(game))}</small> <span aria-hidden="true">↗</span>
                     </a>
                   ))}
                 </div>
               </section>
             )}
-            <nav
-              className={`mode-picker${settings.homeOrder === 'digital-first' ? ' is-digital-first' : ''}${settings.hidePhysical ? ' is-single' : ''}`}
-              aria-label={t.modesLabel}
-            >
-              {!settings.hidePhysical && (
-                <a className="mode-picker-card physical-mode" {...linkProps({ name: 'physical-games' })}>
-                  <span className="mode-icon" aria-hidden="true">♧</span>
-                  <span className="mode-picker-copy">
-                    <strong>{t.physical}</strong>
-                    <span>{t.physicalText}</span>
-                  </span>
-                  <span className="arrow" aria-hidden="true">↗</span>
-                </a>
-              )}
-              <a className="mode-picker-card digital-mode" {...linkProps({ name: 'digital-games' })}>
-                <span className="mode-icon" aria-hidden="true">◈</span>
-                <span className="mode-picker-copy">
-                  <strong>{t.digital}</strong>
-                  <span>{t.digitalText}</span>
-                </span>
-                <span className="arrow" aria-hidden="true">↗</span>
-              </a>
+            <nav className={`mode-picker modes-${settings.modeOrder.filter((mode) => !settings.hiddenModes.includes(mode)).length}`} aria-label={t.modesLabel}>
+              {settings.modeOrder.filter((mode) => !settings.hiddenModes.includes(mode)).map((mode) => {
+                const card = {
+                  physical: { route: 'physical-games' as const, icon: '♧', title: t.physical, text: t.physicalText },
+                  digital: { route: 'digital-games' as const, icon: '◈', title: t.digital, text: t.digitalText },
+                  local: { route: 'local-games' as const, icon: '▣', title: t.local, text: t.localText },
+                }[mode]
+                return (
+                  <a key={mode} className={`mode-picker-card ${mode}-mode`} {...linkProps({ name: card.route })}>
+                    <span className="mode-icon" aria-hidden="true">{card.icon}</span>
+                    <span className="mode-picker-copy">
+                      <strong>{card.title}</strong>
+                      <span>{card.text}</span>
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
+                  </a>
+                )
+              })}
             </nav>
           </section>
         )}
@@ -962,11 +979,16 @@ function App() {
             <div className="subpage-bar">
               <a
                 className="back-link"
-                {...linkProps({ name: view === 'physical' || view === 'physical-poker' ? 'physical-games' : view === 'ratscrew-local' ? 'digital-ratscrew' : digitalView ? 'digital-games' : 'home' })}
-              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' ? t.backHome : view === 'physical-games' || view === 'digital-games' ? t.back : t.backToMode}</span></a>
+                {...linkProps({
+                  name: view === 'physical' || view === 'physical-poker' ? 'physical-games'
+                    : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
+                    : view === 'ratscrew-local' ? 'local-games'
+                    : digitalView ? 'digital-games' : 'home',
+                })}
+              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
-                <SettingsMenu language={language} settings={settings} synced={accountUserId !== null} onChange={updateSettings} />
+                <SettingsButton language={language} link={linkProps({ name: 'settings' })} />
                 <AccountButton language={language} profile={accountProfile} pending={accountPending} link={linkProps({ name: 'account' })} />
               </div>
             </div>
@@ -976,6 +998,17 @@ function App() {
                 controller={accountController}
                 guestName={guestName}
                 accountPath={routePath({ name: 'account' }, import.meta.env.BASE_URL)}
+                settings={settings}
+                onSettingsChange={updateSettings}
+              />
+            ) : view === 'settings' ? (
+              <SettingsPage
+                language={language}
+                settings={settings}
+                signedIn={signedIn}
+                linkProps={linkProps}
+                onLanguageChange={changeLanguage}
+                onChange={updateSettings}
               />
             ) : view === 'physical-games' ? (
               <>
@@ -984,47 +1017,44 @@ function App() {
                   <h1>{t.gameSelectionTitle}</h1>
                   <p>{t.gameSelectionPhysicalIntro}</p>
                 </div>
-                <div className="game-deck-groups">
-                  <section className="game-deck-group" aria-labelledby="deck-group-spanish">
-                    <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
-                    <div className="game-selection-grid">
-                      <div className="game-card-slot">
-                        <a className="game-selection-card" {...linkProps({ name: 'physical' })}>
-                          <span className="game-selection-icon" aria-hidden="true">♧</span>
-                          <span className="game-selection-copy">
-                            <span className="eyebrow">{t.playerRange}</span>
-                            <strong>Chinchón</strong>
-                            <span>{t.chinchonText}</span>
-                          </span>
-                          <span className="arrow" aria-hidden="true">↗</span>
-                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                        </a>
-                        {favoriteToggle('physical')}
-                      </div>
-                    </div>
-                  </section>
-                  <section className="game-deck-group" aria-labelledby="deck-group-english">
-                    <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
-                    <div className="game-selection-grid">
-                      <div className="game-card-slot">
-                        <a className="game-selection-card" {...linkProps({ name: 'physical-poker' })}>
-                          <span className="game-selection-icon" aria-hidden="true">♠</span>
-                          <span className="game-selection-copy">
-                            <span className="eyebrow">{t.pokerPlayerRange}</span>
-                            <strong>{t.pokerTitle}</strong>
-                            <span>{t.pokerPhysicalText}</span>
-                          </span>
-                          <span className="arrow" aria-hidden="true">↗</span>
-                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                        </a>
-                        {favoriteToggle('physical-poker')}
-                      </div>
-                    </div>
-                  </section>
-                </div>
+                <GameSelection
+                  mode="physical"
+                  language={language}
+                  settings={settings}
+                  canFavorite={signedIn}
+                  linkProps={linkProps}
+                  onToggleFavorite={(game) => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
+                />
               </>
             ) : view === 'physical-poker' ? (
-              <PhysicalPokerTable language={language} />
+              <>
+                <div className="subpage-heading">
+                  <p className="eyebrow">01 · {t.physical} · {t.pokerTitle}</p>
+                  <h1>{t.pokerChoiceTitle}</h1>
+                  <p>{t.pokerChoiceIntro}</p>
+                </div>
+                <div className="game-selection-grid poker-choice">
+                  <a className="game-selection-card" {...linkProps({ name: 'physical-poker-table' })}>
+                    <span className="game-selection-icon" aria-hidden="true">▣</span>
+                    <span className="game-selection-copy">
+                      <strong>{t.pokerOneDevice}</strong>
+                      <span>{t.pokerOneDeviceText}</span>
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
+                  </a>
+                  <a className="game-selection-card digital-game-card" {...linkProps({ name: 'physical-poker-room' })}>
+                    <span className="game-selection-icon" aria-hidden="true">◈</span>
+                    <span className="game-selection-copy">
+                      <strong>{t.pokerEachPhone}</strong>
+                      <span>{t.pokerEachPhoneText}</span>
+                    </span>
+                    <span className="arrow" aria-hidden="true">↗</span>
+                  </a>
+                </div>
+                <HowToPlay game="poker" language={language} />
+              </>
+            ) : view === 'physical-poker-table' ? (
+              <PhysicalPokerTable language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'digital-games' ? (
               <>
                 <div className="subpage-heading">
@@ -1033,60 +1063,33 @@ function App() {
                   <p>{t.gameSelectionDigitalIntro}</p>
                   <p className="bots-intro"><span aria-hidden="true">◈</span> {t.botsIntro}</p>
                 </div>
-                <div className="game-deck-groups">
-                  <section className="game-deck-group" aria-labelledby="deck-group-spanish">
-                    <h2 id="deck-group-spanish"><span aria-hidden="true">♧</span> {t.spanishDeckGroup}</h2>
-                    <div className="game-selection-grid">
-                      <div className="game-card-slot">
-                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital' })}>
-                          <span className="game-selection-icon" aria-hidden="true">◈</span>
-                          <span className="game-selection-copy">
-                            <span className="eyebrow">{t.playerRange}</span>
-                            <strong>Chinchón</strong>
-                            <span>{t.chinchonDigitalText}</span>
-                          </span>
-                          <span className="arrow" aria-hidden="true">↗</span>
-                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                        </a>
-                        {favoriteToggle('digital')}
-                      </div>
-                    </div>
-                  </section>
-                  <section className="game-deck-group" aria-labelledby="deck-group-english">
-                    <h2 id="deck-group-english"><span aria-hidden="true">♠</span> {t.englishDeckGroup}</h2>
-                    <div className="game-selection-grid">
-                      <div className="game-card-slot">
-                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-poker' })}>
-                          <span className="game-selection-icon" aria-hidden="true">♠</span>
-                          <span className="game-selection-copy">
-                            <span className="eyebrow">{t.pokerPlayerRange}</span>
-                            <strong>{t.pokerTitle}</strong>
-                            <span>{t.pokerDigitalText}</span>
-                          </span>
-                          <span className="arrow" aria-hidden="true">↗</span>
-                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                        </a>
-                        {favoriteToggle('digital-poker')}
-                      </div>
-                      <div className="game-card-slot">
-                        <a className="game-selection-card digital-game-card" {...linkProps({ name: 'digital-ratscrew' })}>
-                          <span className="game-selection-icon" aria-hidden="true">✋</span>
-                          <span className="game-selection-copy">
-                            <span className="eyebrow">{t.ratscrewPlayerRange}</span>
-                            <strong>{t.ratscrewTitle}</strong>
-                            <span>{t.ratscrewText}</span>
-                          </span>
-                          <span className="arrow" aria-hidden="true">↗</span>
-                          <span className="game-selection-action" aria-hidden="true">{t.selectGame}</span>
-                        </a>
-                        {favoriteToggle('digital-ratscrew')}
-                      </div>
-                    </div>
-                  </section>
+                <GameSelection
+                  mode="digital"
+                  language={language}
+                  settings={settings}
+                  canFavorite={signedIn}
+                  linkProps={linkProps}
+                  onToggleFavorite={(game) => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
+                />
+              </>
+            ) : view === 'local-games' ? (
+              <>
+                <div className="subpage-heading">
+                  <p className="eyebrow">03 · {t.local}</p>
+                  <h1>{t.gameSelectionTitle}</h1>
+                  <p>{t.gameSelectionLocalIntro}</p>
                 </div>
+                <GameSelection
+                  mode="local"
+                  language={language}
+                  settings={settings}
+                  canFavorite={signedIn}
+                  linkProps={linkProps}
+                  onToggleFavorite={(game) => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
+                />
               </>
             ) : view === 'ratscrew-local' ? (
-              <RatscrewLocal language={language} />
+              <RatscrewLocal language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'physical' ? (
                 <div className={physicalGame && !gameFinished ? `physical-panel scorekeeper-panel players-${physicalGame.players.length}` : physicalGame ? 'physical-panel game-summary-panel' : 'physical-panel'}>
                   {storageStatusText && <p className={storageStatus === 'saved' ? 'storage-message success' : 'storage-message'} role={storageStatus === 'saved' ? 'status' : 'alert'}>{storageStatusText}</p>}
@@ -1095,6 +1098,7 @@ function App() {
                       <p className="eyebrow">01 · {t.physical}</p>
                       <h1>{t.setupTitle}</h1>
                       <p>{t.setupIntro}</p>
+                      <HowToPlay game="chinchon" language={language} />
                       <div className="player-fields">
                         {playerNames.map((name, index) => (
                           <div className="player-field" key={index}>
@@ -1370,7 +1374,7 @@ function App() {
                     room={digitalRoom}
                     memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
                     language={language}
-                    onLeave={() => leaveDigitalRoom('digital-poker')}
+                    onLeave={() => leaveDigitalRoom(digitalRoom.physical ? 'physical-poker-room' : 'digital-poker')}
                     onGoHome={() => leaveDigitalRoom('home')}
                     onRoomChange={setDigitalRoom}
                   />
@@ -1385,18 +1389,10 @@ function App() {
                   />
               ) : (
                   <div className="digital-room-panel">
-                    <p className="eyebrow">02 · {t.digital}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : 'Chinchón'}`}</p>
-                    <h1>{t.digitalEntryTitle}</h1>
-                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : t.digitalEntryIntro}</p>
-                    {digitalGameType === 'ratscrew' && !routeRoomCode && (
-                      <div className="game-card-slot rs-local-slot">
-                        <a className="rs-local-link" {...linkProps({ name: 'ratscrew-local' })}>
-                          <strong>{t.ratscrewLocal} <span aria-hidden="true">↗</span></strong>
-                          <span>{t.ratscrewLocalText}</span>
-                        </a>
-                        {favoriteToggle('ratscrew-local')}
-                      </div>
-                    )}
+                    <p className="eyebrow">{physicalPokerEntry ? `01 · ${t.physical}` : `02 · ${t.digital}`}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : 'Chinchón'}`}</p>
+                    <h1>{physicalPokerEntry ? t.pokerRoomTitle : t.digitalEntryTitle}</h1>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : physicalPokerEntry ? t.pokerPhysicalEntryIntro : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : t.digitalEntryIntro}</p>
+                    {!routeRoomCode && <HowToPlay game={digitalGameType} language={language} />}
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
                     )}
@@ -1455,6 +1451,9 @@ function App() {
           </section>
         )}
       </main>
+      {showLoginPrompt && (
+        <LoginPrompt language={language} accountLink={linkProps({ name: 'account' })} onClose={() => setLoginPromptClosed(true)} />
+      )}
 
     </div>
   )

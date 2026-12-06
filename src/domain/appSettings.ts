@@ -15,15 +15,34 @@ export type CardBackStyle = typeof CARD_BACKS[number]
 export const CARD_FACES = ['classic', 'four-color'] as const
 export type CardFaceStyle = typeof CARD_FACES[number]
 
-/** Orden de los modos en el inicio. */
-export const HOME_ORDERS = ['physical-first', 'digital-first'] as const
-export type HomeOrder = typeof HOME_ORDERS[number]
+/** Modos del inicio: con cartas en la mesa, por sala con código o todo en este dispositivo. */
+export const MODES = ['physical', 'digital', 'local'] as const
+export type GameMode = typeof MODES[number]
 
-/** Juegos que se pueden marcar como favoritos (pantallas de la aplicación). */
-export const FAVORITE_GAMES = ['physical', 'physical-poker', 'digital', 'digital-poker', 'digital-ratscrew', 'ratscrew-local'] as const
-export type FavoriteGame = typeof FAVORITE_GAMES[number]
+export const DECKS = ['spanish', 'english'] as const
+export type DeckGroup = typeof DECKS[number]
 
-/** Ajustes de la aplicación que se sincronizan con la cuenta. `updatedAt` decide qué copia es la más reciente. */
+/** Juegos de la aplicación (cada uno es una pantalla). También son los que se pueden marcar como favoritos. */
+export const GAMES = ['physical', 'physical-poker', 'digital', 'digital-poker', 'digital-ratscrew', 'ratscrew-local'] as const
+export type GameId = typeof GAMES[number]
+/** Se mantiene el nombre anterior: los favoritos son juegos. */
+export const FAVORITE_GAMES = GAMES
+export type FavoriteGame = GameId
+
+/** Modo y baraja de cada juego, en el orden de siempre. */
+export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
+  { id: 'physical', mode: 'physical', deck: 'spanish' },
+  { id: 'physical-poker', mode: 'physical', deck: 'english' },
+  { id: 'digital', mode: 'digital', deck: 'spanish' },
+  { id: 'digital-poker', mode: 'digital', deck: 'english' },
+  { id: 'digital-ratscrew', mode: 'digital', deck: 'english' },
+  { id: 'ratscrew-local', mode: 'local', deck: 'english' },
+]
+
+/**
+ * Ajustes de la aplicación. El idioma y las animaciones son para todos; el resto (apariencia, orden y favoritos)
+ * solo con la sesión iniciada, y entonces se sincronizan con la cuenta. `updatedAt` decide qué copia es la más reciente.
+ */
 export type AppSettings = {
   language: Language
   animations: boolean
@@ -31,19 +50,48 @@ export type AppSettings = {
   felt: Felt
   cardBack: CardBackStyle
   cardFace: CardFaceStyle
-  homeOrder: HomeOrder
-  hidePhysical: boolean
+  /** Orden de los modos en el inicio. */
+  modeOrder: GameMode[]
+  /** Modos que no se muestran en el inicio. */
+  hiddenModes: GameMode[]
+  /** Orden de los grupos de baraja en la selección de juegos. */
+  deckOrder: DeckGroup[]
+  /** Orden de los juegos de cada modo. */
+  gameOrder: GameId[]
   /** Accesos directos del inicio, en el orden en que se marcaron. */
   favorites: FavoriteGame[]
   updatedAt: number
 }
 
+/** Personalización de quien no ha iniciado sesión: la de siempre. */
+export const DEFAULT_PERSONALIZATION = {
+  theme: 'dark',
+  felt: 'classic',
+  cardBack: 'classic',
+  cardFace: 'classic',
+  modeOrder: [...MODES],
+  hiddenModes: [],
+  deckOrder: [...DECKS],
+  gameOrder: [...GAMES],
+  favorites: [],
+} satisfies Omit<AppSettings, 'language' | 'animations' | 'updatedAt'>
+
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value)
+
+/** Lista ordenada sin repetidos ni desconocidos; lo que falte se añade al final en su orden de siempre. */
+function completeOrder<T extends string>(value: unknown, all: readonly T[]): T[] | null {
+  if (!Array.isArray(value)) return null
+  const known = [...new Set(value.filter((item): item is T => isOneOf(all, item)))]
+  return [...known, ...all.filter((item) => !known.includes(item))]
+}
 
 /** Lee unos ajustes guardados; lo que falte o no sea válido se toma de `fallback`. */
 export function readSettings(value: unknown, fallback: AppSettings): AppSettings {
   if (!value || typeof value !== 'object') return fallback
-  const saved = value as Partial<Record<keyof AppSettings, unknown>>
+  const saved = value as Partial<Record<keyof AppSettings | 'homeOrder' | 'hidePhysical', unknown>>
+  // Ajustes guardados antes de poder ordenar los modos: «digital primero» y «ocultar el físico».
+  const legacyModes = saved.homeOrder === 'digital-first' ? ['digital', 'physical', 'local'] : null
+  const legacyHidden = saved.hidePhysical === true ? ['physical'] : null
   return {
     language: saved.language === 'es' || saved.language === 'en' ? saved.language : fallback.language,
     animations: typeof saved.animations === 'boolean' ? saved.animations : fallback.animations,
@@ -51,8 +99,12 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
     felt: isOneOf(FELTS, saved.felt) ? saved.felt : fallback.felt,
     cardBack: isOneOf(CARD_BACKS, saved.cardBack) ? saved.cardBack : fallback.cardBack,
     cardFace: isOneOf(CARD_FACES, saved.cardFace) ? saved.cardFace : fallback.cardFace,
-    homeOrder: isOneOf(HOME_ORDERS, saved.homeOrder) ? saved.homeOrder : fallback.homeOrder,
-    hidePhysical: typeof saved.hidePhysical === 'boolean' ? saved.hidePhysical : fallback.hidePhysical,
+    modeOrder: completeOrder(saved.modeOrder ?? legacyModes, MODES) ?? fallback.modeOrder,
+    hiddenModes: Array.isArray(saved.hiddenModes ?? legacyHidden)
+      ? [...new Set(((saved.hiddenModes ?? legacyHidden) as unknown[]).filter((mode): mode is GameMode => isOneOf(MODES, mode)))]
+      : fallback.hiddenModes,
+    deckOrder: completeOrder(saved.deckOrder, DECKS) ?? fallback.deckOrder,
+    gameOrder: completeOrder(saved.gameOrder, GAMES) ?? fallback.gameOrder,
     favorites: Array.isArray(saved.favorites)
       ? [...new Set(saved.favorites.filter((game): game is FavoriteGame => isOneOf(FAVORITE_GAMES, game)))]
       : fallback.favorites,
@@ -60,9 +112,51 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
   }
 }
 
+/** Lo que se aplica: sin sesión iniciada, solo cuentan el idioma y las animaciones. */
+export function effectiveSettings(settings: AppSettings, signedIn: boolean): AppSettings {
+  return signedIn ? settings : { ...settings, ...DEFAULT_PERSONALIZATION }
+}
+
 /** Marca o desmarca un juego como favorito. */
 export function toggleFavorite(favorites: FavoriteGame[], game: FavoriteGame): FavoriteGame[] {
   return favorites.includes(game) ? favorites.filter((item) => item !== game) : [...favorites, game]
+}
+
+/** Mueve un elemento de una lista un puesto arriba (-1) o abajo (+1). */
+export function moveInOrder<T>(order: T[], item: T, step: -1 | 1): T[] {
+  const index = order.indexOf(item)
+  const target = index + step
+  if (index < 0 || target < 0 || target >= order.length) return order
+  const next = [...order]
+  ;[next[index], next[target]] = [next[target], next[index]]
+  return next
+}
+
+/**
+ * Mueve un juego dentro de su modo y su baraja: sube o baja respecto al juego anterior o siguiente del mismo grupo,
+ * sin tocar los de otros modos.
+ */
+export function moveGame(order: GameId[], game: GameId, step: -1 | 1): GameId[] {
+  const info = GAME_CATALOG.find((entry) => entry.id === game)
+  if (!info) return order
+  const sameGroup = order.filter((id) => {
+    const other = GAME_CATALOG.find((entry) => entry.id === id)
+    return other?.mode === info.mode && other.deck === info.deck
+  })
+  const position = sameGroup.indexOf(game)
+  const neighbour = sameGroup[position + step]
+  if (!neighbour) return order
+  return order.map((id) => id === game ? neighbour : id === neighbour ? game : id)
+}
+
+/** Juegos de un modo agrupados por baraja, en el orden elegido. Los grupos vacíos no aparecen. */
+export function gamesByDeck(settings: Pick<AppSettings, 'deckOrder' | 'gameOrder'>, mode: GameMode): { deck: DeckGroup; games: GameId[] }[] {
+  return settings.deckOrder
+    .map((deck) => ({
+      deck,
+      games: settings.gameOrder.filter((id) => GAME_CATALOG.some((entry) => entry.id === id && entry.mode === mode && entry.deck === deck)),
+    }))
+    .filter((group) => group.games.length > 0)
 }
 
 /** Gana la copia cambiada más recientemente; a igualdad, la del dispositivo. */
