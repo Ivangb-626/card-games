@@ -93,7 +93,7 @@ export const digitalPokerCopy = {
     expelConfirm: (name: string) => `${name} sale de la partida y sus fichas se retiran de la mesa. Lo que ya ha apostado se queda en el bote. No podrá volver a sentarse.`,
     finishConfirm: 'Se termina la partida para todos y se muestra la clasificación final. Si hay una mano en curso, se anula.',
     errors: {
-      network: 'No se pudo conectar con el servidor. Inténtalo de nuevo.',
+      network: 'Sin conexión a internet: la jugada no se ha enviado. Se volverá a ver la mesa al recuperar la conexión.',
       'version-conflict': 'Otro jugador ha actuado a la vez. Vuelve a intentarlo.',
       'not-host': 'Solo el anfitrión puede hacer eso.',
       paused: 'La mano está en pausa hasta que vuelva quien falta. El anfitrión puede pasar o retirarse por él, o expulsarlo.',
@@ -167,7 +167,7 @@ export const digitalPokerCopy = {
     expelConfirm: (name: string) => `${name} leaves the game and their chips are removed from the table. Anything already bet stays in the pot. They cannot sit down again.`,
     finishConfirm: 'The game ends for everyone and the final standings are shown. Any hand in progress is voided.',
     errors: {
-      network: 'Could not reach the server. Try again.',
+      network: 'No internet connection: the move was not sent. The table comes back when the connection returns.',
       'version-conflict': 'Another player acted at the same time. Try again.',
       'not-host': 'Only the host can do that.',
       paused: 'The hand is paused until whoever is missing comes back. The host can check or fold for them, or remove them.',

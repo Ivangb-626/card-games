@@ -52,6 +52,7 @@ import { gameMode, modeNames, SettingsButton, SettingsPage } from './ui/Settings
 import { gameCopy, GameSelection } from './ui/GameSelection'
 import { LoginPrompt, loginPromptDismissed } from './ui/LoginPrompt'
 import { HowToPlay } from './ui/HowToPlay'
+import { useOnline } from './ui/useOnline'
 import { AccountButton } from './ui/AccountButton'
 import { AccountPage } from './ui/AccountPage'
 import { useAccount } from './ui/useAccount'
@@ -468,7 +469,8 @@ function App() {
   const [pendingRoundEdit, setPendingRoundEdit] = useState<PendingRoundEdit | null>(null)
   const [confirmingEndGame, setConfirmingEndGame] = useState(false)
   const [confirmingExtraPlayer, setConfirmingExtraPlayer] = useState(false)
-  const touchStartY = useRef<number | null>(null)
+  /** Deslizamiento en curso sobre el recuadro de un jugador: los pasos se aplican una vez por fotograma. */
+  const scoreSwipe = useRef<{ playerId: string; lastY: number; travelled: number; carry: number; pending: number; frame: number | null } | null>(null)
   const suppressTouchClick = useRef(false)
   const [storageStatus, setStorageStatus] = useState<'loading' | 'ready' | 'saved' | 'unavailable' | 'invalid-data' | 'save-failed'>('loading')
   const [guestName, setGuestName] = useState('')
@@ -483,6 +485,7 @@ function App() {
   const accountPending = accountController.account.kind === 'pending-email' || accountController.account.kind === 'needs-password'
   const accountUserId = accountController.account.kind === 'signed-in' ? accountController.account.userId : null
   // Idioma, animaciones, tema, tapete y reverso: en el dispositivo y, con la sesión iniciada, en la cuenta.
+  const online = useOnline()
   const accountResolved = accountController.account.kind !== 'loading'
   const signedIn = accountUserId !== null
   const { settings, update: updateSettings } = useAppSettings(accountUserId, accountResolved)
@@ -765,22 +768,54 @@ function App() {
     if (event.deltaY !== 0) changePlayerScore(playerId, event.deltaY < 0 ? 1 : -1)
   }
 
-  const startScoreSwipe = (event: TouchEvent<HTMLElement>) => {
-    touchStartY.current = event.touches[0]?.clientY ?? null
+  // Deslizar arriba o abajo por todo el recuadro suma o resta puntos mientras se mueve el dedo: un punto cada
+  // 16 px y, si el dedo va rápido, cada 9 px. Se aplica una vez por fotograma para no perder pasos.
+  const changeScoreRef = useRef(changePlayerScore)
+  changeScoreRef.current = changePlayerScore
+
+  const flushScoreSwipe = () => {
+    const swipe = scoreSwipe.current
+    if (!swipe) return
+    swipe.frame = null
+    const steps = swipe.pending
+    swipe.pending = 0
+    if (steps !== 0) changeScoreRef.current(swipe.playerId, steps)
   }
 
-  const finishScoreSwipe = (event: TouchEvent<HTMLElement>, playerId: string) => {
-    const endY = event.changedTouches[0]?.clientY
-    const startY = touchStartY.current
-    touchStartY.current = null
-    if (startY === null || endY === undefined) return
-    const distance = startY - endY
-    if (Math.abs(distance) < 36) return
+  const startScoreSwipe = (event: TouchEvent<HTMLElement>, playerId: string) => {
+    const y = event.touches[0]?.clientY
+    if (y === undefined || event.touches.length > 1) return
+    scoreSwipe.current = { playerId, lastY: y, travelled: 0, carry: 0, pending: 0, frame: null }
+  }
 
-    event.preventDefault()
-    suppressTouchClick.current = true
-    window.setTimeout(() => { suppressTouchClick.current = false }, 400)
-    changePlayerScore(playerId, distance > 0 ? 1 : -1)
+  const moveScoreSwipe = (event: TouchEvent<HTMLElement>) => {
+    const swipe = scoreSwipe.current
+    const y = event.touches[0]?.clientY
+    if (!swipe || y === undefined) return
+    const delta = swipe.lastY - y
+    swipe.lastY = y
+    swipe.travelled += Math.abs(delta)
+    const step = Math.abs(delta) > 10 ? 9 : 16
+    swipe.carry += delta
+    while (Math.abs(swipe.carry) >= step) {
+      const direction = Math.sign(swipe.carry)
+      swipe.pending += direction
+      swipe.carry -= direction * step
+    }
+    if (swipe.pending !== 0 && swipe.frame === null) swipe.frame = window.requestAnimationFrame(flushScoreSwipe)
+  }
+
+  const finishScoreSwipe = () => {
+    const swipe = scoreSwipe.current
+    if (!swipe) return
+    if (swipe.frame !== null) window.cancelAnimationFrame(swipe.frame)
+    flushScoreSwipe()
+    // Un deslizamiento no cuenta como toque en los botones del recuadro.
+    if (swipe.travelled > 8) {
+      suppressTouchClick.current = true
+      window.setTimeout(() => { suppressTouchClick.current = false }, 350)
+    }
+    scoreSwipe.current = null
   }
 
   const handleCounterKeyDown = (event: KeyboardEvent<HTMLElement>, playerId: string) => {
@@ -1219,14 +1254,16 @@ function App() {
                             const swipeEnabled = editable && physicalGame.players.length <= TRADITIONAL_MAX_PLAYERS
                             return (
                               <article
-                                className={`score-counter${eliminated ? ' is-eliminated' : ''}`}
+                                className={`score-counter${eliminated ? ' is-eliminated' : ''}${swipeEnabled ? ' is-swipeable' : ''}`}
                                 key={player.id}
                                 tabIndex={editable ? 0 : undefined}
                                 role="group"
                                 aria-label={`${player.name}: ${total} ${t.scoreLabel}.${editable ? ` ${t.scoreNote}` : ''}`}
                                 onWheel={editable ? (event) => changeScoreWithWheel(event, player.id) : undefined}
-                                onTouchStart={swipeEnabled ? startScoreSwipe : undefined}
-                                onTouchEnd={swipeEnabled ? (event) => finishScoreSwipe(event, player.id) : undefined}
+                                onTouchStart={swipeEnabled ? (event) => startScoreSwipe(event, player.id) : undefined}
+                                onTouchMove={swipeEnabled ? moveScoreSwipe : undefined}
+                                onTouchEnd={swipeEnabled ? finishScoreSwipe : undefined}
+                                onTouchCancel={swipeEnabled ? finishScoreSwipe : undefined}
                                 onClickCapture={(event) => {
                                   if (suppressTouchClick.current) {
                                     event.preventDefault()
@@ -1396,6 +1433,7 @@ function App() {
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
                     )}
+                    {!online && <p className="room-config-error" role="alert">{t.offline}</p>}
                     {restoringRoomCode && <p className="room-status" role="status">{t.restoringRoom(restoringRoomCode)}</p>}
                     <div className="room-identity">
                       <label htmlFor="guest-name">{t.guestNameLabel}</label>

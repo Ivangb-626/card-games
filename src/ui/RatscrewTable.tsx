@@ -38,6 +38,8 @@ export const ratscrewCopy = {
     keysTitle: 'Teclas',
     keys: (play: string, slap: string) => `${play}: poner carta · ${slap}: golpe`,
     tooLate: 'Tarde: el montón ya había cambiado.',
+    tapToSlap: 'Toca el montón para golpear',
+    slapPile: 'Golpear el montón',
     paused: 'La partida está en pausa hasta que vuelva quien falta.',
   },
   en: {
@@ -71,6 +73,8 @@ export const ratscrewCopy = {
     keysTitle: 'Keys',
     keys: (play: string, slap: string) => `${play}: play card · ${slap}: slap`,
     tooLate: 'Too late: the pile had already changed.',
+    tapToSlap: 'Tap the pile to slap',
+    slapPile: 'Slap the pile',
     paused: 'The game is paused until whoever is missing comes back.',
   },
 } as const
@@ -105,10 +109,12 @@ type Props = {
   meIds: string[]
   /** Aviso del dispositivo (por ejemplo, un golpe que llegó tarde). */
   notice?: string | null
+  /** Golpear tocando el montón central (solo si en este dispositivo juega una persona). */
+  onSlapPile?: () => void
 }
 
 /** Mesa del Egyptian Ratscrew: asientos, montón central, desafío en marcha y último suceso. */
-export function RatscrewTable({ view, seats, language, controls, meIds, notice }: Props) {
+export function RatscrewTable({ view, seats, language, controls, meIds, notice, onSlapPile }: Props) {
   const t = ratscrewCopy[language]
   const nameOf = (id: string) => seats.find((seat) => seat.id === id)?.name ?? '?'
   const top = view.pile.slice(-3)
@@ -129,8 +135,16 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice }
           const out = view.eliminated.includes(player.id)
           const count = view.counts[player.id] ?? 0
           const active = view.phase === 'playing' && view.activePlayerId === player.id
+          // Quien acaba de llevarse el montón o de golpear en falso se marca un momento (la clave reinicia la animación).
+          const event = view.lastEvent
+          const won = event && event.playerId === player.id && (event.type === 'collect' || (event.type === 'slap' && event.valid))
+          const missed = event?.type === 'slap' && !event.valid && event.playerId === player.id
           return (
-            <li key={player.id} className={`rs-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}${meIds.includes(player.id) ? ' is-me' : ''}`} aria-current={active ? 'true' : undefined}>
+            <li
+              key={`${player.id}-${won || missed ? view.moves : 0}`}
+              className={`rs-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}${meIds.includes(player.id) ? ' is-me' : ''}${won ? ' is-winner' : ''}${missed ? ' is-miss' : ''}`}
+              aria-current={active ? 'true' : undefined}
+            >
               <strong className="member-name">
                 <PlayerAvatar name={player.name} avatar={seat?.avatar} color={seat?.color} photoUrl={seat?.avatarUrl} />
                 {player.name}{meIds.length === 1 && meIds[0] === player.id ? ` (${t.you})` : ''}
@@ -142,7 +156,16 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice }
       </ol>
 
       <section className="rs-pile-area" aria-label={t.pile}>
-        <div className={`rs-pile${view.lastEvent?.type === 'slap' && view.lastEvent.valid ? ' is-slapped' : ''}`}>
+        <div
+          key={view.lastEvent?.type === 'slap' || view.lastEvent?.type === 'collect' ? view.moves : 'pile'}
+          className={`rs-pile${view.lastEvent?.type === 'slap' && view.lastEvent.valid ? ' is-slapped' : ''}${view.lastEvent?.type === 'collect' ? ' is-collected' : ''}${onSlapPile ? ' is-tappable' : ''}`}
+          role={onSlapPile ? 'button' : undefined}
+          tabIndex={onSlapPile ? 0 : undefined}
+          aria-label={onSlapPile ? t.slapPile : undefined}
+          onPointerDown={onSlapPile ? (event) => { event.preventDefault(); onSlapPile() } : undefined}
+          onKeyDown={onSlapPile ? (event) => { if (event.key === 'Enter') onSlapPile() } : undefined}
+        >
+          {view.lastEvent?.type === 'slap' && view.lastEvent.valid && <span className="rs-slap-hand" aria-hidden="true">✋</span>}
           {top.length === 0
             ? <span className="rs-pile-empty">{t.emptyPile}</span>
             : top.map((card, index) => <PileCard key={card.id} card={card} language={language} index={index - top.length + 1} />)}
@@ -151,6 +174,7 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice }
         <p className={`rs-status${view.phase === 'claim' ? ' is-claim' : ''}`} role="status" aria-live="polite">{status}</p>
         {eventText && <p className="rs-event" key={view.moves}>{eventText}</p>}
         {notice && <p className="rs-notice" role="alert">{notice}</p>}
+        {onSlapPile && view.phase !== 'finished' && <p className="rs-tap-hint">{t.tapToSlap}</p>}
       </section>
 
       {view.phase !== 'finished' && <div className="rs-controls">{controls}</div>}

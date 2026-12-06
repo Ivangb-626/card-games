@@ -47,7 +47,7 @@ const copy = {
       'not-host': 'Solo el anfitrión puede hacer eso.',
       'room-full': 'La sala está llena.',
       'game-started': 'La partida ya ha empezado.',
-      network: 'No se pudo contactar con el servidor. Comprueba la conexión.',
+      network: 'Sin conexión a internet: la jugada no se ha enviado. Se volverá a ver la mesa al recuperar la conexión.',
       default: 'No se pudo completar la jugada.',
     } as Record<string, string>,
   },
@@ -77,7 +77,7 @@ const copy = {
       'not-host': 'Only the host can do that.',
       'room-full': 'The room is full.',
       'game-started': 'The game has already started.',
-      network: 'Could not reach the server. Check your connection.',
+      network: 'No internet connection: the move was not sent. The table comes back when the connection returns.',
       default: 'The move could not be completed.',
     } as Record<string, string>,
   },
@@ -255,6 +255,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
         language={language}
         meIds={playing ? [me] : []}
         notice={notice}
+        onSlapPile={playing && !out ? slap : undefined}
         controls={playing && (
           <div className="rs-player-controls">
             <button className="button secondary rs-play" type="button" disabled={!myTurn || out} onClick={play}>{r.play}</button>

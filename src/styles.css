@@ -1105,3 +1105,46 @@ a.button.primary { color: #17191f; }
 .login-prompt-actions .button { min-height: 48px; display: grid; place-items: center; text-decoration: none; font-size: 14px; }
 .how-to-play { margin: 14px 0; }
 .pk-physical-note { margin: 12px 0 0; padding: 10px 12px; background: rgba(241,189,66,.08); border: 1px solid rgba(241,189,66,.4); border-radius: 8px; }
+/* Marcador: todo el recuadro del jugador se desliza para sumar o restar, sin mover la página. */
+.score-counter.is-swipeable { touch-action: none; user-select: none; -webkit-user-select: none; }
+.score-counter.is-swipeable input { user-select: text; -webkit-user-select: text; }
+
+/* Egyptian Ratscrew en el móvil: botones grandes, montón que se toca para golpear y animaciones de cada suceso */
+.rs-player-controls { grid-template-columns: 1fr; width: min(100%, 520px); gap: 12px; }
+.rs-player-controls .rs-play { min-height: 72px; font-size: 18px; }
+.rs-player-controls .rs-slap { min-height: 112px; font-size: 30px !important; border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .08s ease, box-shadow .08s ease; }
+.rs-player-controls .rs-slap:active:not(:disabled) { transform: translateY(4px) scale(.98); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+@media (min-width: 700px) { .rs-player-controls { grid-template-columns: 1fr 1.4fr; } .rs-player-controls .rs-play { min-height: 112px; } }
+.rs-pile.is-tappable { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; border-radius: 16px; }
+.rs-pile.is-tappable:focus-visible { outline: 3px solid var(--yellow); outline-offset: 6px; }
+.rs-pile.is-tappable:active { transform: scale(.96); }
+.rs-tap-hint { margin: 0; color: rgba(247,244,236,.7); font-size: 12px; }
+.rs-pile { width: 180px; height: 140px; transition: transform .08s ease; }
+.rs-pile .rs-pile-card { width: 84px; height: 120px; }
+@media (max-width: 560px) { .rs-pile { width: 150px; height: 124px; } .rs-pile .rs-pile-card { width: 74px; height: 106px; } }
+.rs-pile .rs-pile-card:last-of-type { animation: rs-drop .26s cubic-bezier(.2,.9,.3,1.2); }
+.rs-pile.is-collected .rs-pile-empty { animation: rs-sweep .45s ease-out; }
+.rs-slap-hand { position: absolute; z-index: 3; font-size: 64px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); animation: rs-hand .55s ease-out forwards; pointer-events: none; }
+.rs-seat.is-winner { animation: rs-win .7s ease-out; }
+.rs-seat.is-miss { animation: rs-shake .4s ease-in-out; }
+@keyframes rs-drop { from { opacity: 0; transform: translateX(calc(var(--rs-offset) * 22px)) translateY(-60px) rotate(-14deg) scale(1.15); } }
+@keyframes rs-hand { 0% { opacity: 0; transform: translateY(-40px) scale(1.4); } 25% { opacity: 1; transform: translateY(0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
+@keyframes rs-sweep { from { opacity: 0; transform: scale(.6); } }
+@keyframes rs-win { 0% { box-shadow: 0 0 0 0 rgba(121,225,155,.7); background: rgba(121,225,155,.25); } 100% { box-shadow: 0 0 0 14px rgba(121,225,155,0); } }
+@keyframes rs-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.no-motion .rs-slap-hand { display: none; }
+.no-motion .rs-seat, .no-motion .rs-pile.is-collected .rs-pile-empty { animation: none !important; }
+
+/* Póker digital: las cartas de la mesa y las propias se reparten girándose, el turno se ilumina y el bote late al crecer. */
+.pk-board .pk-board-card { animation: pk-deal .45s cubic-bezier(.22,1,.36,1) both; transform-origin: 50% 100%; }
+.pk-board .pk-board-card:nth-child(2) { animation-delay: .08s; }
+.pk-board .pk-board-card:nth-child(3) { animation-delay: .16s; }
+.pk-my-cards-row .pk-card { animation: pk-deal .45s cubic-bezier(.22,1,.36,1) both; }
+.pk-my-cards-row .pk-card:nth-child(2) { animation-delay: .1s; }
+.poker-seat { transition: border-color .25s ease, box-shadow .25s ease, opacity .25s ease; }
+.poker-seat.is-active { box-shadow: 0 0 0 3px rgba(241,189,66,.35); }
+.pk-turn { animation: dc-fade-in .35s ease both; }
+.poker-pot strong { display: inline-block; animation: pk-pot .4s ease; }
+@keyframes pk-deal { from { opacity: 0; transform: translateY(-24px) rotateY(90deg) scale(.9); } }
+@keyframes pk-pot { 40% { transform: scale(1.18); color: var(--yellow); } }
+.no-motion .pk-board .pk-board-card, .no-motion .pk-my-cards-row .pk-card, .no-motion .poker-pot strong, .no-motion .pk-turn { animation: none !important; }

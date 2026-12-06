@@ -204,6 +204,8 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
         meIds={humans.map((player) => player.id)}
         notice={notice}
         controls={controlsFor(humans[0].id, 0)}
+        // Con una sola persona, tocar el montón es golpear; con dos no se sabría quién ha sido.
+        onSlapPile={humans.length === 1 && !state.eliminated.includes(humans[0].id) ? slapFor(humans[0].id) : undefined}
       />
       {state.phase === 'finished' && (
         <div className="dc-actions">

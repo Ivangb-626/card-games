@@ -212,6 +212,15 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [ ] Paso 5 (configuración): crear el cliente OAuth en Google Cloud, activar el proveedor Google en Supabase y la variable `VITE_GOOGLE_AUTH=on` en Vercel.
 - [ ] Otras redes sociales.
 
+## Modo «En este dispositivo»
+
+Decisión del 2026-12-07: tercer modo del inicio, para jugar sin sala ni conexión en un solo dispositivo.
+
+- [x] Botón «En este dispositivo» en el inicio con su selección de juegos.
+- [x] Egyptian Ratscrew en el dispositivo (1 o 2 personas y bots).
+- [ ] Chinchón en un solo dispositivo: pasar el móvil entre jugadores sin ver las manos ajenas, o contra bots.
+- [ ] Póker en un solo dispositivo con reparto automático: pasar el móvil entre jugadores, o contra bots.
+
 ## Egyptian Ratscrew
 
 Decisión del 2026-12-06: tercer juego, con baraja americana. Reglas en `TECHNICAL_DESIGN.md`, «Egyptian Ratscrew».

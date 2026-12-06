@@ -501,7 +501,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           <p className="poker-blinds">{t.blindsNow(poker.config.smallBlind, poker.config.bigBlind)}</p>
         </div>
         <div className="poker-header-side">
-          {hand && <p className="poker-pot"><span>{t.pot}</span> <strong>{potTotal}</strong></p>}
+          {hand && <p className="poker-pot"><span>{t.pot}</span> <strong key={potTotal}>{potTotal}</strong></p>}
           <button className="poker-tool" type="button" onClick={onLeave}>{d.leave}</button>
         </div>
       </header>
