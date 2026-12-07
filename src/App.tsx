@@ -24,6 +24,7 @@ import { defaultVariants, type ChinchonVariants } from './domain/variants'
 import { VariantsPanel } from './ui/VariantsPanel'
 import { ShareResultButton } from './ui/ShareResultButton'
 import { useKeepAwake } from './ui/gameEffects'
+import { GenericCounter } from './ui/GenericCounter'
 import { clearPhysicalGame, loadPhysicalGame, savePhysicalGame } from './infrastructure/storage/physicalGameStorage'
 import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
@@ -535,6 +536,7 @@ function App() {
       settings: t.settingsTitle,
       'local-games': t.local,
       'physical-poker-table': t.pokerTitle,
+      'physical-counter': gameCopy[language].games['physical-counter'].title,
       'physical-poker-room': t.pokerRoomTitle,
       room: t.roomTitle(routeRoomCode ?? ''),
       account: t.accountTitle,
@@ -1052,7 +1054,7 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({
-                  name: view === 'physical' || view === 'physical-poker' ? 'physical-games'
+                  name: view === 'physical' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
                     : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'poker-local' ? 'local-games'
                     : digitalView ? 'digital-games' : 'home',
@@ -1125,6 +1127,8 @@ function App() {
                 </div>
                 <HowToPlay game="poker" language={language} />
               </>
+            ) : view === 'physical-counter' ? (
+              <GenericCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'physical-poker-table' ? (
               <PhysicalPokerTable
                 language={language}

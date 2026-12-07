@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_PERSONALIZATION, DEFAULT_PLAY_SETTINGS, effectiveSettings, newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
+import { DEFAULT_ACCESS_SETTINGS, DEFAULT_PERSONALIZATION, DEFAULT_PLAY_SETTINGS, effectiveSettings, newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
 import { loadSavedLanguage, saveLanguage } from '../infrastructure/storage/languageStorage'
 import { loadAnimationsPreference, saveAnimationsPreference } from '../infrastructure/storage/motionStorage'
 import { loadSavedSettings, saveSettings } from '../infrastructure/storage/settingsStorage'
@@ -13,6 +13,7 @@ function initialSettings(): AppSettings {
     // Sin elección guardada, se respeta la preferencia del sistema de reducir movimiento.
     animations: loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     play: DEFAULT_PLAY_SETTINGS,
+    access: DEFAULT_ACCESS_SETTINGS,
     ...DEFAULT_PERSONALIZATION,
     updatedAt: 0,
   }
@@ -48,8 +49,12 @@ export function useAppSettings(userId: string | null, accountResolved: boolean) 
     root.dataset.theme = effective.theme
     root.dataset.felt = effective.felt
     root.dataset.cardBack = effective.cardBack
-    root.dataset.cardFace = effective.cardFace
+    // Con el modo para daltonismo, la baraja americana va siempre a 4 colores.
+    root.dataset.cardFace = effective.access.colorBlind ? 'four-color' : effective.cardFace
     root.classList.toggle('no-motion', !effective.animations)
+    root.classList.toggle('large-cards', effective.access.largeCards)
+    root.classList.toggle('high-contrast', effective.access.highContrast)
+    root.classList.toggle('color-blind', effective.access.colorBlind)
     setPlaySettings(effective.play)
   }, [effective])
 

@@ -82,9 +82,13 @@ export function AmericanCardFace({ card }: { card: PokerCard }) {
         (PIPS[card.rank] ?? []).map(([x, y], index) => <SuitShape key={index} suit={card.suit} x={x} y={y} size={9} />)
       )}
       <Index card={card} />
+      {/* Modo para daltonismo: el palo, grande, en la esquina de abajo a la izquierda (oculto sin la clase `color-blind`). */}
+      <text className="cb-suit" x="3" y={HEIGHT - 4} style={{ fill: color }} fontSize="12" fontWeight="700">{SUIT_GLYPHS[card.suit]}</text>
     </svg>
   )
 }
+
+const SUIT_GLYPHS: Record<PokerSuit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
 
 const RANK_NAMES: Record<Language, Record<number, string>> = {
   es: { 11: 'Jota', 12: 'Reina', 13: 'Rey', 14: 'As' },

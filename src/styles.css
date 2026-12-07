@@ -1253,3 +1253,40 @@ a.button.primary { color: #17191f; }
 .dealer-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -4px 0 10px; color: var(--muted); font-size: 14px; }
 .dealer-line p { margin: 0; color: var(--ink); font-weight: 600; }
 .score-badge.dealer { color: #17191f; background: var(--yellow); border-color: var(--yellow); }
+
+/* Accesibilidad (Fase 11) */
+.cb-suit { display: none; }
+.color-blind .cb-suit { display: inline; }
+/* Cartas grandes: las de las mesas crecen un 35 %. */
+.large-cards .dc-card { width: 76px; height: 108px; }
+.large-cards .dc-piles .dc-card { width: 118px; height: 164px; }
+.large-cards .pk-card, .large-cards .pk-my-cards-row .pk-card { width: 76px; height: 108px; }
+.large-cards .rs-pile .rs-pile-card { width: 108px; height: 154px; }
+.large-cards .rs-pile { width: 220px; height: 180px; }
+@media (max-width: 560px) { .large-cards .dc-card { width: 60px; height: 86px; } .large-cards .dc-piles .dc-card { width: 100px; height: 140px; } }
+/* Alto contraste: textos claros del todo, bordes marcados y fondos más oscuros. */
+.high-contrast { --muted: #e6e2d8; --line: rgba(247,244,236,.55); --surface: #0b0c10; --surface-2: #12141a; --panel: #0d0f14; }
+.high-contrast .button.secondary, .high-contrast .dc-card, .high-contrast .pk-card { outline: 1px solid rgba(247,244,236,.5); }
+.high-contrast :focus-visible { outline: 3px solid #ffd84a !important; outline-offset: 3px; }
+/* Colores seguros: azul y naranja en lugar de verde y rojo. */
+.color-blind { --success: #4aa3ff; --coral: #ff9f1c; }
+
+/* Contador genérico de puntos (Fase 11) */
+.counter-panel { display: flex; flex-direction: column; gap: 14px; }
+.counter-panel > p:not(.eyebrow) { margin: 0; }
+.counter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.counter-card { display: grid; gap: 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.counter-card h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.counter-total { display: flex; align-items: baseline; justify-content: space-between; margin: 0; color: var(--muted); font-size: 13px; }
+.counter-total strong { color: var(--ink); font: 600 28px 'DM Mono', monospace; }
+.counter-round { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.counter-round input { min-height: 44px; padding: 6px 10px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; font: 600 20px 'DM Mono', monospace; }
+.counter-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.counter-steps .score-step { width: auto; height: 40px; font-size: 16px; }
+.counter-history summary { cursor: pointer; font-weight: 600; }
+.counter-history-scroll { overflow-x: auto; margin-top: 8px; }
+.counter-history table { border-collapse: collapse; font: 13px 'DM Mono', monospace; }
+.counter-history th, .counter-history td { padding: 4px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+.counter-card { min-width: 0; }
+.counter-round input { width: 100%; min-width: 0; box-sizing: border-box; }
+.counter-steps .score-step { min-width: 0; width: 100%; padding: 0; }

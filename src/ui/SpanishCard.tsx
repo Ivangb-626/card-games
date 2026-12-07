@@ -275,9 +275,14 @@ export function SpanishCardFace({ card }: { card: ChinchonCard }) {
         ))
       )}
       <Index label={rankLabel(card)} color={colors.ink} />
+      {/* Modo para daltonismo: la inicial del palo bajo el número (oculta salvo con la clase `color-blind`). */}
+      <text className="cb-suit" x="3.6" y="23" fill={colors.ink} fontFamily="'DM Mono', monospace" fontSize="9" fontWeight="700">{SUIT_INITIALS[suit]}</text>
     </svg>
   )
 }
+
+/** Inicial de cada palo para el modo para daltonismo. */
+const SUIT_INITIALS: Record<SpanishSuit, string> = { oros: 'O', copas: 'C', espadas: 'E', bastos: 'B' }
 
 /** Reverso propio: retícula diagonal con un rombo central. */
 /** Reverso de las cartas. Sus colores salen del ajuste «Reverso de las cartas» (variables `--back-*`). */

@@ -4,6 +4,7 @@ export type Route =
   | { name: 'physical' }
   | { name: 'physical-poker' }
   | { name: 'physical-poker-table' }
+  | { name: 'physical-counter' }
   | { name: 'physical-poker-room' }
   | { name: 'digital-games' }
   | { name: 'digital' }
@@ -25,6 +26,7 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   physical: 'fisico/chinchon',
   'physical-poker': 'fisico/poker',
   'physical-poker-table': 'fisico/poker/mesa',
+  'physical-counter': 'fisico/contador',
   'physical-poker-room': 'fisico/poker/sala',
   'digital-games': 'digital',
   digital: 'digital/chinchon',

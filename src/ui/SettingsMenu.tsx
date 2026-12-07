@@ -9,6 +9,7 @@ import {
   type DeckGroup,
   type GameId,
   type GameMode,
+  type AccessSettings,
   type PlaySettings,
 } from '../domain/appSettings'
 import { gameCopy } from './GameSelection'
@@ -33,6 +34,12 @@ const copy = {
       keepAwake: ['Pantalla siempre encendida', 'Mientras haya una partida abierta, el móvil no se apaga.'],
     },
     notifyDenied: 'El navegador tiene bloqueadas las notificaciones de esta web: actívalas en sus ajustes.',
+    access: 'Accesibilidad',
+    accessSettings: {
+      largeCards: ['Cartas grandes', 'Las cartas de las mesas se ven más grandes.'],
+      highContrast: ['Alto contraste', 'Textos y bordes más marcados, y fondos más oscuros.'],
+      colorBlind: ['Modo para daltonismo', 'Palo escrito en cada carta, baraja americana a 4 colores y avisos en azul y naranja en lugar de verde y rojo.'],
+    },
     home: 'Inicio',
     homeIntro: 'Ordena los modos con las flechas y elige cuáles se ven.',
     show: (name: string) => `Mostrar ${name} en el inicio`,
@@ -66,6 +73,12 @@ const copy = {
       keepAwake: ['Keep the screen on', 'While a game is open, the phone does not go to sleep.'],
     },
     notifyDenied: 'The browser blocks notifications from this site: allow them in its settings.',
+    access: 'Accessibility',
+    accessSettings: {
+      largeCards: ['Large cards', 'Cards on the tables look bigger.'],
+      highContrast: ['High contrast', 'Stronger text and borders, and darker backgrounds.'],
+      colorBlind: ['Colour-blind mode', 'Suit written on every card, four-colour English deck, and blue and orange cues instead of green and red.'],
+    },
     home: 'Home',
     homeIntro: 'Order the modes with the arrows and choose which ones show.',
     show: (name: string) => `Show ${name} on the home screen`,
@@ -181,6 +194,20 @@ export function SettingsPage({ language, settings, signedIn, linkProps, onLangua
           </label>
         ))}
         {notifyDenied && <p className="form-error" role="alert">{t.notifyDenied}</p>}
+      </section>
+
+      <section className="settings-section" aria-labelledby="settings-access">
+        <h2 id="settings-access">{t.access}</h2>
+        {(Object.keys(t.accessSettings) as (keyof AccessSettings)[]).map((key) => (
+          <label className="settings-switch" key={key}>
+            <span>
+              <strong>{t.accessSettings[key][0]}</strong>
+              <small>{t.accessSettings[key][1]}</small>
+            </span>
+            <input type="checkbox" role="switch" checked={settings.access[key]} onChange={(event) => onChange({ access: { ...settings.access, [key]: event.target.checked } })} />
+            <span className="settings-switch-track" aria-hidden="true" />
+          </label>
+        ))}
       </section>
 
       {!signedIn ? (

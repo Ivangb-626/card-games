@@ -7,10 +7,11 @@ type GameCopy = { icon: string; range: string; title: string; text: string }
 
 export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: string; title: string }>; games: Record<GameId, GameCopy>; select: string; addFavorite: (name: string) => string; removeFavorite: (name: string) => string }> = {
   es: {
-    decks: { spanish: { icon: '♧', title: 'Baraja española' }, english: { icon: '♠', title: 'Baraja inglesa' } },
+    decks: { spanish: { icon: '♧', title: 'Baraja española' }, english: { icon: '♠', title: 'Baraja inglesa' }, any: { icon: '✚', title: 'Cualquier juego' } },
     games: {
       physical: { icon: '♧', range: '2–4 jugadores', title: 'Chinchón', text: 'Marcador físico para partidas de 2 a 4 jugadores (hasta 6 si queréis).' },
       'physical-poker': { icon: '♠', range: '2–9 jugadores', title: 'Póker', text: 'Cartas reales y fichas virtuales: en un solo dispositivo o cada uno desde su móvil.' },
+      'physical-counter': { icon: '✚', range: '2–12 jugadores', title: 'Contador de puntos', text: 'Para cualquier juego: rondas, totales, meta opcional y quién gana.' },
       digital: { icon: '◈', range: '2–4 jugadores', title: 'Chinchón', text: 'Partida privada por invitación, de 2 a 4 jugadores.' },
       'digital-poker': { icon: '♠', range: '2–9 jugadores', title: 'Póker', text: "Texas Hold'em en una sala privada: cada uno ve sus cartas y apuesta desde su móvil." },
       'digital-ratscrew': { icon: '✋', range: '2–6 jugadores', title: 'Egyptian Ratscrew', text: 'Juego de reflejos en sala: pon carta por turnos y golpea el montón con dobles o sándwich.' },
@@ -23,10 +24,11 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
     removeFavorite: (name: string) => `Quitar ${name} de tus juegos del inicio`,
   },
   en: {
-    decks: { spanish: { icon: '♧', title: 'Spanish deck' }, english: { icon: '♠', title: 'English deck' } },
+    decks: { spanish: { icon: '♧', title: 'Spanish deck' }, english: { icon: '♠', title: 'English deck' }, any: { icon: '✚', title: 'Any game' } },
     games: {
       physical: { icon: '♧', range: '2–4 players', title: 'Chinchón', text: 'Physical scorekeeper for 2 to 4 players (up to 6 if you like).' },
       'physical-poker': { icon: '♠', range: '2–9 players', title: 'Poker', text: 'Real cards and virtual chips: on one device or each from their own phone.' },
+      'physical-counter': { icon: '✚', range: '2–12 players', title: 'Score counter', text: 'For any game: rounds, totals, an optional goal and who wins.' },
       digital: { icon: '◈', range: '2–4 players', title: 'Chinchón', text: 'Private invite-only game for 2 to 4 players.' },
       'digital-poker': { icon: '♠', range: '2–9 players', title: 'Poker', text: "Texas Hold'em in a private room: everyone sees their cards and bets from their phone." },
       'digital-ratscrew': { icon: '✋', range: '2–6 players', title: 'Egyptian Ratscrew', text: 'Reflex game in a room: take turns playing cards and slap the pile on doubles or sandwiches.' },

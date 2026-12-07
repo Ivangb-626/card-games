@@ -20,11 +20,12 @@ export type CardFaceStyle = typeof CARD_FACES[number]
 export const MODES = ['physical', 'digital', 'local'] as const
 export type GameMode = typeof MODES[number]
 
-export const DECKS = ['spanish', 'english'] as const
+/** `any`: juegos que no dependen de la baraja (el contador genérico). */
+export const DECKS = ['spanish', 'english', 'any'] as const
 export type DeckGroup = typeof DECKS[number]
 
 /** Juegos de la aplicación (cada uno es una pantalla). También son los que se pueden marcar como favoritos. */
-export const GAMES = ['physical', 'physical-poker', 'digital', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'poker-local', 'ratscrew-local'] as const
+export const GAMES = ['physical', 'physical-poker', 'physical-counter', 'digital', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'poker-local', 'ratscrew-local'] as const
 export type GameId = typeof GAMES[number]
 /** Se mantiene el nombre anterior: los favoritos son juegos. */
 export const FAVORITE_GAMES = GAMES
@@ -34,6 +35,7 @@ export type FavoriteGame = GameId
 export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'physical', mode: 'physical', deck: 'spanish' },
   { id: 'physical-poker', mode: 'physical', deck: 'english' },
+  { id: 'physical-counter', mode: 'physical', deck: 'any' },
   { id: 'digital', mode: 'digital', deck: 'spanish' },
   { id: 'digital-poker', mode: 'digital', deck: 'english' },
   { id: 'digital-ratscrew', mode: 'digital', deck: 'english' },
@@ -61,6 +63,25 @@ export type PlaySettings = {
 
 export const DEFAULT_PLAY_SETTINGS: PlaySettings = { vibrate: true, tabTitle: true, notify: false, sounds: true, keepAwake: true }
 
+/** Accesibilidad (Fase 11): para todos, con o sin sesión, como el idioma y las animaciones. */
+export type AccessSettings = {
+  /** Cartas más grandes en las mesas. */
+  largeCards: boolean
+  /** Texto y bordes con más contraste. */
+  highContrast: boolean
+  /** Palo escrito en cada carta, baraja americana a 4 colores y colores seguros (azul y naranja) en la interfaz. */
+  colorBlind: boolean
+}
+
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { largeCards: false, highContrast: false, colorBlind: false }
+
+export function readAccessSettings(value: unknown): AccessSettings {
+  if (!value || typeof value !== 'object') return DEFAULT_ACCESS_SETTINGS
+  const saved = value as Partial<Record<keyof AccessSettings, unknown>>
+  const flag = (key: keyof AccessSettings) => typeof saved[key] === 'boolean' ? saved[key] as boolean : DEFAULT_ACCESS_SETTINGS[key]
+  return { largeCards: flag('largeCards'), highContrast: flag('highContrast'), colorBlind: flag('colorBlind') }
+}
+
 /** Ajustes de juego guardados; lo que falte o no sea válido toma el valor por defecto. */
 export function readPlaySettings(value: unknown): PlaySettings {
   if (!value || typeof value !== 'object') return DEFAULT_PLAY_SETTINGS
@@ -77,6 +98,7 @@ export type AppSettings = {
   language: Language
   animations: boolean
   play: PlaySettings
+  access: AccessSettings
   theme: Theme
   felt: Felt
   cardBack: CardBackStyle
@@ -108,7 +130,7 @@ export const DEFAULT_PERSONALIZATION = {
   gameOrder: [...GAMES],
   favorites: [],
   variantPresets: {},
-} satisfies Omit<AppSettings, 'language' | 'animations' | 'play' | 'updatedAt'>
+} satisfies Omit<AppSettings, 'language' | 'animations' | 'play' | 'access' | 'updatedAt'>
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value)
 
@@ -130,6 +152,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
     language: saved.language === 'es' || saved.language === 'en' ? saved.language : fallback.language,
     animations: typeof saved.animations === 'boolean' ? saved.animations : fallback.animations,
     play: saved.play !== undefined ? readPlaySettings(saved.play) : fallback.play,
+    access: saved.access !== undefined ? readAccessSettings(saved.access) : fallback.access,
     theme: isOneOf(THEMES, saved.theme) ? saved.theme : fallback.theme,
     felt: isOneOf(FELTS, saved.felt) ? saved.felt : fallback.felt,
     cardBack: isOneOf(CARD_BACKS, saved.cardBack) ? saved.cardBack : fallback.cardBack,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PERSONALIZATION,
+  DEFAULT_ACCESS_SETTINGS,
   DEFAULT_PLAY_SETTINGS,
   effectiveSettings,
   gamesByDeck,
@@ -12,7 +13,7 @@ import {
   type AppSettings,
 } from './appSettings'
 
-const base: AppSettings = { language: 'es', animations: true, play: DEFAULT_PLAY_SETTINGS, ...DEFAULT_PERSONALIZATION, updatedAt: 10 }
+const base: AppSettings = { language: 'es', animations: true, play: DEFAULT_PLAY_SETTINGS, access: DEFAULT_ACCESS_SETTINGS, ...DEFAULT_PERSONALIZATION, updatedAt: 10 }
 
 describe('app settings', () => {
   it('keeps valid saved values and falls back on the rest', () => {
@@ -29,7 +30,7 @@ describe('app settings', () => {
 
   it('completes partial orders and drops unknown entries', () => {
     expect(readSettings({ modeOrder: ['local', 'casino'] }, base).modeOrder).toEqual(['local', 'physical', 'digital'])
-    expect(readSettings({ deckOrder: ['english'] }, base).deckOrder).toEqual(['english', 'spanish'])
+    expect(readSettings({ deckOrder: ['english'] }, base).deckOrder).toEqual(['english', 'spanish', 'any'])
   })
 
   it('keeps the most recently changed copy, preferring the device on a tie', () => {
