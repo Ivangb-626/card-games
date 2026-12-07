@@ -82,15 +82,17 @@ Resultado verificable: recorrido completo sin datos de prueba ni errores visible
 
 ## Plan de las ideas aprobadas (2026-12-07)
 
+Estado a 2026-12-07: hechas las fases 6 a 11; la próxima es la Fase 12.
+
 Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.md`. Antes de implementar cada fase se pregunta al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y se reflejarán en `AGENTS.md` y `PROJECT_CONTEXT.md` antes de empezarlas.
 
-- **Fase 6 — Base común:** entidades comunes de partida, ronda y turno; interfaz común de motor (refactorización sin cambios visibles); limpieza automática de las salas caducadas.
-- **Fase 7 — Variantes configurables:** opciones combinables al crear la partida, con las reglas actuales por defecto, en todos los modos donde apliquen. Incluye variantes del póker (decisión del 2026-12-07). Detalle y subfases en `TASKS.md`.
-- **Fase 8 — Cada juego en los tres modos:** revisar qué combinaciones de juego y modo faltan y completarlas (Egyptian Ratscrew no va en Contadores).
-- **Fase 9 — Salas y social:** revancha en todos los juegos y modos, QR de invitación, reacciones predefinidas y compartir el resultado como imagen.
-- **Fase 10 — Experiencia en partida:** avisos de turno o vibración, pantalla siempre encendida, sonidos, dificultad de los bots, sorteo del repartidor y ⚠️ temporizador de turno.
-- **Fase 11 — Accesibilidad, idiomas y Contadores:** cartas grandes, alto contraste, modo para daltonismo, italiano, euskera y contador genérico de puntos.
-- **Fase 12 — ⚠️ Modo «Aprender»:** tutorial interactivo, práctica con pistas y galería de cartas.
+- **Fase 6 — Base común:** entidades comunes de partida, ronda y turno; interfaz común de motor (refactorización sin cambios visibles); limpieza automática de las salas caducadas. **Hecha.**
+- **Fase 7 — Variantes configurables:** opciones combinables al crear la partida, con las reglas actuales por defecto, en todos los modos donde apliquen. Incluye variantes del póker (decisión del 2026-12-07). Detalle y subfases en `TASKS.md`. **Hecha.**
+- **Fase 8 — Cada juego en los tres modos:** revisar qué combinaciones de juego y modo faltan y completarlas (Egyptian Ratscrew no va en Contadores). **Hecha:** ya estaban todas.
+- **Fase 9 — Salas y social:** revancha en todos los juegos y modos, QR de invitación, reacciones predefinidas y compartir el resultado como imagen. **Hecha.**
+- **Fase 10 — Experiencia en partida:** avisos de turno o vibración, pantalla siempre encendida, sonidos, dificultad de los bots, sorteo del repartidor y ⚠️ temporizador de turno. **Hecha.**
+- **Fase 11 — Accesibilidad, idiomas y Contadores:** cartas grandes, alto contraste, modo para daltonismo, italiano, euskera y contador genérico de puntos. **Hecha** (italiano y euskera pendientes de revisión nativa).
+- **Fase 12 — ⚠️ Modo «Aprender»:** tutorial interactivo, práctica con pistas y galería de cartas. **Siguiente:** pendiente de preguntar los detalles al usuario (juegos, formato del tutorial, pistas, galería y si se guarda el progreso).
 - **Fase 13 — Verificación manual:** móvil, tablet, teclado, lector de pantalla, contraste, aceptación del MVP, recuperación y limitaciones conocidas.
 - **Fases 14 y siguientes — Juegos nuevos, uno por fase:** Brisca, Escoba del 15, Tute, Cinquillo, Siete y medio, Mus (contador de piedras), Blackjack, Ocho loco, Corazones y Picas, Solitario Klondike y Gin Rummy.
 - **Fase final — Cuentas y técnica ⚠️:** amigos, tests de extremo a extremo con monitorización de errores y nombre Naipza; cada punto se decide por separado.
