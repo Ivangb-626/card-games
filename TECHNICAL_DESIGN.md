@@ -280,6 +280,12 @@ Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.
 - Egyptian Ratscrew:
   - `slapReason(pile, variants)` reconoce, además de dobles y sándwich, el matrimonio (reina y rey juntos), arriba y abajo (desde 3 cartas) y suma 10 (solo números; el as vale 1). Los bots golpean con las mismas reglas.
   - Con `doublePenalty`, un golpe sin motivo cuesta 2 cartas; quien solo tiene una paga esa y sigue.
+- Póker (`PokerState.variants`):
+  - Ante (`pokerAnte`): cada jugador pone media o una ciega pequeña al empezar la mano. Va al bote (`committed`) sin contar como apuesta de la calle; quien no llega queda all-in.
+  - Ciegas que suben: al empezar la primera mano de cada tramo de 5, 10 o 20 manos, las ciegas se doblan (`raiseBlindsIfDue`). `blindsRaisedAt` evita doblarlas dos veces si se anula una mano. La mesa dice cuántas manos faltan (`handsUntilBlindsRise`).
+  - Recompras con reparto (`rebuysAllowed`): las mismas peticiones y aprobaciones que en la mesa física.
+  - Enseñar todas: en el showdown se ven todas las manos que llegan, como tras un all-in.
+  - Con cartas reales (mesa física y sala física) solo se ofrecen el ante y las ciegas que suben (`scoreboardPart`).
 
 ## Combinaciones elegidas por el jugador (Chinchón online)
 

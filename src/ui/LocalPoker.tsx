@@ -3,6 +3,7 @@ import type { DigitalPokerAction, DigitalPokerState } from '../domain/digitalPok
 import { pokerEngine } from '../domain/engines'
 import { DEFAULT_POKER_CONFIG, isValidPokerConfig, POKER_MAX_PLAYERS, POKER_MIN_PLAYERS, pokerConfigFor } from '../domain/poker'
 import type { Profile } from '../domain/profile'
+import { defaultVariants, type PokerVariants, type VariantPresets } from '../domain/variants'
 import type { GameSource } from '../infrastructure/supabase/gameRepository'
 import type { PokerGameAction, PokerGameSnapshot } from '../infrastructure/supabase/pokerGameRepository'
 import { DigitalPokerRoom } from './DigitalPokerRoom'
@@ -10,6 +11,7 @@ import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
 import { pokerCopy } from './physicalPokerCopy'
+import { VariantsPanel } from './VariantsPanel'
 
 const copy = {
   es: {
@@ -64,15 +66,23 @@ type Props = {
   language: Language
   /** Con la sesión iniciada, la persona 1 es el perfil (nombre, avatar y foto). */
   profile: Profile | null
+  /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
+  variantPresets: VariantPresets | null
+  onVariantPresetsChange: (presets: VariantPresets) => void
 }
 
-export function LocalPoker({ language, profile }: Props) {
+export function LocalPoker({ language, profile, variantPresets, onVariantPresetsChange }: Props) {
   const t = copy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(2)
   const [stack, setStack] = useState(String(DEFAULT_POKER_CONFIG.startingStack))
   const [smallBlind, setSmallBlind] = useState(String(DEFAULT_POKER_CONFIG.smallBlind))
   const [game, setGame] = useState<Game | null>(null)
+  // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
+  const presetDefault = defaultVariants('poker', variantPresets ?? {})
+  const [variants, setVariants] = useState<PokerVariants>(presetDefault)
+  const presetKey = JSON.stringify(presetDefault)
+  useEffect(() => setVariants(presetDefault), [presetKey])
   const [viewer, setViewer] = useState('')
   const [revealed, setRevealed] = useState('')
   const viewerRef = useRef('')
@@ -137,7 +147,7 @@ export function LocalPoker({ language, profile }: Props) {
     const machines: LocalSeat[] = Array.from({ length: bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true }))
     const seats = [...humans, ...machines]
     const matchSeats = seats.map((seat) => seat.bot ? { id: seat.id, name: seat.name, bot: true as const } : { id: seat.id, name: seat.name })
-    const started = pokerEngine.start(matchSeats, { hostId: humans[0].id, config }, { now: Date.now(), random: Math.random })
+    const started = pokerEngine.start(matchSeats, { hostId: humans[0].id, config, variants }, { now: Date.now(), random: Math.random })
     if (!started.ok) return
     recap.reset()
     setGame({ store: createLocalStore(started.state), seats, humans: humans.map((seat) => seat.id) })
@@ -189,6 +199,7 @@ export function LocalPoker({ language, profile }: Props) {
           </div>
         </div>
         {!configValid && <p className="form-error" role="alert">{t.invalidConfig}</p>}
+        <VariantsPanel game="poker" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
         <button className="button primary rs-start" type="button" disabled={!configValid || total < POKER_MIN_PLAYERS || total > POKER_MAX_PLAYERS} onClick={start}>{t.start}</button>
       </div>
     )

@@ -3,6 +3,7 @@
 import {
   applyPokerAction,
   pokerPots,
+  pokerVariantsOf,
   resolvePokerShowdown,
   startPokerGame,
   type PokerAction,
@@ -17,6 +18,7 @@ import { createAmericanDeck, shufflePokerCards, type PokerCard } from './pokerCa
 import { bestPokerHands, evaluatePokerHand, type PokerHandValue } from './pokerHands.ts'
 import { choosePokerBotAction } from './pokerBot.ts'
 import type { EngineResult, Random } from './gameEngine.ts'
+import { CLASSIC_POKER, type PokerVariants } from './variants.ts'
 
 const BOARD_SIZE: Record<PokerStreet, number> = { preflop: 0, flop: 3, turn: 4, river: 5 }
 
@@ -111,7 +113,8 @@ function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: Po
   const result = resolvePokerShowdown(poker, winners)
   if (!result.ok) throw new Error(`No se pudo resolver el showdown: ${result.error}`)
   const allIn = contenders.some((id) => hand.seats[id].allIn)
-  const shown = allIn ? contenders : contenders.filter((id) => winners.some((ids) => ids.includes(id)))
+  // Con la variante «enseñar todas», se ven todas las manos que llegan al showdown, como si hubiera all-in.
+  const shown = allIn || pokerVariantsOf(poker).showAll ? contenders : contenders.filter((id) => winners.some((ids) => ids.includes(id)))
   return { poker: result.state, showdown: { handNumber: hand.number, contenders, values }, shown }
 }
 
@@ -162,8 +165,9 @@ export function startDigitalPoker(
   random: Random = Math.random,
   bots: string[] = [],
   physical = false,
+  variants: PokerVariants = CLASSIC_POKER,
 ): DigitalPokerResult {
-  const started = startPokerGame(seats, hostId, config, physical ? 'physical' : 'digital')
+  const started = startPokerGame(seats, hostId, config, physical ? 'physical' : 'digital', variants)
   if (!started.ok) return started
   const initial: DigitalPokerState = {
     poker: started.state,

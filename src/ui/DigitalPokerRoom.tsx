@@ -12,6 +12,7 @@ import {
   POKER_MAX_REASON_LENGTH,
   POKER_MIN_PLAYERS,
   POKER_UNDO_WINDOW_MS,
+  rebuysAllowed,
   type PokerPlayer,
   type PokerState,
 } from '../domain/poker'
@@ -19,6 +20,7 @@ import type { PokerCard } from '../domain/pokerCards'
 import { evaluatePokerHand } from '../domain/pokerHands'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
+import type { VariantPresets } from '../domain/variants'
 import type { GameSource } from '../infrastructure/supabase/gameRepository'
 import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase } from '../infrastructure/supabase/roomRepository'
 import {
@@ -34,7 +36,9 @@ import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { PokerAdminLog } from './PokerAdminLog'
-import { PokerLastAction, streetActionBadge } from './PokerLastAction'
+import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
+import { useRoomVariants } from './useRoomVariants'
+import { HostChoosesRules, scoreboardPart, VariantsPanel, VariantsSummary } from './VariantsPanel'
 import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { PokerHandSummary } from './PokerHandSummary'
@@ -67,6 +71,9 @@ type Props = {
   tableLabel?: string
   /** Personas que juegan en este dispositivo: al terminar la mano, cada una puede enseñar sus cartas. */
   localPeople?: string[]
+  /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
+  variantPresets?: VariantPresets | null
+  onVariantPresetsChange?: (presets: VariantPresets) => void
 }
 
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
@@ -89,7 +96,7 @@ function parseChips(value: string): number {
  * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
  * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
  */
-export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, localPeople }: Props) {
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, localPeople, variantPresets = null, onVariantPresetsChange }: Props) {
   const source = useMemo(() => localSource ?? supabasePokerSource(room.id), [localSource, room.id])
   const t = pokerCopy[language]
   const d = digitalPokerCopy[language]
@@ -204,6 +211,10 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const membersById = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member])), [room.members])
   const nameOf = (id?: string) => (id && (names[id] ?? poker?.players.find((player) => player.id === id)?.name)) || '—'
   const isHost = memberId !== null && memberId === (poker?.hostId ?? room.hostMemberId)
+  // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo. Con cartas reales solo cuentan
+  // las que no dependen del reparto.
+  const roomRules = useRoomVariants('poker', room, isHost, Boolean(localSource), variantPresets, onRoomChange)
+  const startVariants = room.physical ? scoreboardPart('poker', roomRules.variants) : roomRules.variants
 
   if (!view || !poker) {
     const smallBlind = parseChips(configDraft.smallBlind)
@@ -256,7 +267,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 className="pk-config"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind })
+                  if (configValid) void run({ type: 'start-game', startingStack: config.startingStack, smallBlind: config.smallBlind, variants: startVariants })
                 }}
               >
                 <h2>{d.configTitle}</h2>
@@ -281,6 +292,15 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 </div>
                 {Number.isSafeInteger(smallBlind) && smallBlind > 0 && <p className="poker-note">{t.bigBlindIs(smallBlind * 2)}</p>}
                 {room.physical && <p className="poker-note pk-physical-note">{d.physicalModeHint}</p>}
+                <VariantsPanel
+                  game="poker"
+                  fields={room.physical ? 'scoreboard' : 'all'}
+                  language={language}
+                  value={roomRules.variants}
+                  onChange={roomRules.setVariants}
+                  presets={variantPresets}
+                  onPresetsChange={onVariantPresetsChange}
+                />
                 {!configValid && <p className="form-error" role="alert">{t.setupErrors.config}</p>}
                 {room.members.length < POKER_MIN_PLAYERS && <p className="dc-hint">{d.needPlayers}</p>}
                 <button className="button primary" type="submit" disabled={pending || !configValid || room.members.length < POKER_MIN_PLAYERS}>
@@ -288,7 +308,11 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 </button>
               </form>
             ) : (
-              <p className="room-status" role="status">{d.waitingHost}</p>
+              <>
+                <VariantsSummary game="poker" variants={room.physical ? scoreboardPart('poker', roomRules.roomVariants) : roomRules.roomVariants} language={language} />
+                <HostChoosesRules language={language} />
+                <p className="room-status" role="status">{d.waitingHost}</p>
+              </>
             )}
           </>
         ) : <p role="status">{d.loading}</p>}
@@ -332,6 +356,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   // Sala física online: cartas reales, sin reparto; el anfitrión asigna los botes y aprueba recompras.
   const physical = poker.mode === 'physical'
   const rebuyRequested = memberId !== null && poker.rebuyRequests.includes(memberId)
+  // Recompras: siempre con cartas reales y, con su variante, también con reparto.
+  const canRebuy = rebuysAllowed(poker)
 
   const confirmModal = (title: string, text: string, action: PokerGameAction, label: string, tone: 'default' | 'danger' = 'default') => (
     <PokerModal title={title} closeLabel={t.close} onClose={() => setDialog(null)} tone={tone}>
@@ -519,7 +545,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         <div className="poker-title">
           <p className="eyebrow">{tableLabel ?? `${d.eyebrow} · ${d.room(room.code)}`}</p>
           <h1>{hand ? `${t.hand(hand.number)} · ${t.streets[hand.street]}` : t.hand(poker.handNumber)}</h1>
-          <p className="poker-blinds">{t.blindsNow(poker.config.smallBlind, poker.config.bigBlind)}</p>
+          <p className="poker-blinds">{blindsLine(t, poker)}</p>
+          {poker.variants && <VariantsSummary game="poker" variants={poker.variants} language={language} />}
         </div>
         <div className="poker-header-side">
           {hand && <p className="poker-pot"><span>{t.pot}</span> <strong key={potTotal}>{potTotal}</strong></p>}
@@ -667,8 +694,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </div>
       )}
       {!me && requested && <p className="room-status" role="status">{d.seatRequested}</p>}
-      {me?.status === 'busted' && !physical && <p className="room-status" role="status">{localSource ? d.eliminatedLocal : d.eliminated}</p>}
-      {me?.status === 'busted' && physical && (
+      {me?.status === 'busted' && !canRebuy && <p className="room-status" role="status">{localSource ? d.eliminatedLocal : d.eliminated}</p>}
+      {me?.status === 'busted' && canRebuy && (
         <div className="pk-spectator">
           <p>{rebuyRequested ? d.rebuyRequested : d.bustedPhysical}</p>
           {!rebuyRequested && <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'request-rebuy' })}>{d.requestRebuy}</button>}
@@ -694,7 +721,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         ) : me?.status === 'playing' && <p className="room-status" role="status">{d.waitingNextHand}</p>
       )}
 
-      {isHost && physical && poker.rebuyRequests.length > 0 && (
+      {isHost && canRebuy && poker.rebuyRequests.length > 0 && (
         <section className="pk-requests" aria-labelledby="pk-rebuys-title">
           <h2 id="pk-rebuys-title">{d.rebuyRequestsTitle}</h2>
           <ul>

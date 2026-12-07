@@ -26,7 +26,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_CHINCHON, CLASSIC_RATSCREW, type ChinchonVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_CHINCHON, CLASSIC_POKER, CLASSIC_RATSCREW, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -106,7 +106,7 @@ export const chinchonEngine: GameEngine<DigitalChinchonState, DigitalAction, Dig
 // Póker
 
 /** `physical`: sala con cartas reales creada desde Contadores; ahí no juegan bots. */
-export type PokerSetup = { hostId: string; config: PokerConfig; physical?: boolean }
+export type PokerSetup = { hostId: string; config: PokerConfig; physical?: boolean; variants?: PokerVariants }
 
 function pokerSummary(poker: PokerState, bots: string[]): MatchSummary {
   return {
@@ -134,6 +134,7 @@ export const pokerEngine: GameEngine<DigitalPokerState, DigitalPokerAction, Digi
     context.random,
     seats.filter((seat) => seat.bot).map((seat) => seat.id),
     setup.physical === true,
+    setup.variants ?? CLASSIC_POKER,
   ),
   apply: (state, actorId, action, context) => applyDigitalPokerAction(state, actorId, action, context.now, context.random),
   publicView: digitalPokerPublicView,
@@ -240,14 +241,14 @@ export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, Physical
   }),
 }
 
-export type PhysicalPokerSetup = { seats: PokerSeat[]; hostId: string; config?: PokerConfig }
+export type PhysicalPokerSetup = { seats: PokerSeat[]; hostId: string; config?: PokerConfig; variants?: PokerVariants }
 
 /** Mesa de póker con cartas reales: ciegas, apuestas, turnos y botes; el administrador asigna los botes. */
 export const physicalPokerScoreboard: ScoreboardEngine<PokerState, PokerAction, PokerError, PhysicalPokerSetup> = {
   game: 'poker',
   minPlayers: POKER_MIN_PLAYERS,
   maxPlayers: POKER_MAX_PLAYERS,
-  start: ({ seats, hostId, config }) => startPokerGame(seats, hostId, config, 'physical'),
+  start: ({ seats, hostId, config, variants }) => startPokerGame(seats, hostId, config, 'physical', variants ?? CLASSIC_POKER),
   apply: (state, actorId, action, context) => applyPokerAction(state, actorId ?? state.hostId, action, context.now),
   summary: (state) => pokerSummary(state, []),
 }

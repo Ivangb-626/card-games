@@ -1097,7 +1097,12 @@ function App() {
                 <HowToPlay game="poker" language={language} />
               </>
             ) : view === 'physical-poker-table' ? (
-              <PhysicalPokerTable language={language} defaultName={accountProfile?.displayName} />
+              <PhysicalPokerTable
+                language={language}
+                defaultName={accountProfile?.displayName}
+                variantPresets={variantPresets}
+                onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+              />
             ) : view === 'digital-games' ? (
               <>
                 <div className="subpage-heading">
@@ -1139,7 +1144,12 @@ function App() {
                 onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
               />
             ) : view === 'poker-local' ? (
-              <LocalPoker language={language} profile={accountProfile} />
+              <LocalPoker
+                language={language}
+                profile={accountProfile}
+                variantPresets={variantPresets}
+                onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+              />
             ) : view === 'ratscrew-local' ? (
               <RatscrewLocal
                 language={language}
@@ -1440,6 +1450,8 @@ function App() {
                     onLeave={() => leaveDigitalRoom(digitalRoom.physical ? 'physical-poker-room' : 'digital-poker')}
                     onGoHome={() => leaveDigitalRoom('home')}
                     onRoomChange={setDigitalRoom}
+                    variantPresets={variantPresets}
+                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
                   />
               ) : showingRoom && digitalRoom ? (
                   <DigitalChinchonRoom

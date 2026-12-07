@@ -3,6 +3,8 @@ import {
   CLASSIC_VARIANTS,
   ELIMINATION_SCORES,
   isClassic,
+  POKER_ANTES,
+  POKER_BLIND_INTERVALS,
   MAX_FAVORITE_VARIANTS,
   MAX_VARIANT_NAME_LENGTH,
   sameVariants,
@@ -11,6 +13,7 @@ import {
   withoutFavoriteVariants,
   type ChinchonVariants,
   type GameVariants,
+  type PokerVariants,
   type RatscrewVariants,
   type VariantGame,
   type VariantPresets,
@@ -56,6 +59,18 @@ const copy = {
       doublePenalty: 'Penalización de 2 cartas',
       doublePenaltyHint: 'Golpear sin motivo cuesta 2 cartas en lugar de 1.',
     },
+    poker: {
+      showAll: 'Enseñar todas en el showdown',
+      showAllHint: 'Se ven todas las manos que llegan al final, no solo la ganadora.',
+      ante: 'Ante',
+      antes: { none: 'Sin ante', half: '½ ciega pequeña', small: '1 ciega pequeña' },
+      anteShort: { none: '', half: 'Ante ½ CP', small: 'Ante 1 CP' },
+      rising: 'Las ciegas se doblan',
+      risingOptions: (hands: number) => hands === 0 ? 'Nunca' : `Cada ${hands} manos`,
+      risingShort: (hands: number) => `Ciegas ×2 cada ${hands} manos`,
+      rebuys: 'Recompras',
+      rebuysHint: 'Quien se queda sin fichas puede pedir recompra entre manos; el anfitrión la aprueba.',
+    },
   },
   en: {
     rules: 'Rules',
@@ -95,16 +110,47 @@ const copy = {
       doublePenalty: '2-card penalty',
       doublePenaltyHint: 'A wrong slap costs 2 cards instead of 1.',
     },
+    poker: {
+      showAll: 'Show every hand at showdown',
+      showAllHint: 'Every hand that reaches the end is shown, not just the winner.',
+      ante: 'Ante',
+      antes: { none: 'No ante', half: '½ small blind', small: '1 small blind' },
+      anteShort: { none: '', half: 'Ante ½ SB', small: 'Ante 1 SB' },
+      rising: 'Blinds double',
+      risingOptions: (hands: number) => hands === 0 ? 'Never' : `Every ${hands} hands`,
+      risingShort: (hands: number) => `Blinds ×2 every ${hands} hands`,
+      rebuys: 'Rebuys',
+      rebuysHint: 'Players who run out of chips can ask for a rebuy between hands; the host approves it.',
+    },
   },
 } as const
 
-/** Variantes que se pueden elegir en cada sitio: en Contadores, solo las que afectan al marcador. */
+/**
+ * Variantes que se pueden elegir en cada sitio. `scoreboard`: con cartas reales, solo las que no dependen del reparto
+ * (en el Chinchón, los puntos de eliminación; en el póker, el ante y las ciegas que suben).
+ */
 export type ChinchonVariantFields = 'all' | 'scoreboard'
+
+/** Lo que cuenta de unas variantes con cartas reales; el resto se queda en lo clásico. */
+export function scoreboardPart<G extends VariantGame>(game: G, value: GameVariants[G]): GameVariants[G] {
+  if (game === 'chinchon') return { ...CLASSIC_VARIANTS.chinchon, eliminationScore: (value as ChinchonVariants).eliminationScore } as GameVariants[G]
+  if (game === 'poker') {
+    const poker = value as PokerVariants
+    return { ...CLASSIC_VARIANTS.poker, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
+  }
+  return value
+}
 
 /** Resumen de las variantes de una partida: «clásicas» o la lista de las que cambian. */
 export function describeVariants<G extends VariantGame>(game: G, variants: GameVariants[G], language: Language): string {
   const t = copy[language]
   if (isClassic(game, variants)) return t.classic
+  if (game === 'poker') {
+    const k = t.poker
+    const v = variants as PokerVariants
+    return [v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
+      .filter(Boolean).join(' · ')
+  }
   if (game === 'ratscrew') {
     const r = t.ratscrew
     const v = variants as RatscrewVariants
@@ -151,8 +197,8 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
   const favorites = (preset?.favorites ?? []) as { name: string; variants: GameVariants[G] }[]
   const isDefault = presets !== null && sameVariants(value, (preset?.default as GameVariants[G] | null) ?? CLASSIC_VARIANTS[game])
   const scoreboardOnly = fields === 'scoreboard'
-  // En Contadores solo cuentan los puntos de eliminación: el resumen y las favoritas se leen igual.
-  const shown = scoreboardOnly ? { ...CLASSIC_VARIANTS[game], eliminationScore: (value as ChinchonVariants).eliminationScore } as GameVariants[G] : value
+  // Con cartas reales solo cuentan algunas variantes: el resumen y las favoritas se leen igual.
+  const shown = scoreboardOnly ? scoreboardPart(game, value) : value
 
   const chinchon = value as ChinchonVariants
   const setChinchon = (change: Partial<ChinchonVariants>) => {
@@ -220,6 +266,41 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   <label key={score} className="variants-chip">
                     <input type="radio" name={`${id}-elimination`} checked={chinchon.eliminationScore === score} onChange={() => setChinchon({ eliminationScore: score })} />
                     <span>{c.points(score)}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          )}
+
+          {game === 'poker' && (
+            <div className="variants-options">
+              {!scoreboardOnly && (
+                <>
+                  <label className="variants-toggle">
+                    <input type="checkbox" checked={(value as PokerVariants).showAll} onChange={(event) => onChange({ ...(value as PokerVariants), showAll: event.target.checked } as GameVariants[G])} />
+                    <span>{t.poker.showAll}<small>{t.poker.showAllHint}</small></span>
+                  </label>
+                  <label className="variants-toggle">
+                    <input type="checkbox" checked={(value as PokerVariants).rebuys} onChange={(event) => onChange({ ...(value as PokerVariants), rebuys: event.target.checked } as GameVariants[G])} />
+                    <span>{t.poker.rebuys}<small>{t.poker.rebuysHint}</small></span>
+                  </label>
+                </>
+              )}
+              <fieldset className="variants-choice">
+                <legend>{t.poker.ante}</legend>
+                {POKER_ANTES.map((ante) => (
+                  <label key={ante} className="variants-chip">
+                    <input type="radio" name={`${id}-ante`} checked={(value as PokerVariants).ante === ante} onChange={() => onChange({ ...(value as PokerVariants), ante } as GameVariants[G])} />
+                    <span>{t.poker.antes[ante]}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <fieldset className="variants-choice">
+                <legend>{t.poker.rising}</legend>
+                {POKER_BLIND_INTERVALS.map((hands) => (
+                  <label key={hands} className="variants-chip">
+                    <input type="radio" name={`${id}-rising`} checked={(value as PokerVariants).risingBlinds === hands} onChange={() => onChange({ ...(value as PokerVariants), risingBlinds: hands } as GameVariants[G])} />
+                    <span>{t.poker.risingOptions(hands)}</span>
                   </label>
                 ))}
               </fieldset>

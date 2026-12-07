@@ -129,6 +129,20 @@ describe('digital poker showdown', () => {
     expect(view.showdown).toEqual({ handNumber: 1, contenders: ['beto', 'carla'] })
   })
 
+  it('shows every hand that reaches the showdown with the show-all variant', () => {
+    const started = startDigitalPoker(seats, 'ana', undefined, Math.random, [], false, { showAll: true, ante: 'none', risingBlinds: 0, rebuys: false })
+    if (!started.ok) throw new Error(started.error)
+    let state = rig(started.state, { beto: 'Ah Ad', carla: 'Kh Kd', ana: '2c 7d' }, '3s 8h 9c Jd 4s')
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'carla', { type: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      state = act(state, 'beto', { type: 'check' })
+      state = act(state, 'carla', { type: 'check' })
+    }
+    expect(Object.keys(digitalPokerPublicView(state).shown).sort()).toEqual(['beto', 'carla'])
+  })
+
   it('lets each player show only their own hand, once, until the next hand', () => {
     let state = checkDown(rig(start(seats.slice(0, 2)), { ana: 'Ah Ad', beto: 'Kh Kd' }, '3s 8h 9c Jd 4s'))
     expect(Object.keys(digitalPokerPublicView(state).shown)).toEqual(['ana'])

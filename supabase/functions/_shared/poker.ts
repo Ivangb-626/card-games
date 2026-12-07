@@ -2,6 +2,7 @@
 // No tiene dependencias para que la Edge Function pueda usarlo tal cual. En el modo físico las cartas son
 // reales: el motor guía apuestas, turnos y fases, y el administrador asigna los botes en el showdown.
 import type { EngineResult } from './gameEngine.ts'
+import { CLASSIC_POKER, isClassic, readPokerVariants, type PokerVariants } from './variants.ts'
 
 export const POKER_MIN_PLAYERS = 2
 export const POKER_MAX_PLAYERS = 9
@@ -153,6 +154,10 @@ export type PokerUndo = {
 }
 
 export type PokerState = {
+  /** Variantes elegidas al crear la partida; las partidas sin ellas juegan con las clásicas. */
+  variants?: PokerVariants
+  /** Mano en la que subieron las ciegas por última vez (variante de ciegas que suben). */
+  blindsRaisedAt?: number
   mode: PokerMode
   config: PokerConfig
   hostId: string
@@ -470,7 +475,54 @@ function settle(state: PokerState, afterId: string | null): void {
  * Empieza una mano: mueve el botón al siguiente jugador con fichas y pone las ciegas. En heads-up el botón
  * pone la ciega pequeña y habla primero antes del flop. Quien no cubre su ciega la pone all-in.
  */
+/** Variantes con las que se juega la partida. */
+export function pokerVariantsOf(state: Pick<PokerState, 'variants'>): PokerVariants {
+  return state.variants ?? CLASSIC_POKER
+}
+
+/** Ante de cada jugador con las ciegas actuales: media ciega pequeña (redondeada hacia arriba) o una entera. */
+export function pokerAnte(state: Pick<PokerState, 'variants' | 'config'>): number {
+  const ante = pokerVariantsOf(state).ante
+  return ante === 'none' ? 0 : ante === 'half' ? Math.ceil(state.config.smallBlind / 2) : state.config.smallBlind
+}
+
+/** Manos que faltan para que se doblen las ciegas, o `null` si no suben. */
+export function handsUntilBlindsRise(state: Pick<PokerState, 'variants' | 'handNumber'>): number | null {
+  const interval = pokerVariantsOf(state).risingBlinds
+  if (interval === 0) return null
+  return interval - (state.handNumber % interval)
+}
+
+/** Recompras: siempre en el modo físico y, con su variante, también con reparto. */
+export function rebuysAllowed(state: Pick<PokerState, 'mode' | 'variants'>): boolean {
+  return state.mode === 'physical' || pokerVariantsOf(state).rebuys
+}
+
+/**
+ * Ciegas que suben: al empezar la primera mano de cada tramo se doblan. Solo una vez por mano, aunque se anule y se
+ * vuelva a repartir. Si al doblarlas se pasaran del tope, se quedan como están.
+ */
+function raiseBlindsIfDue(state: PokerState, handNumber: number): void {
+  const interval = pokerVariantsOf(state).risingBlinds
+  if (interval === 0 || handNumber <= 1 || (handNumber - 1) % interval !== 0) return
+  if ((state.blindsRaisedAt ?? 0) >= handNumber) return
+  const raised = pokerConfigFor(state.config.startingStack, state.config.smallBlind * 2)
+  state.blindsRaisedAt = handNumber
+  if (isChipAmount(raised.bigBlind)) state.config = raised
+}
+
+/** El ante va al bote sin contar como apuesta de la calle; quien no llega pone lo que tiene y queda all-in. */
+function postAnte(state: PokerState, playerId: string, amount: number): void {
+  const player = findPlayer(state, playerId)!
+  const seat = state.hand!.seats[playerId]
+  const paid = Math.min(amount, player.stack)
+  player.stack -= paid
+  seat.committed += paid
+  if (player.stack === 0) seat.allIn = true
+}
+
 function startHand(state: PokerState): void {
+  raiseBlindsIfDue(state, state.handNumber + 1)
   const ids = playersWithChips(state)
   const buttonId = nextInSeatOrder(state, ids, state.buttonId)
   const smallBlindId = ids.length === 2 ? buttonId : nextInSeatOrder(state, ids, buttonId)
@@ -496,6 +548,8 @@ function startHand(state: PokerState): void {
   state.buttonId = buttonId
   state.phase = 'betting'
   state.lastResult = null
+  const ante = pokerAnte(state)
+  if (ante > 0) ids.forEach((id) => postAnte(state, id, ante))
   putChips(state, smallBlindId, smallBlind)
   putChips(state, bigBlindId, bigBlind)
   settle(state, bigBlindId)
@@ -599,6 +653,7 @@ export function startPokerGame(
   hostId: string,
   config: PokerConfig = DEFAULT_POKER_CONFIG,
   mode: PokerMode = 'physical',
+  variants: PokerVariants = CLASSIC_POKER,
 ): PokerResult {
   if (seats.length < POKER_MIN_PLAYERS || seats.length > POKER_MAX_PLAYERS) return fail('player-count')
   if (new Set(seats.map((seat) => seat.id)).size !== seats.length || !seats.some((seat) => seat.id === hostId)) {
@@ -606,6 +661,7 @@ export function startPokerGame(
   }
   if (!isValidPokerConfig(config)) return fail('invalid-config')
   const state: PokerState = {
+    ...(isClassic('poker', readPokerVariants(variants)) ? {} : { variants: readPokerVariants(variants) }),
     mode,
     config: { ...config },
     hostId,
@@ -625,9 +681,9 @@ export function startPokerGame(
   return { ok: true, state }
 }
 
-/** En el modo digital, quien se queda sin fichas está eliminado: el administrador no puede devolvérselas. */
+/** En el modo digital sin recompras, quien se queda sin fichas está eliminado: el administrador no puede devolvérselas. */
 function canReceiveChips(state: PokerState, player: PokerPlayer): boolean {
-  return player.status !== 'expelled' && (state.mode === 'physical' || player.status !== 'busted')
+  return player.status !== 'expelled' && (rebuysAllowed(state) || player.status !== 'busted')
 }
 
 function validWinners(pots: PokerPot[], winners: unknown): winners is string[][] {
@@ -784,7 +840,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
     }
     case 'request-rebuy': {
       // Las peticiones no son jugadas: no impiden que otro deshaga su último movimiento.
-      if (state.mode !== 'physical') return fail('not-available-in-mode')
+      if (!rebuysAllowed(state)) return fail('not-available-in-mode')
       if (actor.status !== 'busted') return fail('invalid-player')
       if (state.rebuyRequests.includes(actorId)) return fail('already-requested')
       return { ok: true, state: { ...state, rebuyRequests: [...state.rebuyRequests, actorId] } }

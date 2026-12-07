@@ -724,3 +724,47 @@ describe('poker hand actions and large stacks', () => {
     expect(raised.ok).toBe(true)
   })
 })
+
+describe('poker variants', () => {
+  const classic = { showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false }
+
+  it('takes an ante from every player into the pot without counting it as a bet', () => {
+    const state = unwrap(startPokerGame(seats, 'ana', { startingStack: 1000, smallBlind: 10, bigBlind: 20 }, 'digital', { ...classic, ante: 'small' }))
+    const hand = state.hand!
+    expect(Object.values(hand.seats).reduce((sum, seat) => sum + seat.committed, 0)).toBe(3 * 10 + 10 + 20)
+    expect(hand.seats[hand.bigBlindId].bet).toBe(20)
+    expect(pokerPots(hand).reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
+  })
+
+  it('doubles the blinds at the start of each stretch of hands, once even if a hand is voided', () => {
+    let state = unwrap(startPokerGame(seats.slice(0, 2), 'ana', { startingStack: 1000, smallBlind: 10, bigBlind: 20 }, 'physical', { ...classic, risingBlinds: 5 }))
+    for (let hand = 1; hand < 5; hand += 1) {
+      state = act(state, 'ana', { type: 'void-hand' })
+      state = { ...state, handNumber: state.handNumber + 1 }
+      state = act(state, 'ana', { type: 'start-hand' })
+    }
+    expect(state.hand!.number).toBe(5)
+    expect(state.config.smallBlind).toBe(10)
+    state = act(state, 'ana', { type: 'void-hand' })
+    state = { ...state, handNumber: 5 }
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.hand!.number).toBe(6)
+    expect(state.config).toMatchObject({ smallBlind: 20, bigBlind: 40 })
+    state = act(state, 'ana', { type: 'void-hand' })
+    state = act(state, 'ana', { type: 'start-hand' })
+    expect(state.config.smallBlind).toBe(20)
+  })
+
+  it('lets busted players ask for a rebuy in the digital game only with the variant', () => {
+    const bust = (state: PokerState): PokerState => ({
+      ...state, phase: 'between-hands', hand: null,
+      players: state.players.map((player) => player.id === 'beto' ? { ...player, stack: 0, status: 'busted' } : player),
+    })
+    const without = bust(unwrap(startPokerGame(seats, 'ana', undefined, 'digital')))
+    expect(errorOf(without, 'beto', { type: 'request-rebuy' })).toBe('not-available-in-mode')
+    const withRebuys = bust(unwrap(startPokerGame(seats, 'ana', undefined, 'digital', { ...classic, rebuys: true })))
+    const requested = act(withRebuys, 'beto', { type: 'request-rebuy' })
+    const approved = act(requested, 'ana', { type: 'approve-rebuy', playerId: 'beto' })
+    expect(approved.players.find((player) => player.id === 'beto')).toMatchObject({ status: 'playing', stack: 1000, rebuys: 1 })
+  })
+})

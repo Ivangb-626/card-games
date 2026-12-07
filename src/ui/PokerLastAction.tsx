@@ -1,4 +1,4 @@
-import type { PokerHand, PokerHandAction } from '../domain/poker'
+import { handsUntilBlindsRise, pokerAnte, type PokerHand, type PokerHandAction, type PokerState } from '../domain/poker'
 import type { PokerCopy } from './physicalPokerCopy'
 
 /** Última jugada de un jugador en la calle en curso, para mostrarla en su asiento. */
@@ -25,4 +25,15 @@ export function PokerLastAction({ t, hand, nameOf }: { t: PokerCopy; hand: Poker
       {t.lastHandAction(nameOf(last.playerId), last.type, last.to)}
     </p>
   )
+}
+
+/** Ciegas de la mesa con el ante y, si suben, cuántas manos faltan para que se doblen. */
+export function blindsLine(t: PokerCopy, state: Pick<PokerState, 'config' | 'variants' | 'handNumber'>): string {
+  const ante = pokerAnte(state)
+  const rise = handsUntilBlindsRise(state)
+  return [
+    t.blindsNow(state.config.smallBlind, state.config.bigBlind),
+    ante > 0 && t.anteNow(ante),
+    rise !== null && t.blindsRiseIn(rise),
+  ].filter(Boolean).join(' · ')
 }

@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker'
 
 /** Puntos a los que se queda fuera un jugador en el Chinchón. */
 export const ELIMINATION_SCORES = [51, 101, 151] as const
@@ -43,14 +43,39 @@ export const CLASSIC_RATSCREW: RatscrewVariants = {
   doublePenalty: false,
 }
 
+/** Ante de cada jugador en cada mano: nada, media ciega pequeña o una ciega pequeña (sube con las ciegas). */
+export const POKER_ANTES = ['none', 'half', 'small'] as const
+export type PokerAnte = (typeof POKER_ANTES)[number]
+/** Cada cuántas manos se doblan las ciegas; 0, nunca. */
+export const POKER_BLIND_INTERVALS = [0, 5, 10, 20] as const
+export type PokerBlindInterval = (typeof POKER_BLIND_INTERVALS)[number]
+
+export type PokerVariants = {
+  /** En el showdown se enseñan todas las manos que llegan, no solo la ganadora (solo con reparto). */
+  showAll: boolean
+  ante: PokerAnte
+  risingBlinds: PokerBlindInterval
+  /** En las salas con reparto, quien se queda sin fichas puede pedir recompra entre manos, como en la mesa física. */
+  rebuys: boolean
+}
+
+export const CLASSIC_POKER: PokerVariants = {
+  showAll: false,
+  ante: 'none',
+  risingBlinds: 0,
+  rebuys: false,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
+  poker: PokerVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
   chinchon: CLASSIC_CHINCHON,
   ratscrew: CLASSIC_RATSCREW,
+  poker: CLASSIC_POKER,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,9 +105,21 @@ export function readRatscrewVariants(value: unknown): RatscrewVariants {
   return { marriage: flag('marriage'), topBottom: flag('topBottom'), sumTen: flag('sumTen'), doublePenalty: flag('doublePenalty') }
 }
 
+export function readPokerVariants(value: unknown): PokerVariants {
+  if (!isRecord(value)) return CLASSIC_POKER
+  const flag = (key: 'showAll' | 'rebuys') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_POKER[key]
+  return {
+    showAll: flag('showAll'),
+    ante: POKER_ANTES.find((ante) => ante === value.ante) ?? CLASSIC_POKER.ante,
+    risingBlinds: POKER_BLIND_INTERVALS.find((interval) => interval === value.risingBlinds) ?? CLASSIC_POKER.risingBlinds,
+    rebuys: flag('rebuys'),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
+  poker: readPokerVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

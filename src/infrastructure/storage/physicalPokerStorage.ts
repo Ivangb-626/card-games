@@ -10,6 +10,7 @@ import {
   type PokerStreet,
 } from '../../domain/poker'
 import { CHIP_DENOMINATIONS, emptyChipCounts, type ChipCounts } from '../../domain/pokerChips'
+import { readPokerVariants } from '../../domain/variants'
 
 const STORAGE_KEY = 'card-games:physical-poker'
 const STORAGE_VERSION = 1
@@ -163,6 +164,9 @@ function readState(value: unknown): PokerState | null {
     undo: null,
     log,
     lastResult,
+    // Variantes de la partida (las guardadas antes no las tienen y juegan con las clásicas).
+    ...(value.variants !== undefined ? { variants: readPokerVariants(value.variants) } : {}),
+    ...(Number.isSafeInteger(value.blindsRaisedAt) ? { blindsRaisedAt: value.blindsRaisedAt as number } : {}),
   }
 }
 

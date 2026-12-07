@@ -1,10 +1,11 @@
 import { DEFAULT_POKER_HINTS, type DigitalPokerAction, type DigitalPokerPublicView } from '../../domain/digitalPoker'
+import type { PokerVariants } from '../../domain/variants'
 import type { PokerCard } from '../../domain/pokerCards'
 import { getSupabaseClient } from './client'
 import { invokeGameFunction, subscribeToGame, type GameActionResult, type GameSource } from './gameRepository'
 
 /** start-game lo usa el anfitrión con el stack inicial y la ciega pequeña; el resto son jugadas del motor. */
-export type PokerGameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
+export type PokerGameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants?: PokerVariants } | { type: 'bot-step' }
 
 export type PokerGameSnapshot = {
   view: DigitalPokerPublicView

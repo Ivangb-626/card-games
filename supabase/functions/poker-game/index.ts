@@ -4,9 +4,10 @@ import type { DigitalPokerAction } from '../_shared/digitalPoker.ts'
 import { pokerEngine } from '../_shared/engines.ts'
 import { POKER_MAX_PLAYERS, pokerConfigFor } from '../_shared/poker.ts'
 import { serveRoomGame } from '../_shared/roomGameServer.ts'
+import { readPokerVariants, type PokerVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number } | { type: 'bot-step' }
+type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants: PokerVariants } | { type: 'bot-step' }
 
 /** Jugadas normales: con un jugador ausente se paran y solo quedan las herramientas del anfitrión. */
 const PLAY_ACTIONS = new Set(['fold', 'check', 'call', 'bet', 'raise', 'all-in', 'undo', 'start-hand', 'bot-step'])
@@ -28,7 +29,7 @@ function readAction(value: unknown): GameAction | null {
   switch (candidate.type) {
     case 'start-game':
       return isInteger(candidate.startingStack) && isInteger(candidate.smallBlind)
-        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind }
+        ? { type: 'start-game', startingStack: candidate.startingStack, smallBlind: candidate.smallBlind, variants: readPokerVariants(candidate.variants) }
         : null
     case 'fold':
     case 'check':
@@ -109,12 +110,13 @@ serveRoomGame({
     const physical = room.physical === true
     const seated = physical ? members.filter((member) => !member.is_bot) : members
     const config = action.type === 'start-game' ? pokerConfigFor(action.startingStack, action.smallBlind) : pokerConfigFor(0, 0)
+    const variants = action.type === 'start-game' ? action.variants : undefined
     return {
       seats: seated.slice(0, POKER_MAX_PLAYERS).map((member) => member.is_bot
         ? { id: member.id, name: member.display_name, bot: true as const }
         : { id: member.id, name: member.display_name }),
-      setup: { hostId: me.id, config, physical },
-      eventData: { ...config, physical },
+      setup: { hostId: me.id, config, physical, variants },
+      eventData: { ...config, physical, ...(variants ? { variants } : {}) },
     }
   },
   // En pausa por ausencia el anfitrión puede actuar por el ausente (pasar o retirarse), expulsarlo o anular la mano.

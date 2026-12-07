@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { physicalPokerScoreboard } from '../domain/engines'
 import type { EngineContext } from '../domain/gameEngine'
+import { defaultVariants, type PokerVariants, type VariantPresets } from '../domain/variants'
 import {
   canUndo,
   DEFAULT_POKER_CONFIG,
@@ -35,9 +36,10 @@ import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { chipsForFlight, flyChips } from './pokerChipVisuals'
 import { PokerHandSummary } from './PokerHandSummary'
-import { PokerLastAction, streetActionBadge } from './PokerLastAction'
+import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
+import { scoreboardPart, VariantsPanel } from './VariantsPanel'
 
 type StorageStatus = 'loading' | 'ready' | 'unavailable' | 'invalid-data' | 'save-failed'
 type Dialog =
@@ -62,9 +64,22 @@ function parseChips(value: string): number {
 }
 
 /** `defaultName`: con la sesión iniciada, el jugador 1 es el nombre del perfil (se puede cambiar). */
-export function PhysicalPokerTable({ language, defaultName }: { language: Language; defaultName?: string }) {
+type Props = {
+  language: Language
+  defaultName?: string
+  /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
+  variantPresets: VariantPresets | null
+  onVariantPresetsChange: (presets: VariantPresets) => void
+}
+
+export function PhysicalPokerTable({ language, defaultName, variantPresets, onVariantPresetsChange }: Props) {
   const t = pokerCopy[language]
   const [game, setGame] = useState<PokerState | null>(null)
+  // Con cartas reales solo cuentan el ante y las ciegas que suben.
+  const presetDefault = scoreboardPart('poker', defaultVariants('poker', variantPresets ?? {}))
+  const [variants, setVariants] = useState<PokerVariants>(presetDefault)
+  const presetKey = JSON.stringify(presetDefault)
+  useEffect(() => setVariants(presetDefault), [presetKey])
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('loading')
   const [names, setNames] = useState(() => [defaultName ?? '', ''])
   useEffect(() => {
@@ -217,7 +232,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     const config = pokerConfigFor(parseChips(configDraft.startingStack), parseChips(configDraft.smallBlind))
     if (!isValidPokerConfig(config)) return setSetupError('config')
     const seats = cleaned.map((name) => ({ id: crypto.randomUUID(), name }))
-    const result = physicalPokerScoreboard.start({ seats, hostId: seats[0].id, config })
+    const result = physicalPokerScoreboard.start({ seats, hostId: seats[0].id, config, variants: scoreboardPart('poker', variants) })
     if (!result.ok) return setSetupError('config')
     setSetupError(null)
     setActionError(null)
@@ -245,7 +260,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     const seats = game.players.filter((player) => player.status !== 'expelled').map((player) => ({ id: player.id, name: player.name }))
     const hostId = seats.some((seat) => seat.id === game.hostId) ? game.hostId : seats[0]?.id
     const config = isValidPokerConfig(game.config) ? game.config : pokerConfigFor(game.config.startingStack, game.config.smallBlind)
-    const result = physicalPokerScoreboard.start({ seats, hostId: hostId ?? '', config })
+    const result = physicalPokerScoreboard.start({ seats, hostId: hostId ?? '', config, variants: game.variants })
     if (!result.ok) {
       setActionError(result.error)
       return
@@ -318,6 +333,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
         </div>
         {Number.isSafeInteger(smallBlind) && smallBlind > 0 && <p className="poker-note poker-big-blind" id="poker-big-blind">{t.bigBlindIs(smallBlind * 2)}</p>}
         <p className="poker-note">{t.chipsHint}</p>
+        <VariantsPanel game="poker" fields="scoreboard" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
         {setupError && <p className="form-error" id="poker-setup-error" role="alert">{t.setupErrors[setupError]}</p>}
         <button className="button primary start-game" type="button" onClick={startGame}>{t.startGame}<span aria-hidden="true">↗</span></button>
       </div>
@@ -590,7 +606,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
         <div className="poker-title">
           <p className="eyebrow">{t.eyebrow}</p>
           <h1>{hand ? `${t.hand(hand.number)} · ${t.streets[hand.street]}` : t.hand(game.handNumber)}</h1>
-          <p className="poker-blinds">{t.blindsNow(game.config.smallBlind, game.config.bigBlind)}</p>
+          <p className="poker-blinds">{blindsLine(t, game)}</p>
         </div>
         <div className="poker-header-side">
           {hand && <p className="poker-pot"><span>{t.pot}</span> <strong>{potTotal}</strong></p>}
