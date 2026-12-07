@@ -11,6 +11,7 @@ import {
   withoutFavoriteVariants,
   type ChinchonVariants,
   type GameVariants,
+  type RatscrewVariants,
   type VariantGame,
   type VariantPresets,
 } from '../domain/variants'
@@ -33,7 +34,7 @@ const copy = {
     isDefault: 'Son tus reglas predeterminadas',
     signInToSave: 'Inicia sesión para guardar combinaciones y elegir tus reglas predeterminadas.',
     full: `Como mucho ${MAX_FAVORITE_VARIANTS} favoritas: borra alguna para guardar otra.`,
-    hostChooses: 'El anfitrión elige las reglas antes de empezar.',
+    hostChooses: 'Las elige el anfitrión y aquí verás cada cambio.',
     chinchon: {
       jokerChinchon: 'Chinchón con comodín vale −50',
       jokerChinchonHint: 'En las clásicas, un chinchón con comodín cuenta como cerrar a −10.',
@@ -44,6 +45,16 @@ const copy = {
       elimination: 'Quedas fuera a',
       eliminationShort: (points: number) => `Fuera a ${points}`,
       points: (points: number) => `${points} puntos`,
+    },
+    ratscrew: {
+      marriage: 'Matrimonio',
+      marriageHint: 'Se golpea con una reina y un rey juntos arriba, en cualquier orden.',
+      topBottom: 'Arriba y abajo',
+      topBottomHint: 'Se golpea cuando la carta de arriba es igual que la de abajo del montón (con 3 cartas o más).',
+      sumTen: 'Suma 10',
+      sumTenHint: 'Se golpea cuando las dos de arriba suman 10: solo números, el as vale 1.',
+      doublePenalty: 'Penalización de 2 cartas',
+      doublePenaltyHint: 'Golpear sin motivo cuesta 2 cartas en lugar de 1.',
     },
   },
   en: {
@@ -62,7 +73,7 @@ const copy = {
     isDefault: 'These are your default rules',
     signInToSave: 'Sign in to save combinations and choose your default rules.',
     full: `Up to ${MAX_FAVORITE_VARIANTS} favourites: delete one to save another.`,
-    hostChooses: 'The host picks the rules before starting.',
+    hostChooses: 'The host picks them and you will see every change here.',
     chinchon: {
       jokerChinchon: 'Chinchón with a joker is worth −50',
       jokerChinchonHint: 'In the classic rules, a chinchón with a joker counts as closing at −10.',
@@ -74,6 +85,16 @@ const copy = {
       eliminationShort: (points: number) => `Out at ${points}`,
       points: (points: number) => `${points} points`,
     },
+    ratscrew: {
+      marriage: 'Marriage',
+      marriageHint: 'Slap a queen and a king together on top, in any order.',
+      topBottom: 'Top and bottom',
+      topBottomHint: 'Slap when the top card matches the bottom card of the pile (3 cards or more).',
+      sumTen: 'Adds up to 10',
+      sumTenHint: 'Slap when the top two add up to 10: numbers only, the ace counts as 1.',
+      doublePenalty: '2-card penalty',
+      doublePenaltyHint: 'A wrong slap costs 2 cards instead of 1.',
+    },
   },
 } as const
 
@@ -84,6 +105,11 @@ export type ChinchonVariantFields = 'all' | 'scoreboard'
 export function describeVariants<G extends VariantGame>(game: G, variants: GameVariants[G], language: Language): string {
   const t = copy[language]
   if (isClassic(game, variants)) return t.classic
+  if (game === 'ratscrew') {
+    const r = t.ratscrew
+    const v = variants as RatscrewVariants
+    return [v.marriage && r.marriage, v.topBottom && r.topBottom, v.sumTen && r.sumTen, v.doublePenalty && r.doublePenalty].filter(Boolean).join(' · ')
+  }
   const c = t.chinchon
   const v = variants as ChinchonVariants
   return [
@@ -197,6 +223,21 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   </label>
                 ))}
               </fieldset>
+            </div>
+          )}
+
+          {game === 'ratscrew' && (
+            <div className="variants-options">
+              {(['marriage', 'topBottom', 'sumTen', 'doublePenalty'] as const).map((key) => (
+                <label className="variants-toggle" key={key}>
+                  <input
+                    type="checkbox"
+                    checked={(value as RatscrewVariants)[key]}
+                    onChange={(event) => onChange({ ...(value as RatscrewVariants), [key]: event.target.checked } as GameVariants[G])}
+                  />
+                  <span>{t.ratscrew[key]}<small>{t.ratscrew[`${key}Hint`]}</small></span>
+                </label>
+              ))}
             </div>
           )}
 

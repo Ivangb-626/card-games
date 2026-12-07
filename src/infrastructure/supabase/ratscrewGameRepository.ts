@@ -1,9 +1,10 @@
 import type { RatscrewAction, RatscrewPublicView } from '../../domain/ratscrew'
+import type { RatscrewVariants } from '../../domain/variants'
 import { getSupabaseClient } from './client'
 import { invokeGameFunction, type GameActionResult } from './gameRepository'
 
 /** start-game lo usa el anfitrión; bot-step, cualquiera de la sala; expel, el anfitrión con la partida empezada. */
-export type RatscrewGameAction = RatscrewAction | { type: 'start-game' } | { type: 'bot-step' } | { type: 'expel'; playerId: string }
+export type RatscrewGameAction = RatscrewAction | { type: 'start-game'; variants?: RatscrewVariants } | { type: 'bot-step' } | { type: 'expel'; playerId: string }
 
 export type RatscrewSnapshot = {
   view: RatscrewPublicView

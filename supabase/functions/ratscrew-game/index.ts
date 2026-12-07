@@ -3,15 +3,18 @@
 import { ratscrewEngine } from '../_shared/engines.ts'
 import { removeRatscrewPlayer, type RatscrewAction, type RatscrewState } from '../_shared/ratscrew.ts'
 import { json, serveRoomGame } from '../_shared/roomGameServer.ts'
+import { readRatscrewVariants, type RatscrewVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue la máquina cuando toca; el servidor decide si ya es el momento. */
-type GameAction = RatscrewAction | { type: 'start-game' } | { type: 'bot-step' } | { type: 'expel'; playerId: string }
+type GameAction = RatscrewAction | { type: 'start-game'; variants: RatscrewVariants } | { type: 'bot-step' } | { type: 'expel'; playerId: string }
 
 function readAction(value: unknown): GameAction | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as Record<string, unknown>
   switch (candidate.type) {
     case 'start-game':
+      // Las variantes que elige el anfitrión; lo que no sea válido se queda en las clásicas.
+      return { type: 'start-game', variants: readRatscrewVariants(candidate.variants) }
     case 'bot-step':
     case 'play':
     case 'collect':
@@ -32,13 +35,16 @@ serveRoomGame({
   eventPrefix: 'ratscrew',
   readAction,
   autoPlay: true,
-  setup: ({ members }) => ({
-    seats: members.map((member) => member.is_bot
-      ? { id: member.id, name: member.display_name, bot: true as const }
-      : { id: member.id, name: member.display_name }),
-    setup: {},
-    eventData: {},
-  }),
+  setup: ({ members }, action) => {
+    const variants = action.type === 'start-game' ? action.variants : undefined
+    return {
+      seats: members.map((member) => member.is_bot
+        ? { id: member.id, name: member.display_name, bot: true as const }
+        : { id: member.id, name: member.display_name }),
+      setup: { variants },
+      eventData: variants ? { variants } : {},
+    }
+  },
   // Los ausentes por los que el anfitrión ha pedido que juegue la máquina, tal como están ahora en la sala.
   prepare: (state, { members }): RatscrewState => ({
     ...state,

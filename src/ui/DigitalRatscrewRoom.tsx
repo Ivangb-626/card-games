@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isMachinePlayer, RATSCREW_MAX_PLAYERS } from '../domain/ratscrew'
 import type { DigitalRoom } from '../domain/room'
+import type { VariantPresets } from '../domain/variants'
 import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
 import { loadRatscrewSnapshot, sendRatscrewAction, type RatscrewGameAction, type RatscrewSnapshot } from '../infrastructure/supabase/ratscrewGameRepository'
 import {
@@ -14,6 +15,8 @@ import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { claimWaitMs, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { useRoomVariants } from './useRoomVariants'
+import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
 const GAME_REFRESH_MS = 3000
 /** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
@@ -90,9 +93,12 @@ type Props = {
   onLeave: () => void
   /** La sala actualizada tras añadir o quitar un bot, sin esperar al aviso de Realtime. */
   onRoomChange?: (room: DigitalRoom) => void
+  /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
+  variantPresets?: VariantPresets | null
+  onVariantPresetsChange?: (presets: VariantPresets) => void
 }
 
-export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomChange }: Props) {
+export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomChange, variantPresets = null, onVariantPresetsChange }: Props) {
   const t = copy[language]
   const r = ratscrewCopy[language]
   const p = presenceCopy[language]
@@ -100,6 +106,8 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const isHost = memberId !== null && memberId === room.hostMemberId
+  // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo.
+  const { variants, setVariants, roomVariants } = useRoomVariants('ratscrew', room, isHost, false, variantPresets, onRoomChange)
 
   const reload = useCallback(async () => {
     const next = await loadRatscrewSnapshot(room.id)
@@ -217,10 +225,17 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
             <HowToPlay game="ratscrew" language={language} />
             {isHost ? (
               <>
+                <VariantsPanel game="ratscrew" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
                 {room.members.length < 2 && <p className="dc-hint">{t.needPlayers}</p>}
-                <button className="button primary" type="button" disabled={pending || room.members.length < 2} onClick={() => { setPending(true); void send({ type: 'start-game' }).finally(() => setPending(false)) }}>{t.start}</button>
+                <button className="button primary" type="button" disabled={pending || room.members.length < 2} onClick={() => { setPending(true); void send({ type: 'start-game', variants }).finally(() => setPending(false)) }}>{t.start}</button>
               </>
-            ) : <p className="room-status" role="status">{t.waitingHost}</p>}
+            ) : (
+              <>
+                <VariantsSummary game="ratscrew" variants={roomVariants} language={language} />
+                <HostChoosesRules language={language} />
+                <p className="room-status" role="status">{t.waitingHost}</p>
+              </>
+            )}
           </>
         ) : <p role="status">{t.loading}</p>}
         {notice && <p className="form-error" role="alert">{notice}</p>}
@@ -237,7 +252,10 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
   return (
     <div className="digital-room-panel rs-panel">
       <div className="dc-heading">
-        <p className="eyebrow">{r.title} · {t.room(room.code)}</p>
+        <div>
+          <p className="eyebrow">{r.title} · {t.room(room.code)}</p>
+          {view.variants && <VariantsSummary game="ratscrew" variants={view.variants} language={language} />}
+        </div>
         <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
       </div>
       <AbsencePanel

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ratscrewEngine } from '../domain/engines'
 import type { EngineContext, MatchSeat } from '../domain/gameEngine'
+import { defaultVariants, type RatscrewVariants, type VariantPresets } from '../domain/variants'
 import {
   CLAIM_DELAY_MS,
   isMachinePlayer,
@@ -12,6 +13,7 @@ import {
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+import { VariantsPanel, VariantsSummary } from './VariantsPanel'
 
 /** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
 const BOT_PLAY_MS = 750
@@ -57,8 +59,16 @@ const KEYS = [{ play: 'a', slap: 's' }, { play: 'k', slap: 'l' }]
 
 type Setup = { humans: 1 | 2; names: string[]; bots: number }
 
-/** `defaultName`: con la sesión iniciada, la persona 1 es el nombre del perfil (se puede cambiar). */
-export function RatscrewLocal({ language, defaultName }: { language: Language; defaultName?: string }) {
+type Props = {
+  language: Language
+  /** Con la sesión iniciada, la persona 1 es el nombre del perfil (se puede cambiar). */
+  defaultName?: string
+  /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
+  variantPresets: VariantPresets | null
+  onVariantPresetsChange: (presets: VariantPresets) => void
+}
+
+export function RatscrewLocal({ language, defaultName, variantPresets, onVariantPresetsChange }: Props) {
   const t = copy[language]
   const r = ratscrewCopy[language]
   const [setup, setSetup] = useState<Setup>({ humans: 1, names: [defaultName ?? '', ''], bots: 1 })
@@ -66,6 +76,11 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
     if (defaultName) setSetup((current) => current.names[0] === '' ? { ...current, names: [defaultName, current.names[1]] } : current)
   }, [defaultName])
   const [state, setState] = useState<RatscrewState | null>(null)
+  // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
+  const presetDefault = defaultVariants('ratscrew', variantPresets ?? {})
+  const [variants, setVariants] = useState<RatscrewVariants>(presetDefault)
+  const presetKey = JSON.stringify(presetDefault)
+  useEffect(() => setVariants(presetDefault), [presetKey])
   const [notice, setNotice] = useState<string | null>(null)
   const total = setup.humans + setup.bots
 
@@ -75,7 +90,7 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
   ]
 
   const begin = () => {
-    const started = ratscrewEngine.start(players(), {}, context())
+    const started = ratscrewEngine.start(players(), { variants }, context())
     if (started.ok) setState(started.state)
   }
 
@@ -169,6 +184,7 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
           </div>
           <small>{t.total(total)}</small>
         </div>
+        <VariantsPanel game="ratscrew" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
         <button className="button primary rs-start" type="button" disabled={total < 2 || total > RATSCREW_MAX_PLAYERS} onClick={begin}>{t.start}</button>
       </div>
     )
@@ -195,6 +211,7 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
   return (
     <div className={`digital-room-panel rs-panel${twoHumans ? ' is-shared' : ''}`}>
       <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+      {state.variants && <VariantsSummary game="ratscrew" variants={state.variants} language={language} />}
       {/* La segunda persona juega desde el otro lado de la pantalla: sus controles van arriba. */}
       {twoHumans && state.phase !== 'finished' && <div className="rs-controls">{controlsFor(humans[1].id, 1)}</div>}
       <RatscrewTable

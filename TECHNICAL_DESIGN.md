@@ -270,13 +270,16 @@ Decisiones confirmadas el 2026-12-04:
 Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.md`, Fase 7.
 
 - `src/domain/variants.ts` define las variantes de cada juego, las clásicas (`CLASSIC_VARIANTS`) y su lectura tolerante (`readVariants`). Lo que falte o no sea válido se queda en lo clásico. Se comparte con las Edge Functions.
-- Se eligen al crear la partida y quedan fijas. En las salas, las elige el anfitrión y van en la jugada `start-game`; la Edge Function las vuelve a leer y las guarda en el estado de la partida. La vista común las incluye y la mesa muestra «Reglas: …» a todos. Las partidas sin variantes guardadas juegan con las clásicas.
+- Se eligen al crear la partida y quedan fijas. En las salas, el anfitrión las elige en la sala de espera y se publican en `rooms.variants` (`set_room_variants`, solo el anfitrión y solo antes de empezar), así que los demás ven cada cambio por Realtime (`useRoomVariants`). Al empezar van en la jugada `start-game`; la Edge Function las vuelve a leer y las guarda en el estado de la partida. La vista común las incluye y la mesa muestra «Reglas: …» a todos. Las partidas sin variantes guardadas juegan con las clásicas.
 - `src/ui/VariantsPanel.tsx` es el panel plegable común: resumen, interruptores, favoritas con nombre y «Usar siempre estas». Si una favorita se guarda sin nombre, toma el del resumen de sus reglas.
 - Las combinaciones guardadas (`variantPresets`: una predeterminada y hasta 6 favoritas por juego) van en los ajustes de la cuenta. Sin la sesión iniciada no se guardan.
 - Chinchón:
   - `createSpanishDeck(false)` reparte 40 cartas, sin comodines.
   - `ClosingRules` lleva a `closingArrangement`, `preferredClosingArrangement`, `isChinchon` y `closingPoints` el chinchón con comodín y el cierre solo con 0. El bot usa las mismas reglas.
   - `PhysicalGame.eliminationScore` cambia los puntos de eliminación del marcador digital y del de Contadores. Contadores solo ofrece esa variante.
+- Egyptian Ratscrew:
+  - `slapReason(pile, variants)` reconoce, además de dobles y sándwich, el matrimonio (reina y rey juntos), arriba y abajo (desde 3 cartas) y suma 10 (solo números; el as vale 1). Los bots golpean con las mismas reglas.
+  - Con `doublePenalty`, un golpe sin motivo cuesta 2 cartas; quien solo tiene una paga esa y sigue.
 
 ## Combinaciones elegidas por el jugador (Chinchón online)
 

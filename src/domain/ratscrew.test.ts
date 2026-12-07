@@ -224,3 +224,43 @@ describe('Egyptian Ratscrew full games', () => {
     }
   })
 })
+
+describe('Egyptian Ratscrew variants', () => {
+  const all = { marriage: true, topBottom: true, sumTen: true, doublePenalty: false }
+
+  it('recognises the extra slaps only when they are chosen', () => {
+    expect(slapReason([c(12), c(13)])).toBeNull()
+    expect(slapReason([c(12), c(13)], all)).toBe('marriage')
+    expect(slapReason([c(13), c(12)], all)).toBe('marriage')
+    expect(slapReason([c(7), c(2), c(9), c(7)], all)).toBe('top-bottom')
+    expect(slapReason([c(4), c(4 as PokerRank)], all)).toBe('double')
+    expect(slapReason([c(9), c(14)], all)).toBe('sum-ten')
+    expect(slapReason([c(4), c(6)], all)).toBe('sum-ten')
+    expect(slapReason([c(5), c(11)], all)).toBeNull()
+  })
+
+  it('only counts top and bottom with three cards or more', () => {
+    expect(slapReason([c(7), c(7)], all)).toBe('double')
+    expect(slapReason([c(3), c(9)], { ...all, sumTen: false })).toBeNull()
+  })
+
+  it('takes two penalty cards with the double penalty, or the only one left', () => {
+    const variants = { marriage: false, topBottom: false, sumTen: false, doublePenalty: true }
+    const state = table({ ana: [c(2), c(3), c(4)], beto: [c(5)], carla: [c(6)] }, { pile: [c(9)], variants })
+    const slapped = act(state, 'ana', { type: 'slap', moves: state.moves })
+    expect(slapped.stacks.ana).toHaveLength(1)
+    expect(slapped.burned).toHaveLength(2)
+    expect(slapped.lastEvent).toMatchObject({ type: 'slap', valid: false, count: 2 })
+    const last = act(table({ beto: [c(5)], carla: [c(6)], ana: [c(2)] }, { pile: [c(9)], variants }), 'ana', { type: 'slap', moves: 0 })
+    expect(last.stacks.ana).toHaveLength(0)
+    expect(last.eliminated).not.toContain('ana')
+  })
+
+  it('stores the variants with the game and lets bots slap the new patterns', () => {
+    const started = startRatscrew([...players.slice(0, 2), { id: 'bot', name: 'Bot', bot: true }], seeded(), 0, { ...all, doublePenalty: false })
+    if (!started.ok) throw new Error(started.error)
+    expect(started.state.variants?.marriage).toBe(true)
+    const withMarriage = { ...started.state, pile: [c(12), c(13)] }
+    expect(slapReason(withMarriage.pile, withMarriage.variants)).toBe('marriage')
+  })
+})

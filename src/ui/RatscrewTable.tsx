@@ -1,6 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import type { PokerCard } from '../domain/pokerCards'
-import { CLAIM_DELAY_MS, type RatscrewEvent, type RatscrewPublicView } from '../domain/ratscrew'
+import { CLAIM_DELAY_MS, type RatscrewEvent, type RatscrewPublicView, type SlapReason } from '../domain/ratscrew'
 import { AmericanCardFace, americanCardName } from './AmericanCard'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -30,8 +30,8 @@ export const ratscrewCopy = {
     noCards: 'Sin cartas',
     you: 'tú',
     played: (name: string, card: string) => `${name} pone ${card}.`,
-    slapWon: (name: string, reason: 'double' | 'sandwich', count: number) => `¡${name} golpea! ${reason === 'double' ? 'Dobles' : 'Sándwich'}: se lleva ${count} cartas.`,
-    slapWrong: (name: string) => `${name} golpea sin motivo y pierde una carta.`,
+    slapWon: (name: string, reason: SlapReason, count: number) => `¡${name} golpea! ${({ double: 'Dobles', sandwich: 'Sándwich', marriage: 'Matrimonio', 'top-bottom': 'Arriba y abajo', 'sum-ten': 'Suma 10' })[reason]}: se lleva ${count} cartas.`,
+    slapWrong: (name: string, count = 1) => `${name} golpea sin motivo y pierde ${count === 1 ? 'una carta' : `${count} cartas`}.`,
     slapOut: (name: string) => `${name} golpea sin cartas y queda fuera.`,
     collected: (name: string, count: number) => `${name} gana el desafío y se lleva ${count} cartas.`,
     winner: (name: string) => `¡${name} gana la partida!`,
@@ -65,8 +65,8 @@ export const ratscrewCopy = {
     noCards: 'No cards',
     you: 'you',
     played: (name: string, card: string) => `${name} plays ${card}.`,
-    slapWon: (name: string, reason: 'double' | 'sandwich', count: number) => `${name} slaps! ${reason === 'double' ? 'Double' : 'Sandwich'}: takes ${count} cards.`,
-    slapWrong: (name: string) => `${name} slaps for nothing and loses a card.`,
+    slapWon: (name: string, reason: SlapReason, count: number) => `${name} slaps! ${({ double: 'Double', sandwich: 'Sandwich', marriage: 'Marriage', 'top-bottom': 'Top and bottom', 'sum-ten': 'Adds up to 10' })[reason]}: takes ${count} cards.`,
+    slapWrong: (name: string, count = 1) => `${name} slaps for nothing and loses ${count === 1 ? 'a card' : `${count} cards`}.`,
     slapOut: (name: string) => `${name} slaps with no cards and is out.`,
     collected: (name: string, count: number) => `${name} wins the challenge and takes ${count} cards.`,
     winner: (name: string) => `${name} wins the game!`,
@@ -96,7 +96,7 @@ export function describeEvent(event: RatscrewEvent | null, nameOf: (id: string) 
   if (event.type === 'play') return t.played(nameOf(event.playerId), americanCardName(event.card, language))
   if (event.type === 'collect') return t.collected(nameOf(event.playerId), event.cards)
   if (event.valid) return t.slapWon(nameOf(event.playerId), event.reason, event.cards)
-  return event.eliminated ? t.slapOut(nameOf(event.playerId)) : t.slapWrong(nameOf(event.playerId))
+  return event.eliminated ? t.slapOut(nameOf(event.playerId)) : t.slapWrong(nameOf(event.playerId), event.count)
 }
 
 type Props = {

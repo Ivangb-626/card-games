@@ -1,6 +1,7 @@
 // Egyptian Ratscrew. Sin dependencias salvo la baraja americana: se comparte tal cual con la Edge Function.
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
 import type { EngineResult, Random } from './gameEngine.ts'
+import { CLASSIC_RATSCREW, isClassic, readRatscrewVariants, type RatscrewVariants } from './variants.ts'
 
 export type RatscrewCard = PokerCard
 
@@ -25,10 +26,10 @@ export type RatscrewPhase = 'playing' | 'claim' | 'finished'
 export type RatscrewEvent =
   | { type: 'play'; playerId: string; card: RatscrewCard }
   | { type: 'slap'; playerId: string; valid: true; reason: SlapReason; cards: number }
-  | { type: 'slap'; playerId: string; valid: false; burned: RatscrewCard | null; eliminated: boolean }
+  | { type: 'slap'; playerId: string; valid: false; burned: RatscrewCard | null; eliminated: boolean; count?: number }
   | { type: 'collect'; playerId: string; cards: number }
 
-export type SlapReason = 'double' | 'sandwich'
+export type SlapReason = 'double' | 'sandwich' | 'marriage' | 'top-bottom' | 'sum-ten'
 
 export type RatscrewState = {
   players: RatscrewPlayer[]
@@ -58,6 +59,8 @@ export type RatscrewState = {
   autoPlay?: string[]
   /** Momento de la última jugada (ms), para que los clientes calculen las esperas. */
   updatedAt?: number
+  /** Variantes elegidas al crear la partida; las partidas sin ellas juegan con las clásicas. */
+  variants?: RatscrewVariants
 }
 
 /** Lo que ven todos: los montones van boca abajo, así que solo se sabe cuántas cartas tiene cada uno. */
@@ -102,16 +105,43 @@ export function challengeCount(card: RatscrewCard): number {
   return card.rank >= 11 ? card.rank - 10 : 0
 }
 
-/** Golpe válido con las cartas de arriba del montón: dobles (5-5) o sándwich (5-K-5). */
-export function slapReason(pile: RatscrewCard[]): SlapReason | null {
+/** Variantes con las que se juega la partida. */
+export function variantsOf(state: Pick<RatscrewState, 'variants'>): RatscrewVariants {
+  return state.variants ?? CLASSIC_RATSCREW
+}
+
+/** Valor para «suma 10»: solo los números; el as vale 1 y las figuras no suman. */
+function sumValue(card: RatscrewCard): number | null {
+  if (card.rank === 14) return 1
+  return card.rank <= 10 ? card.rank : null
+}
+
+/**
+ * Golpe válido con las cartas de arriba del montón: dobles (5-5) o sándwich (5-K-5) y, con sus variantes, matrimonio
+ * (reina y rey juntos), arriba y abajo (la de arriba igual que la de abajo, con 3 cartas o más) y suma 10.
+ */
+export function slapReason(pile: RatscrewCard[], variants: RatscrewVariants = CLASSIC_RATSCREW): SlapReason | null {
   const top = pile[pile.length - 1]
   if (!top) return null
-  if (pile.length >= 2 && pile[pile.length - 2].rank === top.rank) return 'double'
+  const below = pile[pile.length - 2]
+  if (below && below.rank === top.rank) return 'double'
   if (pile.length >= 3 && pile[pile.length - 3].rank === top.rank) return 'sandwich'
+  if (variants.marriage && below && [below.rank, top.rank].sort().join() === '12,13') return 'marriage'
+  if (variants.topBottom && pile.length >= 3 && pile[0].rank === top.rank) return 'top-bottom'
+  if (variants.sumTen && below) {
+    const first = sumValue(below)
+    const second = sumValue(top)
+    if (first !== null && second !== null && first + second === 10) return 'sum-ten'
+  }
   return null
 }
 
-export function startRatscrew(players: RatscrewPlayer[], random: Random = Math.random, now = 0): RatscrewResult {
+export function startRatscrew(
+  players: RatscrewPlayer[],
+  random: Random = Math.random,
+  now = 0,
+  variants: RatscrewVariants = CLASSIC_RATSCREW,
+): RatscrewResult {
   if (players.length < RATSCREW_MIN_PLAYERS || players.length > RATSCREW_MAX_PLAYERS) return fail('player-count')
   const deck = shuffle(createAmericanDeck(), random)
   const stacks: Record<string, RatscrewCard[]> = Object.fromEntries(players.map((player) => [player.id, [] as RatscrewCard[]]))
@@ -135,6 +165,7 @@ export function startRatscrew(players: RatscrewPlayer[], random: Random = Math.r
       lastEvent: null,
       botSlapAt: null,
       botSlapperId: null,
+      ...(isClassic('ratscrew', readRatscrewVariants(variants)) ? {} : { variants: readRatscrewVariants(variants) }),
     }, random, now),
   }
 }
@@ -158,7 +189,7 @@ export function isMachinePlayer(state: Pick<RatscrewState, 'players' | 'autoPlay
 /** Programa el golpe de un bot si el montón se puede golpear; si no, lo quita. */
 function withBotSlap(state: RatscrewState, random: Random, now: number): RatscrewState {
   const bots = state.players.filter((player) => isMachinePlayer(state, player.id) && !state.eliminated.includes(player.id))
-  if (state.phase === 'finished' || bots.length === 0 || !slapReason(state.pile)) return { ...state, botSlapAt: null, botSlapperId: null }
+  if (state.phase === 'finished' || bots.length === 0 || !slapReason(state.pile, variantsOf(state))) return { ...state, botSlapAt: null, botSlapperId: null }
   const slapper = bots[Math.floor(random() * bots.length)]
   const delay = BOT_SLAP_MIN_MS + random() * (BOT_SLAP_MAX_MS - BOT_SLAP_MIN_MS)
   return { ...state, botSlapAt: now + Math.round(delay), botSlapperId: slapper.id }
@@ -233,7 +264,7 @@ function slap(state: RatscrewState, playerId: string, seenMoves: number, now: nu
   if (seenMoves !== state.moves) return fail('too-late')
   // Sin cartas en el montón no hay nada que golpear: otro se lo acaba de llevar y este golpe solo llegó más tarde.
   if (state.pile.length === 0) return fail('too-late')
-  const reason = slapReason(state.pile)
+  const reason = slapReason(state.pile, variantsOf(state))
   if (reason) {
     const cards = state.pile.length + state.burned.length
     return { ok: true, state: { ...takePile(state, playerId), lastEvent: { type: 'slap', playerId, valid: true, reason, cards } } }
@@ -247,11 +278,14 @@ function slap(state: RatscrewState, playerId: string, seenMoves: number, now: nu
     if (remaining.length === 1) return { ok: true, state: { ...next, phase: 'finished', winnerId: remaining[0].id } }
     return { ok: true, state: next }
   }
+  // Con la variante, la penalización es de 2 cartas (o la única que le quede).
+  const penalty = variantsOf(state).doublePenalty ? 2 : 1
+  const paid = [burned, ...rest.slice(0, penalty - 1)]
   const next: RatscrewState = {
     ...state,
-    stacks: { ...state.stacks, [playerId]: rest },
-    burned: [...state.burned, burned],
-    lastEvent: { type: 'slap', playerId, valid: false, burned, eliminated: false },
+    stacks: { ...state.stacks, [playerId]: rest.slice(penalty - 1) },
+    burned: [...state.burned, ...paid],
+    lastEvent: { type: 'slap', playerId, valid: false, burned, eliminated: false, ...(paid.length > 1 ? { count: paid.length } : {}) },
   }
   return { ok: true, state: settleTurn(next, now) }
 }

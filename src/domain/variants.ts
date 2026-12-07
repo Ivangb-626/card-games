@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon'
+export type VariantGame = 'chinchon' | 'ratscrew'
 
 /** Puntos a los que se queda fuera un jugador en el Chinchón. */
 export const ELIMINATION_SCORES = [51, 101, 151] as const
@@ -24,12 +24,33 @@ export const CLASSIC_CHINCHON: ChinchonVariants = {
   eliminationScore: 101,
 }
 
+/** Egyptian Ratscrew: golpes válidos además de dobles y sándwich, y penalización por golpe sin motivo. */
+export type RatscrewVariants = {
+  /** Una reina y un rey juntos arriba del montón, en cualquier orden. */
+  marriage: boolean
+  /** La carta de arriba es igual que la de abajo del montón, con 3 cartas o más. */
+  topBottom: boolean
+  /** Las dos de arriba suman 10: solo números, el as vale 1. */
+  sumTen: boolean
+  /** Un golpe sin motivo cuesta 2 cartas en lugar de 1. */
+  doublePenalty: boolean
+}
+
+export const CLASSIC_RATSCREW: RatscrewVariants = {
+  marriage: false,
+  topBottom: false,
+  sumTen: false,
+  doublePenalty: false,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
+  ratscrew: RatscrewVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
   chinchon: CLASSIC_CHINCHON,
+  ratscrew: CLASSIC_RATSCREW,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,8 +74,15 @@ export function readChinchonVariants(value: unknown): ChinchonVariants {
   }
 }
 
+export function readRatscrewVariants(value: unknown): RatscrewVariants {
+  if (!isRecord(value)) return CLASSIC_RATSCREW
+  const flag = (key: keyof RatscrewVariants) => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_RATSCREW[key]
+  return { marriage: flag('marriage'), topBottom: flag('topBottom'), sumTen: flag('sumTen'), doublePenalty: flag('doublePenalty') }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
+  ratscrew: readRatscrewVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {
@@ -100,7 +128,8 @@ export function readVariantPresets(value: unknown): VariantPresets {
           .slice(0, MAX_FAVORITE_VARIANTS)
           .map((item) => ({ name: (item.name as string).trim().slice(0, MAX_VARIANT_NAME_LENGTH), variants: readVariants(game, item.variants) }))
       : []
-    presets[game] = { default: saved.default ? readVariants(game, saved.default) : null, favorites }
+    // Cada juego lee las suyas; TypeScript no relaciona el juego del bucle con su tipo, de ahí la conversión.
+    ;(presets as Record<VariantGame, VariantPreset<unknown>>)[game] = { default: saved.default ? readVariants(game, saved.default) : null, favorites }
   }
   return presets
 }

@@ -41,7 +41,7 @@ function roomRpcError(message: string): RoomRepositoryResult {
   return { ok: false, error: match ? match[1] : 'supabase-error', detail: message }
 }
 
-async function callRoomRpc(name: string, args: Record<string, string | boolean>): Promise<RoomRepositoryResult> {
+async function callRoomRpc(name: string, args: Record<string, unknown>): Promise<RoomRepositoryResult> {
   const supabase = getSupabaseClient()
   if (!supabase) return { ok: false, error: 'not-configured' }
   const session = await ensureGuestSession()
@@ -68,6 +68,11 @@ export function joinRoomInSupabase(code: string, identityId: string, name: strin
 /** El anfitrión añade un bot a la sala antes de empezar; ocupa el primer asiento libre. */
 export function addBotInSupabase(roomId: string): Promise<RoomRepositoryResult> {
   return callRoomRpc('add_room_bot', { p_room_id: roomId })
+}
+
+/** El anfitrión cambia las variantes de reglas mientras la sala espera; los demás las ven en directo. */
+export function setRoomVariantsInSupabase(roomId: string, variants: object): Promise<RoomRepositoryResult> {
+  return callRoomRpc('set_room_variants', { p_room_id: roomId, p_variants: variants })
 }
 
 /** El anfitrión cede el asiento de un ausente al bot del juego, o se lo devuelve. */

@@ -26,7 +26,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_CHINCHON, type ChinchonVariants } from './variants.ts'
+import { CLASSIC_CHINCHON, CLASSIC_RATSCREW, type ChinchonVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -151,12 +151,14 @@ export const pokerEngine: GameEngine<DigitalPokerState, DigitalPokerAction, Digi
 
 // Egyptian Ratscrew
 
-export const ratscrewEngine: GameEngine<RatscrewState, RatscrewAction, RatscrewPublicView, never, RatscrewError, Record<string, never>> = {
+export type RatscrewSetup = { variants?: RatscrewVariants }
+
+export const ratscrewEngine: GameEngine<RatscrewState, RatscrewAction, RatscrewPublicView, never, RatscrewError, RatscrewSetup> = {
   game: 'ratscrew',
   minPlayers: RATSCREW_MIN_PLAYERS,
   maxPlayers: RATSCREW_MAX_PLAYERS,
-  start: (seats, _setup, context) => {
-    const started = startRatscrew(seats, context.random, context.now)
+  start: (seats, setup, context) => {
+    const started = startRatscrew(seats, context.random, context.now, setup.variants ?? CLASSIC_RATSCREW)
     return started.ok ? { ok: true, state: { ...started.state, updatedAt: context.now } } : started
   },
   apply: (state, actorId, action, context) => applyRatscrewAction(state, actorId, action, context.now, context.random),

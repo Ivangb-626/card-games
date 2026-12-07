@@ -1141,7 +1141,12 @@ function App() {
             ) : view === 'poker-local' ? (
               <LocalPoker language={language} profile={accountProfile} />
             ) : view === 'ratscrew-local' ? (
-              <RatscrewLocal language={language} defaultName={accountProfile?.displayName} />
+              <RatscrewLocal
+                language={language}
+                defaultName={accountProfile?.displayName}
+                variantPresets={variantPresets}
+                onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+              />
             ) : view === 'physical' ? (
                 <div className={physicalGame && !gameFinished ? `physical-panel scorekeeper-panel players-${physicalGame.players.length}` : physicalGame ? 'physical-panel game-summary-panel' : 'physical-panel'}>
                   {storageStatusText && <p className={storageStatus === 'saved' ? 'storage-message success' : 'storage-message'} role={storageStatus === 'saved' ? 'status' : 'alert'}>{storageStatusText}</p>}
@@ -1424,6 +1429,8 @@ function App() {
                     language={language}
                     onLeave={() => leaveDigitalRoom('digital-ratscrew')}
                     onRoomChange={setDigitalRoom}
+                    variantPresets={variantPresets}
+                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
                   />
               ) : showingRoom && digitalRoom?.gameType === 'poker' ? (
                   <DigitalPokerRoom

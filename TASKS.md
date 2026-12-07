@@ -249,8 +249,8 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
   - Subfases, en este orden (confirmado el 2026-12-07), cada una con tests y despliegue de las Edge Functions afectadas:
     - [x] 7.1 Base: modelo de variantes por juego en el dominio (`src/domain/variants.ts`), guardado con la partida, panel plegable (`src/ui/VariantsPanel.tsx`) y combinaciones guardadas en los ajustes de la cuenta (`variantPresets`).
     - [x] 7.2 Chinchón (motor, bot, Edge Function, salas, Todo en uno y marcador de Contadores, este solo con los puntos de eliminación).
-    - [ ] Pendiente de 7.2: en la sala de espera, los demás aún no ven las reglas que va eligiendo el anfitrión (las ven en la mesa al empezar). Mostrarlas antes exige guardarlas en la sala (migración).
-    - [ ] 7.3 Egyptian Ratscrew (motor, Edge Function y modo local).
+    - [x] Reglas en directo en la sala de espera: el anfitrión las publica en la sala (migración `20261207130000_room_variants.sql`, `set_room_variants`) y los demás ven cada cambio.
+    - [x] 7.3 Egyptian Ratscrew (motor, bot, Edge Function, sala y modo local). «Suma 10» solo con números y el as vale 1; «arriba y abajo» desde 3 cartas; con la penalización de 2 cartas, quien solo tiene una paga esa.
     - [ ] 7.4 Póker sencillo: enseñar todas, ante, ciegas que suben y recompras en el digital.
     - [ ] 7.5 Póker con límites: pot-limit y fixed-limit.
     - [ ] 7.6 Póker short deck.

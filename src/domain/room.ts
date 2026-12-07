@@ -31,6 +31,8 @@ export type DigitalRoom = {
   status: 'waiting' | 'playing' | 'finished' | 'expired'
   expiresAt: string
   members: RoomMember[]
+  /** Variantes que elige el anfitrión en la sala de espera; se leen con `readVariants` (las salas antiguas no las tienen). */
+  variants?: unknown
 }
 
 export type RoomSetupError = 'name-empty' | 'name-duplicate' | 'member-count' | 'room-not-found'

@@ -22,7 +22,7 @@ import {
 import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, type DigitalPublicView, type DigitalRevealedHand } from '../domain/digitalChinchon'
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
 import type { DigitalRoom } from '../domain/room'
-import { defaultVariants, type ChinchonVariants, type VariantPresets } from '../domain/variants'
+import type { VariantPresets } from '../domain/variants'
 import {
   supabaseChinchonSource,
   type GameAction,
@@ -36,6 +36,7 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
+import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
 const GAME_REFRESH_MS = 4000
@@ -558,11 +559,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const membersById = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member])), [room.members])
   const nameOf = (id: string) => names[id] ?? view?.seats.find((seat) => seat.id === id)?.name ?? '?'
   const isHost = memberId !== null && memberId === room.hostMemberId
-  // Reglas que elige el anfitrión antes de empezar: sus predeterminadas o las clásicas.
-  const presetDefault = defaultVariants('chinchon', variantPresets ?? {})
-  const [variants, setVariants] = useState<ChinchonVariants>(presetDefault)
-  const presetKey = JSON.stringify(presetDefault)
-  useEffect(() => setVariants(presetDefault), [presetKey])
+  // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo.
+  const { variants, setVariants, roomVariants } = useRoomVariants('chinchon', room, isHost, Boolean(localSource), variantPresets, onRoomChange)
 
   const lobby = (
     <>
@@ -613,6 +611,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         </>
       ) : (
         <>
+          <VariantsSummary game="chinchon" variants={roomVariants} language={language} />
           <HostChoosesRules language={language} />
           <p className="room-status" role="status">{t.waitingHost}</p>
         </>
