@@ -257,7 +257,7 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
     - [x] 7.7 Póker Omaha y Omaha Hi-Lo (mitad del bote para la mano más baja de 8 o menos), combinables con short deck (entonces caben 7 jugadores) y con los límites. Solo con reparto.
     - [x] Descripción de cada opción en el panel de reglas, también de la que está elegida en cada grupo (eliminación, ante, ciegas y apuestas).
 - [x] Limpieza automática de las salas caducadas en la base de datos: cada hora, las que caducaron hace más de 3 horas (migración `20261207120000_cleanup_expired_rooms.sql`, aplicada en producción el 2026-12-07).
-- [ ] Cada juego en los tres modos: Contadores, Salas con código y Todo en uno, salvo donde no sea posible (Egyptian Ratscrew no tiene versión en Contadores).
+- [x] Cada juego en los tres modos: Contadores, Salas con código y Todo en uno, salvo donde no sea posible (Egyptian Ratscrew no tiene versión en Contadores). Revisado el 2026-12-07 (Fase 8): Chinchón y póker están en los tres modos y el Ratscrew en salas y Todo en uno.
 - [x] Crear entidades comunes de partida, ronda y turno (antes en la Fase 3): `src/domain/gameEngine.ts`.
 - [x] Crear una interfaz común de motor de juego (antes en la Fase 3). Alcance acordado el 2026-12-07: dominio, Edge Functions y modos locales (Todo en uno y Contadores), con una interfaz hermana más simple de marcador para Contadores. Adaptadores en `src/domain/engines.ts` y árbitro común en `supabase/functions/_shared/roomGameServer.ts`.
 
