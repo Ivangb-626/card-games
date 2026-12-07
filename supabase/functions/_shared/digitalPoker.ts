@@ -15,7 +15,7 @@ import {
   type PokerStreet,
 } from './poker.ts'
 import { createAmericanDeck, shufflePokerCards, type PokerCard } from './pokerCards.ts'
-import { bestPokerHands, evaluatePokerHand, type PokerHandValue } from './pokerHands.ts'
+import { bestLowHands, bestPokerHands, omahaLowValue, playerHandValue, type PokerHandRules, type PokerHandValue } from './pokerHands.ts'
 import { choosePokerBotAction } from './pokerBot.ts'
 import type { EngineResult, Random } from './gameEngine.ts'
 import { CLASSIC_POKER, type PokerVariants } from './variants.ts'
@@ -87,12 +87,23 @@ export type DigitalPokerPublicView = {
   showdown: { handNumber: number; contenders: string[] } | null
 }
 
+/** Reglas de valoración de manos de la partida: short deck y Omaha. */
+export function pokerHandRulesOf(poker: Pick<PokerState, 'variants'>): PokerHandRules {
+  const variants = pokerVariantsOf(poker)
+  return { shortDeck: variants.shortDeck, omaha: variants.omaha }
+}
+
+/** Cartas propias de cada jugador: 4 en Omaha y 2 en Texas Hold'em. */
+export function holeCardCount(poker: Pick<PokerState, 'variants'>): number {
+  return pokerVariantsOf(poker).omaha ? 4 : 2
+}
+
 function dealHand(poker: PokerState, random: Random): DigitalPokerDeal {
   const hand = poker.hand!
-  const deck = shufflePokerCards(createAmericanDeck(), random)
+  const deck = shufflePokerCards(createAmericanDeck(pokerVariantsOf(poker).shortDeck), random)
   const holes: Record<string, PokerCard[]> = Object.fromEntries(hand.order.map((id) => [id, []]))
   // Una carta a cada jugador y luego otra, empezando a la izquierda del botón.
-  for (let round = 0; round < 2; round += 1) {
+  for (let round = 0; round < holeCardCount(poker); round += 1) {
     for (const id of hand.order) holes[id].push(deck.shift()!)
   }
   return { handNumber: hand.number, deck, holes, board: [], closed: false, shown: [] }
@@ -108,13 +119,18 @@ function dealBoard(deal: DigitalPokerDeal, size: number): DigitalPokerDeal {
 function resolveShowdown(poker: PokerState, deal: DigitalPokerDeal): { poker: PokerState; showdown: DigitalPokerShowdown; shown: string[] } {
   const hand = poker.hand!
   const contenders = hand.order.filter((id) => !hand.seats[id].folded)
-  const values = Object.fromEntries(contenders.map((id) => [id, evaluatePokerHand([...deal.holes[id], ...deal.board])]))
-  const winners = pokerPots(hand).map((pot) => bestPokerHands(values, pot.eligible))
-  const result = resolvePokerShowdown(poker, winners)
+  const rules = pokerHandRulesOf(poker)
+  const values = Object.fromEntries(contenders.map((id) => [id, playerHandValue(deal.holes[id], deal.board, rules)!]))
+  const pots = pokerPots(hand)
+  const winners = pots.map((pot) => bestPokerHands(values, pot.eligible, rules.shortDeck))
+  // Hi-Lo: la mitad baja de cada bote va a la mejor mano de 8 o menos entre quienes optan a él.
+  const lows = pokerVariantsOf(poker).hiLo ? Object.fromEntries(contenders.map((id) => [id, omahaLowValue(deal.holes[id], deal.board)])) : null
+  const lowWinners = lows ? pots.map((pot) => bestLowHands(lows, pot.eligible)) : undefined
+  const result = resolvePokerShowdown(poker, winners, lowWinners)
   if (!result.ok) throw new Error(`No se pudo resolver el showdown: ${result.error}`)
   const allIn = contenders.some((id) => hand.seats[id].allIn)
   // Con la variante «enseñar todas», se ven todas las manos que llegan al showdown, como si hubiera all-in.
-  const shown = allIn || pokerVariantsOf(poker).showAll ? contenders : contenders.filter((id) => winners.some((ids) => ids.includes(id)))
+  const shown = allIn || pokerVariantsOf(poker).showAll ? contenders : contenders.filter((id) => [...winners, ...(lowWinners ?? [])].some((ids) => ids.includes(id)))
   return { poker: result.state, showdown: { handNumber: hand.number, contenders, values }, shown }
 }
 
@@ -151,7 +167,7 @@ function finishedDeal(state: DigitalPokerState): DigitalPokerDeal | null {
 function shownValue(state: DigitalPokerState, deal: DigitalPokerDeal, id: string): PokerHandValue | null {
   const fromShowdown = state.showdown?.handNumber === deal.handNumber ? state.showdown.values?.[id] : undefined
   if (fromShowdown) return fromShowdown
-  return deal.board.length >= 3 ? evaluatePokerHand([...deal.holes[id], ...deal.board]) : null
+  return playerHandValue(deal.holes[id], deal.board, pokerHandRulesOf(state.poker))
 }
 
 /**

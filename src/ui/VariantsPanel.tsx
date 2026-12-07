@@ -49,6 +49,9 @@ const copy = {
       elimination: 'Quedas fuera a',
       eliminationShort: (points: number) => `Fuera a ${points}`,
       points: (points: number) => `${points} puntos`,
+      eliminationHint: (points: number) => points === 51 ? 'Partidas cortas: se queda fuera antes.'
+        : points === 151 ? 'Partidas largas: hace falta mucho más para quedar fuera.'
+        : 'Lo clásico: a 101 puntos se queda fuera.',
     },
     ratscrew: {
       marriage: 'Matrimonio',
@@ -79,6 +82,18 @@ const copy = {
       risingShort: (hands: number) => `Ciegas ×2 cada ${hands} manos`,
       rebuys: 'Recompras',
       rebuysHint: 'Quien se queda sin fichas puede pedir recompra entre manos; el anfitrión la aprueba.',
+      anteHints: {
+        none: 'Solo pagan las ciegas.',
+        half: 'Cada jugador pone media ciega pequeña en cada mano: botes algo más grandes.',
+        small: 'Cada jugador pone una ciega pequeña en cada mano: más acción desde el principio.',
+      },
+      risingHint: (hands: number) => hands === 0 ? 'Las ciegas solo cambian si el anfitrión las cambia.' : `Cada ${hands} manos las ciegas se doblan: la partida se acelera y acaba antes.`,
+      shortDeck: 'Short deck (6+)',
+      shortDeckHint: 'Baraja de 36 cartas, del 6 al as. El trío gana a la escalera, el color gana al full y A-6-7-8-9 es escalera.',
+      omaha: 'Omaha',
+      omahaHint: 'Cuatro cartas propias; se usan exactamente dos con tres de la mesa.',
+      hiLo: 'Hi-Lo (con Omaha)',
+      hiLoHint: 'El bote se reparte: mitad para la mejor mano y mitad para la más baja de 8 o menos (el as vale 1).',
     },
   },
   en: {
@@ -108,6 +123,9 @@ const copy = {
       elimination: 'You are out at',
       eliminationShort: (points: number) => `Out at ${points}`,
       points: (points: number) => `${points} points`,
+      eliminationHint: (points: number) => points === 51 ? 'Short games: players are out sooner.'
+        : points === 151 ? 'Long games: it takes much more to be out.'
+        : 'The classic: you are out at 101 points.',
     },
     ratscrew: {
       marriage: 'Marriage',
@@ -138,6 +156,18 @@ const copy = {
       risingShort: (hands: number) => `Blinds ×2 every ${hands} hands`,
       rebuys: 'Rebuys',
       rebuysHint: 'Players who run out of chips can ask for a rebuy between hands; the host approves it.',
+      anteHints: {
+        none: 'Only the blinds pay.',
+        half: 'Every player puts in half a small blind each hand: slightly bigger pots.',
+        small: 'Every player puts in a small blind each hand: more action from the start.',
+      },
+      risingHint: (hands: number) => hands === 0 ? 'The blinds only change if the host changes them.' : `Every ${hands} hands the blinds double: the game speeds up and ends sooner.`,
+      shortDeck: 'Short deck (6+)',
+      shortDeckHint: '36-card deck, 6 to ace. Three of a kind beats a straight, a flush beats a full house and A-6-7-8-9 is a straight.',
+      omaha: 'Omaha',
+      omahaHint: 'Four hole cards; you use exactly two of them with three from the board.',
+      hiLo: 'Hi-Lo (with Omaha)',
+      hiLoHint: 'The pot is split: half for the best hand and half for the lowest hand of 8 or less (the ace counts as 1).',
     },
   },
 } as const
@@ -165,7 +195,7 @@ export function describeVariants<G extends VariantGame>(game: G, variants: GameV
   if (game === 'poker') {
     const k = t.poker
     const v = variants as PokerVariants
-    return [v.limit !== 'no-limit' && k.limitShort[v.limit], v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
+    return [v.omaha && (v.hiLo ? 'Omaha Hi-Lo' : k.omaha), v.shortDeck && k.shortDeck, v.limit !== 'no-limit' && k.limitShort[v.limit], v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
       .filter(Boolean).join(' · ')
   }
   if (game === 'ratscrew') {
@@ -285,6 +315,7 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                     <span>{c.points(score)}</span>
                   </label>
                 ))}
+                <small className="variants-note variants-choice-hint">{c.eliminationHint(chinchon.eliminationScore)}</small>
               </fieldset>
             </div>
           )}
@@ -293,6 +324,21 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
             <div className="variants-options">
               {!scoreboardOnly && (
                 <>
+                  {(['omaha', 'hiLo', 'shortDeck'] as const).map((key) => (
+                    <label className="variants-toggle" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={(value as PokerVariants)[key]}
+                        disabled={key === 'hiLo' && !(value as PokerVariants).omaha}
+                        onChange={(event) => {
+                          const next = { ...(value as PokerVariants), [key]: event.target.checked }
+                          if (!next.omaha) next.hiLo = false
+                          onChange(next as GameVariants[G])
+                        }}
+                      />
+                      <span>{t.poker[key]}<small>{t.poker[`${key}Hint`]}</small></span>
+                    </label>
+                  ))}
                   <label className="variants-toggle">
                     <input type="checkbox" checked={(value as PokerVariants).showAll} onChange={(event) => onChange({ ...(value as PokerVariants), showAll: event.target.checked } as GameVariants[G])} />
                     <span>{t.poker.showAll}<small>{t.poker.showAllHint}</small></span>
@@ -321,6 +367,7 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                     <span>{t.poker.antes[ante]}</span>
                   </label>
                 ))}
+                <small className="variants-note variants-choice-hint">{t.poker.anteHints[(value as PokerVariants).ante]}</small>
               </fieldset>
               <fieldset className="variants-choice">
                 <legend>{t.poker.rising}</legend>
@@ -330,6 +377,7 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                     <span>{t.poker.risingOptions(hands)}</span>
                   </label>
                 ))}
+                <small className="variants-note variants-choice-hint">{t.poker.risingHint((value as PokerVariants).risingBlinds)}</small>
               </fieldset>
             </div>
           )}

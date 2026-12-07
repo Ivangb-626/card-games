@@ -1,8 +1,8 @@
-// Bot del póker digital. Juega con la misma información que un jugador: sus dos cartas, la mesa y las apuestas.
+// Bot del póker digital. Juega con la misma información que un jugador: sus cartas, la mesa y las apuestas.
 // Nunca mira la baraja ni las cartas ajenas. Lo ejecuta la Edge Function.
-import { pokerAvailableActions, type PokerBettingAction, type PokerState } from './poker.ts'
+import { pokerAvailableActions, pokerVariantsOf, type PokerBettingAction, type PokerState } from './poker.ts'
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
-import { pokerHandScore } from './pokerHands.ts'
+import { playerHandScore, type PokerHandRules } from './pokerHands.ts'
 import type { Random } from './gameEngine.ts'
 
 /** Manos simuladas para estimar la probabilidad de ganar. */
@@ -11,12 +11,21 @@ export const POKER_BOT_SIMULATIONS = 400
 /**
  * Probabilidad de ganar la mano contra `opponents` rivales con cartas desconocidas: reparte al azar las cartas de
  * los rivales y lo que falta de mesa, muchas veces, y cuenta las victorias (un empate cuenta la parte que toca).
+ * `rules`: short deck (otra baraja y otro ranking) y Omaha (4 cartas propias). Con Hi-Lo solo mira la mano alta.
  */
-export function pokerEquity(hole: PokerCard[], board: PokerCard[], opponents: number, random: Random, simulations = POKER_BOT_SIMULATIONS): number {
+export function pokerEquity(
+  hole: PokerCard[],
+  board: PokerCard[],
+  opponents: number,
+  random: Random,
+  simulations = POKER_BOT_SIMULATIONS,
+  rules: PokerHandRules = {},
+): number {
   if (opponents <= 0) return 1
   const known = new Set([...hole, ...board].map((card) => card.id))
-  const unseen = createAmericanDeck().filter((card) => !known.has(card.id))
-  const needed = opponents * 2 + (5 - board.length)
+  const unseen = createAmericanDeck(rules.shortDeck).filter((card) => !known.has(card.id))
+  const holeSize = rules.omaha ? 4 : 2
+  const needed = Math.min(unseen.length, opponents * holeSize + (5 - board.length))
   let won = 0
   for (let run = 0; run < simulations; run += 1) {
     // Fisher-Yates parcial: solo se barajan las cartas que hacen falta.
@@ -25,12 +34,12 @@ export function pokerEquity(hole: PokerCard[], board: PokerCard[], opponents: nu
       const pick = index + Math.floor(random() * (pool.length - index))
       ;[pool[index], pool[pick]] = [pool[pick], pool[index]]
     }
-    const fullBoard = [...board, ...pool.slice(opponents * 2, needed)]
-    const mine = pokerHandScore([...hole, ...fullBoard])
+    const fullBoard = [...board, ...pool.slice(opponents * holeSize, needed)]
+    const mine = playerHandScore(hole, fullBoard, rules)
     let beaten = false
     let ties = 0
     for (let opponent = 0; opponent < opponents && !beaten; opponent += 1) {
-      const theirs = pokerHandScore([pool[opponent * 2], pool[opponent * 2 + 1], ...fullBoard])
+      const theirs = playerHandScore(pool.slice(opponent * holeSize, (opponent + 1) * holeSize), fullBoard, rules)
       if (theirs > mine) beaten = true
       else if (theirs === mine) ties += 1
     }
@@ -49,7 +58,9 @@ export function choosePokerBotAction(state: PokerState, botId: string, hole: Pok
   const available = pokerAvailableActions(state, botId)
   if (!hand || !available) return null
   const opponents = hand.order.filter((id) => id !== botId && !hand.seats[id].folded).length
-  const equity = pokerEquity(hole, board, opponents, random)
+  const variants = pokerVariantsOf(state)
+  // Omaha valora 60 combinaciones por mano: con menos simulaciones basta para decidir.
+  const equity = pokerEquity(hole, board, opponents, random, variants.omaha ? POKER_BOT_SIMULATIONS / 2 : POKER_BOT_SIMULATIONS, { shortDeck: variants.shortDeck, omaha: variants.omaha })
   const strength = equity * (opponents + 1)
   const pot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
   const toCall = available.callAmount

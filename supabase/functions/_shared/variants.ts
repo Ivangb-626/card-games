@@ -62,6 +62,12 @@ export type PokerVariants = {
   risingBlinds: PokerBlindInterval
   /** En las salas con reparto, quien se queda sin fichas puede pedir recompra entre manos, como en la mesa física. */
   rebuys: boolean
+  /** Baraja de 36 cartas (del 6 al as): el trío gana a la escalera y el color, al full. Solo con reparto. */
+  shortDeck: boolean
+  /** Cuatro cartas propias; se usan exactamente dos con tres de la mesa. Solo con reparto. */
+  omaha: boolean
+  /** Con Omaha, medio bote para la mano más baja de 8 o menos. */
+  hiLo: boolean
 }
 
 export const CLASSIC_POKER: PokerVariants = {
@@ -70,6 +76,9 @@ export const CLASSIC_POKER: PokerVariants = {
   ante: 'none',
   risingBlinds: 0,
   rebuys: false,
+  shortDeck: false,
+  omaha: false,
+  hiLo: false,
 }
 
 export type GameVariants = {
@@ -113,13 +122,18 @@ export function readRatscrewVariants(value: unknown): RatscrewVariants {
 
 export function readPokerVariants(value: unknown): PokerVariants {
   if (!isRecord(value)) return CLASSIC_POKER
-  const flag = (key: 'showAll' | 'rebuys') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_POKER[key]
+  const flag = (key: 'showAll' | 'rebuys' | 'shortDeck' | 'omaha' | 'hiLo') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_POKER[key]
+  const omaha = flag('omaha')
   return {
     limit: POKER_LIMITS.find((limit) => limit === value.limit) ?? CLASSIC_POKER.limit,
     showAll: flag('showAll'),
     ante: POKER_ANTES.find((ante) => ante === value.ante) ?? CLASSIC_POKER.ante,
     risingBlinds: POKER_BLIND_INTERVALS.find((interval) => interval === value.risingBlinds) ?? CLASSIC_POKER.risingBlinds,
     rebuys: flag('rebuys'),
+    shortDeck: flag('shortDeck'),
+    omaha,
+    // Hi-Lo solo existe con Omaha.
+    hiLo: omaha && flag('hiLo'),
   }
 }
 

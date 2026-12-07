@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLASSIC_POKER } from './variants'
 import {
   applyPokerAction,
   pokerAvailableActions,
@@ -726,7 +727,7 @@ describe('poker hand actions and large stacks', () => {
 })
 
 describe('poker variants', () => {
-  const classic = { limit: 'no-limit' as const, showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false }
+  const classic = CLASSIC_POKER
 
   it('takes an ante from every player into the pot without counting it as a bet', () => {
     const state = unwrap(startPokerGame(seats, 'ana', { startingStack: 1000, smallBlind: 10, bigBlind: 20 }, 'digital', { ...classic, ante: 'small' }))
@@ -770,7 +771,7 @@ describe('poker variants', () => {
 })
 
 describe('poker betting limits', () => {
-  const variants = (limit: 'pot-limit' | 'fixed-limit') => ({ limit, showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false })
+  const variants = (limit: 'pot-limit' | 'fixed-limit') => ({ ...CLASSIC_POKER, limit })
   const config = { startingStack: 1000, smallBlind: 10, bigBlind: 20 }
 
   it('caps a pot-limit raise at the pot after calling', () => {

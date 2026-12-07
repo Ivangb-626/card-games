@@ -286,6 +286,9 @@ Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.
   - Recompras con reparto (`rebuysAllowed`): las mismas peticiones y aprobaciones que en la mesa física.
   - Enseñar todas: en el showdown se ven todas las manos que llegan, como tras un all-in.
   - Estructura de apuestas (`limit`, `limitCap`): sin límite, hasta el bote (la apuesta total no pasa de la apuesta vigente más el bote después de igualar) o fijas (`fixedBetSize`: 1 ciega grande en preflop y flop, 2 en turn y river; `FIXED_LIMIT_MAX_BETS` = 4 apuestas por calle, contando la ciega grande en el preflop). `pokerAvailableActions` da el mínimo y el máximo, y el all-in solo se permite si cabe en el límite. El bot y los controles de apuesta los respetan; con apuestas fijas hay un botón directo de subida.
+  - Short deck (`createAmericanDeck(true)`, `PokerHandRules.shortDeck`): 36 cartas del 6 al as, ranking propio (el trío gana a la escalera y el color al full) y A-6-7-8-9 como escalera.
+  - Omaha (`omaha`): 4 cartas propias (`holeCardCount`); `playerHandValue` y `playerHandScore` usan exactamente dos propias y tres de la mesa. Con Hi-Lo (`hiLo`, solo con Omaha), `omahaLowValue` busca la mano baja de 8 o menos y `resolvePokerShowdown` parte cada bote: la mitad alta (con la ficha impar) y la baja; sin mano baja, el alto se lo lleva todo. El resumen de la mano muestra cada mitad.
+  - `pokerMaxPlayers` baja el tope de 9 cuando no hay cartas para todos (short deck con Omaha: 7).
   - Con cartas reales (mesa física y sala física) solo se ofrecen la estructura de apuestas, el ante y las ciegas que suben (`scoreboardPart`).
 
 ## Combinaciones elegidas por el jugador (Chinchón online)

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DigitalPokerAction, DigitalPokerState } from '../domain/digitalPoker'
 import { pokerEngine } from '../domain/engines'
-import { DEFAULT_POKER_CONFIG, isValidPokerConfig, POKER_MAX_PLAYERS, POKER_MIN_PLAYERS, pokerConfigFor } from '../domain/poker'
+import { DEFAULT_POKER_CONFIG, isValidPokerConfig, POKER_MIN_PLAYERS, pokerConfigFor, pokerMaxPlayers } from '../domain/poker'
 import type { Profile } from '../domain/profile'
 import { defaultVariants, type PokerVariants, type VariantPresets } from '../domain/variants'
 import type { GameSource } from '../infrastructure/supabase/gameRepository'
@@ -25,7 +25,7 @@ const copy = {
     addPerson: 'Añadir persona',
     remove: 'Quitar',
     bots: 'Bots',
-    total: (count: number) => `${count} jugadores en total (de ${POKER_MIN_PLAYERS} a ${POKER_MAX_PLAYERS}).`,
+    total: (count: number, max: number) => `${count} jugadores en total (de ${POKER_MIN_PLAYERS} a ${max}).`,
     stack: 'Fichas iniciales',
     smallBlind: 'Ciega pequeña (la grande es el doble)',
     invalidConfig: 'Revisa las fichas y la ciega: tienen que ser números enteros y la ciega grande caber varias veces en el stack.',
@@ -43,7 +43,7 @@ const copy = {
     addPerson: 'Add person',
     remove: 'Remove',
     bots: 'Bots',
-    total: (count: number) => `${count} players in total (${POKER_MIN_PLAYERS} to ${POKER_MAX_PLAYERS}).`,
+    total: (count: number, max: number) => `${count} players in total (${POKER_MIN_PLAYERS} to ${max}).`,
     stack: 'Starting chips',
     smallBlind: 'Small blind (the big one is double)',
     invalidConfig: 'Check the chips and the blind: they must be whole numbers and the big blind must fit several times in the stack.',
@@ -83,6 +83,8 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
   const [variants, setVariants] = useState<PokerVariants>(presetDefault)
   const presetKey = JSON.stringify(presetDefault)
   useEffect(() => setVariants(presetDefault), [presetKey])
+  // Con short deck y Omaha no hay cartas para 9: el tope baja.
+  const maxPlayers = pokerMaxPlayers({ mode: 'digital', variants })
   const [viewer, setViewer] = useState('')
   const [revealed, setRevealed] = useState('')
   const viewerRef = useRef('')
@@ -175,7 +177,7 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
               </div>
             </div>
           ))}
-          {total < POKER_MAX_PLAYERS && (
+          {total < maxPlayers && (
             <button className="add-player-button" type="button" onClick={() => setNames((current) => [...current, ''])}><span aria-hidden="true">+</span> {t.addPerson}</button>
           )}
         </fieldset>
@@ -184,9 +186,9 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
           <div className="rs-stepper">
             <button className="score-step" type="button" aria-label="−" disabled={bots === 0 || total <= POKER_MIN_PLAYERS} onClick={() => setBots(bots - 1)}>−</button>
             <output id="local-poker-bots" aria-live="polite">{bots}</output>
-            <button className="score-step" type="button" aria-label="+" disabled={total >= POKER_MAX_PLAYERS} onClick={() => setBots(bots + 1)}>+</button>
+            <button className="score-step" type="button" aria-label="+" disabled={total >= maxPlayers} onClick={() => setBots(bots + 1)}>+</button>
           </div>
-          <small>{t.total(total)}</small>
+          <small>{t.total(total, maxPlayers)}</small>
         </div>
         <div className="poker-config">
           <div className="player-field">
@@ -200,7 +202,7 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
         </div>
         {!configValid && <p className="form-error" role="alert">{t.invalidConfig}</p>}
         <VariantsPanel game="poker" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
-        <button className="button primary rs-start" type="button" disabled={!configValid || total < POKER_MIN_PLAYERS || total > POKER_MAX_PLAYERS} onClick={start}>{t.start}</button>
+        <button className="button primary rs-start" type="button" disabled={!configValid || total < POKER_MIN_PLAYERS || total > maxPlayers} onClick={start}>{t.start}</button>
       </div>
     )
   }

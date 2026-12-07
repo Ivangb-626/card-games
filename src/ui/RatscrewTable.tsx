@@ -157,7 +157,8 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice, 
 
       <section className="rs-pile-area" aria-label={t.pile}>
         <div
-          key={view.lastEvent?.type === 'slap' || view.lastEvent?.type === 'collect' ? view.moves : 'pile'}
+          // Claves propias del montón: si coincidieran con las de la línea de suceso (hermanas), React dejaría copias viejas.
+          key={view.lastEvent?.type === 'slap' || view.lastEvent?.type === 'collect' ? `pile-${view.moves}` : 'pile'}
           className={`rs-pile${view.lastEvent?.type === 'slap' && view.lastEvent.valid ? ' is-slapped' : ''}${view.lastEvent?.type === 'collect' ? ' is-collected' : ''}${onSlapPile ? ' is-tappable' : ''}`}
           role={onSlapPile ? 'button' : undefined}
           tabIndex={onSlapPile ? 0 : undefined}
@@ -173,7 +174,7 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice, 
         </div>
         <p className={`rs-status${view.phase === 'claim' ? ' is-claim' : ''}`} role="status" aria-live="polite">{status}</p>
         {/* Las líneas de suceso y aviso siempre ocupan su sitio: si aparecieran y desaparecieran, la mesa cambiaría de alto. */}
-        <p className="rs-event" key={view.moves}>{eventText}</p>
+        <p className="rs-event" key={`event-${view.moves}`}>{eventText}</p>
         <p className="rs-notice" role="alert">{notice}</p>
         {onSlapPile && view.phase !== 'finished' && <p className="rs-tap-hint">{t.tapToSlap}</p>}
       </section>

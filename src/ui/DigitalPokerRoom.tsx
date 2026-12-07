@@ -17,7 +17,8 @@ import {
   type PokerState,
 } from '../domain/poker'
 import type { PokerCard } from '../domain/pokerCards'
-import { evaluatePokerHand } from '../domain/pokerHands'
+import { playerHandValue } from '../domain/pokerHands'
+import { holeCardCount, pokerHandRulesOf } from '../domain/digitalPoker'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
@@ -338,7 +339,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const myCards = snapshot?.cards ?? []
   // El anfitrión decide si cada uno ve qué jugada lleva durante la mano y al terminarla.
   const showMyValue = hand ? hints.live : hints.end
-  const myValue = showMyValue && myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
+  // La jugada que lleva cada uno, con las reglas de la partida (short deck, Omaha).
+  const myValue = showMyValue && myCards.length >= 2 ? playerHandValue(myCards, view.board, pokerHandRulesOf(poker)) : null
   const canShowMine = memberId !== null && view.lastDeal?.players.includes(memberId) === true && !view.shown[memberId]
   // En un solo dispositivo, cualquiera de las personas que jugaron la mano puede enseñar las suyas, no solo quien tiene el móvil.
   const showers = localPeople && source.sendAs
@@ -534,7 +536,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
     if (showdown?.contenders.includes(player.id)) return <p className="pk-seat-hidden">{d.hidden}</p>
     const seat = hand?.seats[player.id]
     if (!seat || seat.folded || player.id === memberId) return null
-    return <div className="pk-seat-cards"><Card card={null} language={language} /><Card card={null} language={language} /></div>
+    // Boca abajo, tantas como cartas propias tiene cada uno: 4 en Omaha.
+    return <div className="pk-seat-cards">{Array.from({ length: holeCardCount(poker) }, (_, index) => <Card key={index} card={null} language={language} />)}</div>
   }
 
   const activeId = poker.phase === 'betting' ? hand?.activePlayerId ?? null : null

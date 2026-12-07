@@ -99,7 +99,8 @@ export type PokerHandResult = {
   uncontested: boolean
   /** El administrador repartió el bote a mano (`settle-manually`). */
   manual: boolean
-  pots: { amount: number; winners: string[] }[]
+  /** `half`: con Hi-Lo, la mitad alta o baja de un bote. */
+  pots: { amount: number; winners: string[]; half?: 'high' | 'low' }[]
   awards: PokerAward[]
   players: PokerHandPlayerResult[]
 }
@@ -408,7 +409,7 @@ function finishIfDigitalWinner(state: PokerState): void {
  * Reparte los botes. En un empate se divide a partes iguales y cada ficha sobrante va al primer ganador
  * a la izquierda del botón.
  */
-function finishHand(state: PokerState, pots: { amount: number; winners: string[] }[], uncontested = false): void {
+function finishHand(state: PokerState, pots: { amount: number; winners: string[]; half?: 'high' | 'low' }[], uncontested = false): void {
   const hand = state.hand!
   const won = new Map<string, number>()
   for (const pot of pots) {
@@ -427,7 +428,7 @@ function finishHand(state: PokerState, pots: { amount: number; winners: string[]
 function closeHand(
   state: PokerState,
   won: Map<string, number>,
-  pots: { amount: number; winners: string[] }[],
+  pots: { amount: number; winners: string[]; half?: 'high' | 'low' }[],
   flags: { uncontested: boolean; manual: boolean },
 ): void {
   const hand = state.hand!
@@ -507,6 +508,18 @@ function settle(state: PokerState, afterId: string | null): void {
  * Empieza una mano: mueve el botón al siguiente jugador con fichas y pone las ciegas. En heads-up el botón
  * pone la ciega pequeña y habla primero antes del flop. Quien no cubre su ciega la pone all-in.
  */
+/**
+ * Jugadores como mucho en la mesa: 9, salvo que con reparto no haya cartas para todos (short deck con Omaha: 36 cartas,
+ * 4 por jugador y 5 de mesa, caben 7).
+ */
+export function pokerMaxPlayers(state: Pick<PokerState, 'variants' | 'mode'>): number {
+  const variants = pokerVariantsOf(state)
+  if (state.mode !== 'digital') return POKER_MAX_PLAYERS
+  const deck = variants.shortDeck ? 36 : 52
+  const hole = variants.omaha ? 4 : 2
+  return Math.min(POKER_MAX_PLAYERS, Math.floor((deck - 5) / hole))
+}
+
 /** Variantes con las que se juega la partida. */
 export function pokerVariantsOf(state: Pick<PokerState, 'variants'>): PokerVariants {
   return state.variants ?? CLASSIC_POKER
@@ -695,7 +708,7 @@ export function startPokerGame(
   mode: PokerMode = 'physical',
   variants: PokerVariants = CLASSIC_POKER,
 ): PokerResult {
-  if (seats.length < POKER_MIN_PLAYERS || seats.length > POKER_MAX_PLAYERS) return fail('player-count')
+  if (seats.length < POKER_MIN_PLAYERS || seats.length > pokerMaxPlayers({ mode, variants })) return fail('player-count')
   if (new Set(seats.map((seat) => seat.id)).size !== seats.length || !seats.some((seat) => seat.id === hostId)) {
     return fail('invalid-player')
   }
@@ -736,12 +749,21 @@ function validWinners(pots: PokerPot[], winners: unknown): winners is string[][]
  * Reparte los botes del showdown sin intervención del administrador: en el póker digital, los ganadores
  * de cada bote los decide el evaluador de manos.
  */
-export function resolvePokerShowdown(state: PokerState, winners: string[][]): PokerResult {
+export function resolvePokerShowdown(state: PokerState, winners: string[][], lowWinners?: string[][]): PokerResult {
   if (state.phase !== 'showdown' || !state.hand) return fail('invalid-phase')
   const pots = pokerPots(state.hand)
   if (!validWinners(pots, winners)) return fail('invalid-winners')
+  if (lowWinners && (lowWinners.length !== pots.length
+    || !lowWinners.every((ids, index) => ids.every((id) => pots[index].eligible.includes(id))))) return fail('invalid-winners')
   const draft: PokerState = structuredClone({ ...state, undo: null })
-  finishHand(draft, pots.map((pot, index) => ({ amount: pot.amount, winners: winners[index] })))
+  // Hi-Lo: cada bote se parte en dos; la mitad alta se lleva la ficha impar. Sin mano baja, el alto se lo lleva todo.
+  const split = pots.flatMap((pot, index): { amount: number; winners: string[]; half?: 'high' | 'low' }[] => {
+    const low = lowWinners?.[index] ?? []
+    if (low.length === 0) return [{ amount: pot.amount, winners: winners[index] }]
+    const high = Math.ceil(pot.amount / 2)
+    return [{ amount: high, winners: winners[index], half: 'high' }, { amount: pot.amount - high, winners: low, half: 'low' }]
+  })
+  finishHand(draft, split)
   return { ok: true, state: draft }
 }
 
@@ -905,7 +927,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       if (!request) return fail('no-request')
       if (action.type === 'approve-join') {
         if (state.phase !== 'between-hands') return fail('invalid-phase')
-        if (seatedCount(state) >= POKER_MAX_PLAYERS) return fail('table-full')
+        if (seatedCount(state) >= pokerMaxPlayers(state)) return fail('table-full')
         const returning = draft.players.find((player) => player.id === request.id)
         if (returning) {
           returning.name = request.name

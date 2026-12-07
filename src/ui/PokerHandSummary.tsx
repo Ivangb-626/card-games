@@ -47,9 +47,12 @@ export function PokerHandSummary({ t, result, nameOf, animatedHand }: Props) {
         <>
           <h3>{t.potsTitle}</h3>
           <ul className="poker-summary-pots">
-            {result.pots.map((pot, index) => (
-              <li key={index}>{t.potTo(index === 0 ? t.mainPot : t.sidePot(index), pot.amount, pot.winners.map(nameOf).join(t.and))}</li>
-            ))}
+            {result.pots.map((pot, index) => {
+              // Con Hi-Lo cada bote aparece en dos mitades: la baja no cuenta como bote nuevo.
+              const potNumber = result.pots.slice(0, index + 1).filter((item) => item.half !== 'low').length - 1
+              const label = `${potNumber === 0 ? t.mainPot : t.sidePot(potNumber)}${pot.half ? ` · ${t.potHalf[pot.half]}` : ''}`
+              return <li key={index}>{t.potTo(label, pot.amount, pot.winners.map(nameOf).join(t.and))}</li>
+            })}
           </ul>
         </>
       )}

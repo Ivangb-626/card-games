@@ -434,6 +434,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const source = useMemo(() => localSource ?? supabaseChinchonSource(room.id), [localSource, room.id])
   const t = copy[language]
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
+  // De quién es la mano que se ve ahora. En un solo dispositivo cambia al pasar el móvil, y llega después que el nombre.
+  const [shownFor, setShownFor] = useState(memberId ?? '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
@@ -449,14 +451,17 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const drag = useRef<{ cardId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
   const tableRef = useRef<HTMLDivElement>(null)
-  const rememberPosition = useCardMotion(tableRef, memberId ?? '')
+  // La mano de otra persona aparece tal cual cuando llega, no al cambiar el nombre (aún se veía la anterior).
+  const rememberPosition = useCardMotion(tableRef, shownFor)
   // Quién jugaba en el render anterior: si cambia el turno, la carta nueva del descarte sale de su asiento.
   const lastActive = useRef<string | null>(null)
 
   const reload = useCallback(async () => {
     if (!memberId) return
     const next = await source.load(memberId)
-    if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
+    if (!next) return
+    setSnapshot((current) => current && current.version > next.version ? current : next)
+    setShownFor(memberId)
   }, [source, memberId])
 
   useEffect(() => {

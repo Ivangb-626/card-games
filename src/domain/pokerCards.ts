@@ -34,8 +34,10 @@ export function pokerCardFromId(id: string): PokerCard | null {
   return id.length === 2 && rank && suit ? pokerCard(rank, suit) : null
 }
 
-export function createAmericanDeck(): PokerCard[] {
-  return POKER_SUITS.flatMap((suit) => POKER_RANKS.map((rank) => pokerCard(rank, suit)))
+/** Baraja de 52 cartas; con `shortDeck`, la de 36 del short deck (del 6 al as). */
+export function createAmericanDeck(shortDeck = false): PokerCard[] {
+  const ranks = shortDeck ? POKER_RANKS.filter((rank) => rank >= 6) : POKER_RANKS
+  return POKER_SUITS.flatMap((suit) => ranks.map((rank) => pokerCard(rank, suit)))
 }
 
 /** Fisher-Yates; en la Edge Function `random` sale de `crypto.getRandomValues`. */

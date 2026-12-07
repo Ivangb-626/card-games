@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLASSIC_POKER } from './variants'
 import {
   applyDigitalPokerAction,
   digitalPokerPrivateHands,
@@ -130,7 +131,7 @@ describe('digital poker showdown', () => {
   })
 
   it('shows every hand that reaches the showdown with the show-all variant', () => {
-    const started = startDigitalPoker(seats, 'ana', undefined, Math.random, [], false, { limit: 'no-limit', showAll: true, ante: 'none', risingBlinds: 0, rebuys: false })
+    const started = startDigitalPoker(seats, 'ana', undefined, Math.random, [], false, { ...CLASSIC_POKER, showAll: true })
     if (!started.ok) throw new Error(started.error)
     let state = rig(started.state, { beto: 'Ah Ad', carla: 'Kh Kd', ana: '2c 7d' }, '3s 8h 9c Jd 4s')
     state = act(state, 'ana', { type: 'fold' })
@@ -252,5 +253,47 @@ describe('Physical online poker room', () => {
     expect(applyDigitalPokerAction(state, 'beto', { type: 'award-pots', winners: [[contenders[0]]] }, 0).ok).toBe(false)
     const awarded = act(state, 'ana', { type: 'award-pots', winners: [[contenders[0]]] })
     expect(awarded.poker.phase).toBe('between-hands')
+  })
+})
+
+describe('digital poker variants: short deck, Omaha and Hi-Lo', () => {
+  const startWith = (variants: Partial<typeof CLASSIC_POKER>, players = seats) => {
+    const result = startDigitalPoker(players, 'ana', undefined, Math.random, [], false, { ...CLASSIC_POKER, ...variants })
+    if (!result.ok) throw new Error(result.error)
+    return result.state
+  }
+
+  it('deals four hole cards in Omaha and only 6 to ace with short deck', () => {
+    const state = startWith({ omaha: true, shortDeck: true })
+    expect(Object.values(state.deal!.holes).every((hole) => hole.length === 4)).toBe(true)
+    expect([...state.deal!.deck, ...Object.values(state.deal!.holes).flat()].every((card) => card.rank >= 6)).toBe(true)
+  })
+
+  it('seats at most 7 players with short deck and Omaha together', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => ({ id: index === 0 ? 'ana' : `p${index}`, name: `P${index}` }))
+    const result = startDigitalPoker(nine, 'ana', undefined, Math.random, [], false, { ...CLASSIC_POKER, omaha: true, shortDeck: true })
+    expect(result).toEqual({ ok: false, error: 'player-count' })
+    expect(startDigitalPoker(nine.slice(0, 7), 'ana', undefined, Math.random, [], false, { ...CLASSIC_POKER, omaha: true, shortDeck: true }).ok).toBe(true)
+  })
+
+  it('splits the pot between the best high hand and the best low hand in Hi-Lo', () => {
+    let state = rig(startWith({ omaha: true, hiLo: true }), {
+      beto: 'Ks Kh Qs Qh',
+      carla: 'Ac 2d 5h 5d',
+      ana: '9c 9d 4s 4h',
+    }, '3h 7s Kd 8c Tc')
+    state = act(state, 'ana', { type: 'fold' })
+    state = act(state, 'beto', { type: 'call' })
+    state = act(state, 'carla', { type: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      state = act(state, 'beto', { type: 'check' })
+      state = act(state, 'carla', { type: 'check' })
+    }
+    // Bote 40: beto (trío de reyes) se lleva la mitad alta y carla (8-7-3-2-A) la baja.
+    expect(state.poker.lastResult!.pots).toEqual([
+      { amount: 20, winners: ['beto'], half: 'high' },
+      { amount: 20, winners: ['carla'], half: 'low' },
+    ])
+    expect(Object.keys(digitalPokerPublicView(state).shown).sort()).toEqual(['beto', 'carla'])
   })
 })

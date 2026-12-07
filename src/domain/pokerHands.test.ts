@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createAmericanDeck, pokerCardFromId, shufflePokerCards, type PokerCard } from './pokerCards'
-import { bestPokerHands, comparePokerHands, evaluatePokerHand, pokerHandScore } from './pokerHands'
+import { bestLowHands, bestPokerHands, comparePokerHands, evaluatePokerHand, omahaLowValue, playerHandValue, pokerHandScore } from './pokerHands'
 
 function cards(ids: string): PokerCard[] {
   return ids.split(' ').map((id) => {
@@ -81,5 +81,48 @@ describe('fast poker hand score', () => {
       const byValue = Math.sign(comparePokerHands(evaluatePokerHand(first), evaluatePokerHand(second)))
       expect(Math.sign(pokerHandScore(first) - pokerHandScore(second))).toBe(byValue)
     }
+  })
+})
+
+describe('short deck', () => {
+  it('deals 36 cards from 6 to ace', () => {
+    const deck = createAmericanDeck(true)
+    expect(deck).toHaveLength(36)
+    expect(deck.every((card) => card.rank >= 6)).toBe(true)
+  })
+
+  it('ranks three of a kind over a straight and a flush over a full house', () => {
+    const trips = evaluatePokerHand(cards('9s 9h 9d Kc 7s'), true)
+    const straight = evaluatePokerHand(cards('6s 7h 8d 9c Ts'), true)
+    const flush = evaluatePokerHand(cards('6h 8h Th Qh Ah'), true)
+    const full = evaluatePokerHand(cards('Js Jh Jd 7c 7s'), true)
+    expect(comparePokerHands(trips, straight, true)).toBeGreaterThan(0)
+    expect(comparePokerHands(flush, full, true)).toBeGreaterThan(0)
+    expect(comparePokerHands(trips, straight)).toBeLessThan(0)
+  })
+
+  it('counts A-6-7-8-9 as the lowest straight', () => {
+    const wheel = evaluatePokerHand(cards('As 6h 7d 8c 9s'), true)
+    expect(wheel.category).toBe('straight')
+    expect(wheel.tiebreak).toEqual([9])
+    expect(evaluatePokerHand(cards('As 6h 7d 8c 9s')).category).toBe('high-card')
+    expect(pokerHandScore(cards('As 6h 7d 8c 9s Kc Kd'), true)).toBeGreaterThan(pokerHandScore(cards('Ks Kh 7d 8c 2s Qc Jd'), true))
+  })
+})
+
+describe('Omaha', () => {
+  it('uses exactly two hole cards and three from the board', () => {
+    // Cuatro picas en la mesa y solo una en la mano: en Omaha no es color.
+    const value = playerHandValue(cards('As Kh 2c 3d'), cards('Qs Js Ts 9s 4h'), { omaha: true })!
+    expect(value.category).toBe('straight')
+    expect(playerHandValue(cards('As Kh'), cards('Qs Js Ts 9s 4h'))!.category).toBe('flush')
+  })
+
+  it('finds the best low of 8 or less with two hole cards, and none without', () => {
+    expect(omahaLowValue(cards('Ac 2d Kh Ks'), cards('3s 7h 8d Qc Jc'))).toEqual([8, 7, 3, 2, 1])
+    expect(omahaLowValue(cards('Ac Kd Kh Ks'), cards('3s 7h 8d 2c 4c'))).toBeNull()
+    const lows = { ana: [8, 7, 3, 2, 1], beto: [6, 5, 4, 2, 1], carla: null }
+    expect(bestLowHands(lows, ['ana', 'beto', 'carla'])).toEqual(['beto'])
+    expect(bestLowHands({ carla: null }, ['carla'])).toEqual([])
   })
 })
