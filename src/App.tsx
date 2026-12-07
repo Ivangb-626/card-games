@@ -22,6 +22,7 @@ import {
 import { physicalChinchonScoreboard, type PhysicalChinchonAction } from './domain/engines'
 import { defaultVariants, type ChinchonVariants } from './domain/variants'
 import { VariantsPanel } from './ui/VariantsPanel'
+import { ShareResultButton } from './ui/ShareResultButton'
 import { clearPhysicalGame, loadPhysicalGame, savePhysicalGame } from './infrastructure/storage/physicalGameStorage'
 import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
@@ -248,6 +249,7 @@ const copy = {
     rejoinLabel: (name: string, score: number) => `Reenganchar a ${name} con ${score} puntos`,
     winnerStatus: (names: string[]) => `Fin de la partida: ${names.length === 1 ? 'gana' : 'ganan'} ${names.join(' y ')}.`,
     newGame: 'Nueva partida',
+    rematch: 'Revancha',
     invalidScore: 'Esa puntuación no es válida.',
     invalidNegativeError: 'En negativo solo se permiten -10 y -50.',
     missingScorePlayer: 'No se encontró ese jugador en la partida.',
@@ -426,6 +428,7 @@ const copy = {
     rejoinLabel: (name: string, score: number) => `Rejoin ${name} at ${score} points`,
     winnerStatus: (names: string[]) => `Game over: ${names.join(' and ')} ${names.length === 1 ? 'wins' : 'win'}.`,
     newGame: 'New game',
+    rematch: 'Rematch',
     invalidScore: 'That score is not valid.',
     invalidNegativeError: 'Only -10 and -50 are allowed as negative points.',
     missingScorePlayer: 'That player is not in this game.',
@@ -757,6 +760,21 @@ function App() {
   }
 
   const startNewPhysicalGame = () => discardPhysicalGame()
+
+  /** Revancha: otra partida con los mismos jugadores y los mismos puntos de eliminación. */
+  const rematchPhysicalGame = () => {
+    if (!physicalGame) return
+    const result = physicalChinchonScoreboard.start({
+      names: physicalGame.players.map((player) => player.name),
+      variants: { eliminationScore: eliminationScoreOf(physicalGame) as ChinchonVariants['eliminationScore'] },
+    })
+    if (!result.ok) return
+    setPhysicalGame(result.state)
+    setScoreError(null)
+    setConfirmingEndGame(false)
+    resetRoundEditing()
+    window.scrollTo({ top: 0 })
+  }
 
   const returnHomeFromPhysicalGame = () => {
     discardPhysicalGame()
@@ -1266,7 +1284,16 @@ function App() {
                         </table>
                       </div>
                       <div className="summary-actions">
-                        <button className="button primary" type="button" onClick={startNewPhysicalGame}>{t.newGame}</button>
+                        <button className="button primary" type="button" onClick={rematchPhysicalGame}>{t.rematch}</button>
+                        <ShareResultButton
+                          language={language}
+                          title={`${t.physical} · Chinchón`}
+                          subtitle={winners.length > 0 ? t.winnerStatus(winners.map((player) => player.name)) : t.endedEarlyStatus(lowestScorePlayers.map((player) => player.name))}
+                          rows={[...physicalGame.players]
+                            .sort((first, second) => physicalGame.scores[first.id] - physicalGame.scores[second.id])
+                            .map((player) => ({ name: player.name, value: String(physicalGame.scores[player.id]), winner: winnerIds.has(player.id) }))}
+                        />
+                        <button className="button secondary" type="button" onClick={startNewPhysicalGame}>{t.newGame}</button>
                         <button className="button secondary" type="button" onClick={returnHomeFromPhysicalGame}>{t.backToHome}</button>
                       </div>
                     </>
@@ -1441,6 +1468,7 @@ function App() {
                     onRoomChange={setDigitalRoom}
                     variantPresets={variantPresets}
                     onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+                    signedIn={signedIn}
                   />
               ) : showingRoom && digitalRoom?.gameType === 'poker' ? (
                   <DigitalPokerRoom
@@ -1452,6 +1480,7 @@ function App() {
                     onRoomChange={setDigitalRoom}
                     variantPresets={variantPresets}
                     onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+                    signedIn={signedIn}
                   />
               ) : showingRoom && digitalRoom ? (
                   <DigitalChinchonRoom
@@ -1463,6 +1492,7 @@ function App() {
                     onRoomChange={setDigitalRoom}
                     variantPresets={variantPresets}
                     onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+                    signedIn={signedIn}
                   />
               ) : (
                   <div className="digital-room-panel">

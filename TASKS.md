@@ -263,8 +263,8 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 
 ### Prioridad alta
 
-- [ ] Revancha con los mismos jugadores en todos los juegos y modos (hoy solo en el póker físico).
-- [ ] QR de invitación en las salas con código.
+- [x] Revancha con los mismos jugadores en todos los juegos y modos (Fase 9): en las salas la lanza el anfitrión (jugada `rematch`: misma sala, mismos jugadores y bots, mismas reglas); en Todo en uno y Contadores, un botón que empieza otra igual.
+- [x] QR de invitación en las salas con código (dependencia `qrcode`, cargada solo al pulsar «Mostrar QR»).
 - [ ] Avisos de turno con notificación o vibración, desactivables en Ajustes.
 - [ ] Dificultad de los bots (fácil, normal y difícil).
 - [ ] ⚠️ Temporizador de turno opcional, activable al crear la partida.
@@ -273,8 +273,8 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 - [ ] Cartas grandes, alto contraste y modo para daltonismo.
 - [ ] Contador genérico de puntos en Contadores, para cualquier juego.
 - [ ] Sorteo de quién reparte e indicador de repartidor rotativo, en los juegos en que tenga sentido.
-- [ ] Reacciones rápidas predefinidas en las salas, sin chat libre; más reacciones con la sesión iniciada.
-- [ ] Compartir el resultado final como imagen, sin guardarlo.
+- [x] Reacciones rápidas predefinidas en las salas, sin chat libre; más reacciones con la sesión iniciada (6 + 6, burbuja de 3 s sobre el asiento, una cada 2 s por persona, por difusión de Realtime sin guardar nada).
+- [x] Compartir el resultado final como imagen, sin guardarlo (lienzo con la clasificación; menú de compartir del móvil o descarga).
 - [ ] Nuevos idiomas: italiano y euskera.
 - [ ] ⚠️ Cuarto modo del inicio, «Aprender»: tutorial interactivo y práctica con pistas.
 - [ ] Galería de cartas dentro del modo «Aprender» (antes en la Fase 1).

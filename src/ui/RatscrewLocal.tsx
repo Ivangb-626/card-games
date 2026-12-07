@@ -13,6 +13,7 @@ import {
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+import { ShareResultButton } from './ShareResultButton'
 import { VariantsPanel, VariantsSummary } from './VariantsPanel'
 
 /** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
@@ -227,6 +228,12 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
       {state.phase === 'finished' && (
         <div className="dc-actions">
           <button className="button primary" type="button" onClick={begin}>{t.again}</button>
+          <ShareResultButton
+            language={language}
+            title={`${r.title} · ${t.eyebrow}`}
+            subtitle={view.winnerId ? r.winner(view.players.find((player) => player.id === view.winnerId)?.name ?? '?') : r.title}
+            rows={view.players.map((player) => ({ name: player.name, value: r.cards(view.counts[player.id] ?? 0), winner: player.id === view.winnerId })).sort((first, second) => Number(second.winner) - Number(first.winner))}
+          />
           <button className="button secondary" type="button" onClick={() => setState(null)}>{t.change}</button>
         </div>
       )}

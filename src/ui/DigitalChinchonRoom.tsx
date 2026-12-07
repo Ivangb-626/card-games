@@ -36,6 +36,8 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
+import { RoomReactions } from './RoomReactions'
+import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -139,6 +141,8 @@ const copy = {
     // En un solo dispositivo (Todo en uno) no hay sala.
     leaveLocal: 'Salir de la partida',
     newGameLocal: 'Nueva partida',
+    rematch: 'Revancha',
+    rematchWait: 'Si el anfitrión quiere, lanzará aquí la revancha con los mismos jugadores.',
     backToHome: 'Volver al inicio',
     winner: (names: string[]) => `${names.length === 1 ? 'Gana' : 'Ganan'} ${names.join(' y ')}.`,
     lowest: (names: string[]) => `Sin ganador. Menos puntos: ${names.join(' y ')}.`,
@@ -252,6 +256,8 @@ const copy = {
     newRoom: 'Create or join another room',
     leaveLocal: 'Leave the game',
     newGameLocal: 'New game',
+    rematch: 'Rematch',
+    rematchWait: 'If the host wants, they will start a rematch here with the same players.',
     backToHome: 'Back to start',
     winner: (names: string[]) => `${names.join(' and ')} ${names.length === 1 ? 'wins' : 'win'}.`,
     lowest: (names: string[]) => `No winner. Fewest points: ${names.join(' and ')}.`,
@@ -367,6 +373,10 @@ type Props = {
   /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
   variantPresets?: VariantPresets | null
   onVariantPresetsChange?: (presets: VariantPresets) => void
+  /** En un solo dispositivo: otra partida igual (mismas personas, bots y reglas). En las salas la lanza el anfitrión. */
+  onRematch?: () => void
+  /** Con la sesión iniciada hay más reacciones rápidas. */
+  signedIn?: boolean
 }
 
 /** Robo que acaba de hacer un jugador: de dónde y, si era del descarte, qué carta (que todos veían). */
@@ -430,7 +440,7 @@ function botPending(view: DigitalPublicView, autoPlayIds: string[]): boolean {
   return false
 }
 
-export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, variantPresets = null, onVariantPresetsChange }: Props) {
+export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, variantPresets = null, onVariantPresetsChange, onRematch, signedIn = false }: Props) {
   const source = useMemo(() => localSource ?? supabaseChinchonSource(room.id), [localSource, room.id])
   const t = copy[language]
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
@@ -946,7 +956,17 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
           </details>
         )}
         <div className="summary-actions">
-          <button className="button primary" type="button" onClick={onLeave}>{localSource ? t.newGameLocal : t.newRoom}</button>
+          {onRematch
+            ? <button className="button primary" type="button" onClick={onRematch}>{t.rematch}</button>
+            : isHost && <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'rematch' })}>{t.rematch}</button>}
+          {!onRematch && !isHost && <p className="dc-hint">{t.rematchWait}</p>}
+          <ShareResultButton
+            language={language}
+            title={`Chinchón · ${tableLabel ?? t.room(room.code)}`}
+            subtitle={winners.length > 0 ? t.winner(winners.map((player) => player.name)) : t.lowest(highlighted.map((player) => player.name))}
+            rows={standings.map((seat) => ({ name: seat.name, value: t.pointsShort(view.scoreboard.scores[seat.id]), winner: winners.length > 0 && highlightedIds.has(seat.id) }))}
+          />
+          <button className="button secondary" type="button" onClick={onLeave}>{localSource ? t.newGameLocal : t.newRoom}</button>
           <button className="button secondary" type="button" onClick={onGoHome}>{t.backToHome}</button>
         </div>
       </div>
@@ -964,6 +984,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         <button className="button secondary" type="button" onClick={onLeave}>{localSource ? t.leaveLocal : t.leave}</button>
       </div>
 
+      {!localSource && <RoomReactions roomId={room.id} memberId={memberId} language={language} signedIn={signedIn} nameOf={nameOf} />}
       <AbsencePanel
         language={language}
         absent={absent}
@@ -992,6 +1013,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               className={`dc-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}`}
               aria-current={active ? 'true' : undefined}
               data-flip-anchor={`seat-${seat.id}`}
+              data-reaction-seat={seat.id}
             >
               <strong className="member-name"><PlayerAvatar name={seat.name} avatar={membersById[seat.id]?.avatar} color={membersById[seat.id]?.color} photoUrl={membersById[seat.id]?.avatarUrl} />{seat.name}{seat.id === me ? ` (${t.you})` : ''}</strong>
               <span className="dc-seat-total" key={view.scoreboard.scores[seat.id]}>{view.scoreboard.scores[seat.id]}</span>

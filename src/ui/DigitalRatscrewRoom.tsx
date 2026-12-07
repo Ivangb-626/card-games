@@ -15,6 +15,8 @@ import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { claimWaitMs, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { RoomReactions } from './RoomReactions'
+import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -39,6 +41,8 @@ const copy = {
     waitingHost: 'Esperando a que el anfitrión empiece la partida…',
     loading: 'Cargando la mesa…',
     leave: 'Salir de la sala',
+    rematch: 'Revancha',
+    rematchWait: 'Si el anfitrión quiere, lanzará aquí la revancha con los mismos jugadores.',
     keys: 'Teclado: Enter pone carta y espacio golpea.',
     errors: {
       'not-your-turn': 'No es tu turno.',
@@ -69,6 +73,8 @@ const copy = {
     waitingHost: 'Waiting for the host to start the game…',
     loading: 'Loading the table…',
     leave: 'Leave room',
+    rematch: 'Rematch',
+    rematchWait: 'If the host wants, they will start a rematch here with the same players.',
     keys: 'Keyboard: Enter plays a card and space slaps.',
     errors: {
       'not-your-turn': "It's not your turn.",
@@ -96,9 +102,11 @@ type Props = {
   /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
   variantPresets?: VariantPresets | null
   onVariantPresetsChange?: (presets: VariantPresets) => void
+  /** Con la sesión iniciada hay más reacciones rápidas. */
+  signedIn?: boolean
 }
 
-export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomChange, variantPresets = null, onVariantPresetsChange }: Props) {
+export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomChange, variantPresets = null, onVariantPresetsChange, signedIn = false }: Props) {
   const t = copy[language]
   const r = ratscrewCopy[language]
   const p = presenceCopy[language]
@@ -258,6 +266,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
         </div>
         <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
       </div>
+      <RoomReactions roomId={room.id} memberId={memberId} language={language} signedIn={signedIn} nameOf={(id: string) => room.members.find((member) => member.id === id)?.name ?? '?'} />
       <AbsencePanel
         language={language}
         absent={absent}
@@ -282,6 +291,19 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
           </div>
         )}
       />
+      {view.phase === 'finished' && (
+        <div className="dc-actions">
+          {isHost
+            ? <button className="button primary" type="button" disabled={pending} onClick={() => { setPending(true); void send({ type: 'rematch' }).finally(() => setPending(false)) }}>{t.rematch}</button>
+            : <p className="dc-hint">{t.rematchWait}</p>}
+          <ShareResultButton
+            language={language}
+            title={`${r.title} · ${t.room(room.code)}`}
+            subtitle={view.winnerId ? r.winner(view.players.find((player) => player.id === view.winnerId)?.name ?? '?') : r.title}
+            rows={view.players.map((player) => ({ name: player.name, value: r.cards(view.counts[player.id] ?? 0), winner: player.id === view.winnerId })).sort((first, second) => Number(second.winner) - Number(first.winner))}
+          />
+        </div>
+      )}
     </div>
   )
 }

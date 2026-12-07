@@ -1213,3 +1213,22 @@ a.button.primary { color: #17191f; }
 .variants-name div { display: flex; flex-wrap: wrap; gap: 8px; }
 .variants-name input { flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 8px 12px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .no-motion .variants-body { animation: none; }
+
+/* QR de invitación de la sala (Fase 9) */
+.room-qr { display: grid; justify-items: center; gap: 8px; width: 100%; margin: 4px 0 0; animation: dc-fade-in .3s cubic-bezier(.22,1,.36,1); }
+.room-qr-code { width: min(220px, 70vw); padding: 10px; background: #fff; border-radius: 12px; }
+.room-qr-code svg { display: block; width: 100%; height: auto; }
+.room-qr figcaption { color: var(--muted); font-size: 13px; text-align: center; }
+.no-motion .room-qr { animation: none; }
+
+/* Reacciones rápidas en las salas (Fase 9) */
+.room-reactions { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; align-items: flex-end; gap: 8px; }
+.room-reactions-toggle { width: 52px; height: 52px; color: #17191f; background: var(--yellow); border: 0; border-radius: 50%; font-size: 26px; box-shadow: 0 8px 20px rgba(0,0,0,.35); cursor: pointer; }
+.room-reactions-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: min(320px, calc(100vw - 100px)); padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.35); animation: dc-fade-in .25s cubic-bezier(.22,1,.36,1); }
+.room-reaction-button { width: 44px; height: 44px; background: none; border: 0; border-radius: 10px; font-size: 24px; cursor: pointer; }
+.room-reaction-button:hover, .room-reaction-button:focus-visible { background: rgba(247,244,236,.08); }
+.room-reactions-more { width: 100%; color: var(--muted); font-size: 12px; text-align: right; }
+.reaction-bubble { position: fixed; z-index: 75; padding: 4px 10px; font-size: 30px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 18px rgba(0,0,0,.35); transform: translate(-50%, -85%); pointer-events: none; animation: reaction-pop 3s cubic-bezier(.22,1,.36,1) both; }
+@keyframes reaction-pop { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -85%) scale(1.1); } 20% { transform: translate(-50%, -85%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -120%); } }
+.no-motion .reaction-bubble, .no-motion .room-reactions-bar { animation: none; }
+.share-result-status { align-self: center; color: var(--muted); font-size: 13px; }

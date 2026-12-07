@@ -220,6 +220,7 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
         localPeople={game.humans}
         onLeave={() => setGame(null)}
         onGoHome={() => setGame(null)}
+        onRematch={start}
       />
       {needsPass && (
         <PassDevice

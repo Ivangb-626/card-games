@@ -5,7 +5,7 @@ import { getSupabaseClient } from './client'
 import { invokeGameFunction, subscribeToGame, type GameActionResult, type GameSource } from './gameRepository'
 
 /** start-game lo usa el anfitrión con el stack inicial y la ciega pequeña; el resto son jugadas del motor. */
-export type PokerGameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants?: PokerVariants } | { type: 'bot-step' }
+export type PokerGameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants?: PokerVariants } | { type: 'bot-step' } | { type: 'rematch' }
 
 export type PokerGameSnapshot = {
   view: DigitalPokerPublicView

@@ -61,6 +61,8 @@ export type DigitalPokerState = {
   hints?: DigitalPokerHints
   /** Jugadores que juega el servidor (`pokerBot.ts`). */
   bots?: string[]
+  /** Configuración con la que empezó la partida, para la revancha (las ciegas pueden haber cambiado). */
+  startConfig?: PokerConfig
 }
 
 export type DigitalPokerAction =
@@ -191,6 +193,7 @@ export function startDigitalPoker(
     showdown: null,
     hints: DEFAULT_POKER_HINTS,
     bots: physical ? [] : bots.filter((id) => seats.some((seat) => seat.id === id) && id !== hostId),
+    startConfig: started.state.config,
   }
   return { ok: true, state: syncCards(initial, random) }
 }

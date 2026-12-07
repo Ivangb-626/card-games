@@ -7,7 +7,7 @@ import { serveRoomGame } from '../_shared/roomGameServer.ts'
 import { readPokerVariants, type PokerVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants: PokerVariants } | { type: 'bot-step' }
+type GameAction = DigitalPokerAction | { type: 'start-game'; startingStack: number; smallBlind: number; variants: PokerVariants } | { type: 'bot-step' } | { type: 'rematch' }
 
 /** Jugadas normales: con un jugador ausente se paran y solo quedan las herramientas del anfitrión. */
 const PLAY_ACTIONS = new Set(['fold', 'check', 'call', 'bet', 'raise', 'all-in', 'undo', 'start-hand', 'bot-step'])
@@ -42,6 +42,7 @@ function readAction(value: unknown): GameAction | null {
     case 'resume':
     case 'finish-game':
     case 'show-hand':
+    case 'rematch':
     case 'bot-step':
     case 'request-rebuy':
       return { type: candidate.type }
@@ -117,6 +118,14 @@ serveRoomGame({
         : { id: member.id, name: member.display_name }),
       setup: { hostId: me.id, config, physical, variants },
       eventData: { ...config, physical, ...(variants ? { variants } : {}) },
+    }
+  },
+  // Revancha con la configuración y las reglas del principio; con cartas reales, sin bots.
+  rematch: (state, { me }, seats) => {
+    const physical = state.poker.mode === 'physical'
+    return {
+      seats: (physical ? seats.filter((seat) => !seat.bot) : seats).slice(0, POKER_MAX_PLAYERS),
+      setup: { hostId: me.id, config: state.startConfig ?? state.poker.config, physical, variants: state.poker.variants },
     }
   },
   // En pausa por ausencia el anfitrión puede actuar por el ausente (pasar o retirarse), expulsarlo o anular la mano.

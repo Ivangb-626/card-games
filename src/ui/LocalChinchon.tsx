@@ -214,6 +214,7 @@ export function LocalChinchon({ language, profile, variantPresets, onVariantPres
         tableLabel={t.label}
         onLeave={() => setGame(null)}
         onGoHome={() => setGame(null)}
+        onRematch={start}
       />
       {needsPass && (
         <PassDevice

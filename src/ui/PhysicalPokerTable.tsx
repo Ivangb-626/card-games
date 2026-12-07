@@ -39,6 +39,7 @@ import { PokerHandSummary } from './PokerHandSummary'
 import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
+import { ShareResultButton } from './ShareResultButton'
 import { scoreboardPart, VariantsPanel } from './VariantsPanel'
 
 type StorageStatus = 'loading' | 'ready' | 'unavailable' | 'invalid-data' | 'save-failed'
@@ -550,6 +551,12 @@ export function PhysicalPokerTable({ language, defaultName, variantPresets, onVa
         {actionError && <p className="form-error" role="alert">{errorText(actionError)}</p>}
         <div className="poker-action-buttons poker-final-actions">
           <button className="button primary" type="button" onClick={rematch} disabled={seated.length < POKER_MIN_PLAYERS}>{t.rematch}</button>
+          <ShareResultButton
+            language={language}
+            title={t.eyebrow}
+            subtitle={topPlayers.length === 0 ? t.noWinnerText : topPlayers.length === 1 ? t.winnerText(topPlayers[0].name, topPlayers[0].stack) : t.tieText(topPlayers.map((player) => player.name).join(t.and), topPlayers[0].stack)}
+            rows={standings.map((player) => ({ name: player.name, value: t.chips(player.stack), winner: topPlayers.some((top) => top.id === player.id) }))}
+          />
           <button className="button secondary" type="button" onClick={newGame}>{t.setupAgain}</button>
         </div>
         {adminLog}

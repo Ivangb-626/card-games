@@ -93,6 +93,8 @@ export const digitalPokerCopy = {
     // En un solo dispositivo (Todo en uno) no hay sala.
     leaveLocal: 'Salir de la partida',
     newGameLocal: 'Nueva partida',
+    rematch: 'Revancha',
+    rematchWait: 'Si el anfitrión quiere, lanzará aquí la revancha con los mismos jugadores.',
     eliminatedLocal: 'Te has quedado sin fichas: sigues mirando la partida.',
     backToHome: 'Volver al inicio',
     expelConfirm: (name: string) => `${name} sale de la partida y sus fichas se retiran de la mesa. Lo que ya ha apostado se queda en el bote. No podrá volver a sentarse.`,
@@ -171,6 +173,8 @@ export const digitalPokerCopy = {
     newRoom: 'Go to another room',
     leaveLocal: 'Leave the game',
     newGameLocal: 'New game',
+    rematch: 'Rematch',
+    rematchWait: 'If the host wants, they will start a rematch here with the same players.',
     eliminatedLocal: 'You ran out of chips: you keep watching the game.',
     backToHome: 'Back to start',
     expelConfirm: (name: string) => `${name} leaves the game and their chips are removed from the table. Anything already bet stays in the pot. They cannot sit down again.`,

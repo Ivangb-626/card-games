@@ -12,6 +12,10 @@ export const presenceCopy = {
   es: {
     shareLink: 'Compartir enlace',
     copyLink: 'Copiar enlace',
+    showQr: 'Mostrar QR',
+    hideQr: 'Ocultar QR',
+    qrLabel: (code: string) => `Código QR para entrar en la sala ${code}`,
+    qrHint: 'Que lo escaneen con la cámara del móvil para entrar.',
     linkCopied: 'Enlace copiado',
     shareTitle: (code: string) => `Sala ${code} · Card Games`,
     shareText: (code: string) => `Únete a mi sala ${code} en Card Games`,
@@ -34,6 +38,10 @@ export const presenceCopy = {
   en: {
     shareLink: 'Share link',
     copyLink: 'Copy link',
+    showQr: 'Show QR',
+    hideQr: 'Hide QR',
+    qrLabel: (code: string) => `QR code to join room ${code}`,
+    qrHint: 'Scan it with the phone camera to join.',
     linkCopied: 'Link copied',
     shareTitle: (code: string) => `Room ${code} · Card Games`,
     shareText: (code: string) => `Join my room ${code} on Card Games`,
@@ -77,7 +85,20 @@ export function useRoomHeartbeat(roomId: string | null) {
 export function ShareRoomLink({ code, language }: { code: string; language: Language }) {
   const t = presenceCopy[language]
   const [copied, setCopied] = useState(false)
+  const [qr, setQr] = useState<string | null>(null)
+  const [showQr, setShowQr] = useState(false)
   const url = `${window.location.origin}${routePath({ name: 'room', code }, import.meta.env.BASE_URL)}`
+
+  // El QR se genera al pedirlo: la librería se carga solo entonces.
+  useEffect(() => {
+    if (!showQr || qr) return
+    let active = true
+    void import('qrcode')
+      .then((QRCode) => QRCode.toString(url, { margin: 1, color: { dark: '#17191fff', light: '#ffffffff' } }))
+      .then((svg) => { if (active) setQr(svg) })
+      .catch(() => { if (active) setShowQr(false) })
+    return () => { active = false }
+  }, [showQr, qr, url])
   const canShare = typeof navigator.share === 'function'
 
   useEffect(() => {
@@ -107,7 +128,15 @@ export function ShareRoomLink({ code, language }: { code: string; language: Lang
     <div className="room-share">
       <code className="room-share-url">{url}</code>
       <button className="button secondary" type="button" onClick={() => void share()}>{canShare ? t.shareLink : t.copyLink}</button>
+      <button className="button secondary" type="button" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>{showQr ? t.hideQr : t.showQr}</button>
       <span className="room-share-status" role="status">{copied ? t.linkCopied : ''}</span>
+      {showQr && qr && (
+        <figure className="room-qr">
+          {/* SVG generado por la librería a partir de la URL de la sala. */}
+          <div className="room-qr-code" role="img" aria-label={t.qrLabel(code)} dangerouslySetInnerHTML={{ __html: qr }} />
+          <figcaption>{t.qrHint}</figcaption>
+        </figure>
+      )}
     </div>
   )
 }

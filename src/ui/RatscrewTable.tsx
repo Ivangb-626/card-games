@@ -142,6 +142,7 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice, 
           return (
             <li
               key={`${player.id}-${won || missed ? view.moves : 0}`}
+              data-reaction-seat={player.id}
               className={`rs-seat${active ? ' is-active' : ''}${out ? ' is-out' : ''}${meIds.includes(player.id) ? ' is-me' : ''}${won ? ' is-winner' : ''}${missed ? ' is-miss' : ''}`}
               aria-current={active ? 'true' : undefined}
             >

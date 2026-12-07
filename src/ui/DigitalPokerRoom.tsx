@@ -38,6 +38,8 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { PokerAdminLog } from './PokerAdminLog'
 import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
+import { RoomReactions } from './RoomReactions'
+import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, scoreboardPart, VariantsPanel, VariantsSummary } from './VariantsPanel'
 import { PokerBetControls } from './PokerBetControls'
@@ -75,6 +77,10 @@ type Props = {
   /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
   variantPresets?: VariantPresets | null
   onVariantPresetsChange?: (presets: VariantPresets) => void
+  /** En un solo dispositivo: otra partida igual (mismas personas, bots y reglas). En las salas la lanza el anfitrión. */
+  onRematch?: () => void
+  /** Con la sesión iniciada hay más reacciones rápidas. */
+  signedIn?: boolean
 }
 
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
@@ -97,7 +103,7 @@ function parseChips(value: string): number {
  * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
  * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
  */
-export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, localPeople, variantPresets = null, onVariantPresetsChange }: Props) {
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, localPeople, variantPresets = null, onVariantPresetsChange, onRematch, signedIn = false }: Props) {
   const source = useMemo(() => localSource ?? supabasePokerSource(room.id), [localSource, room.id])
   const t = pokerCopy[language]
   const d = digitalPokerCopy[language]
@@ -499,7 +505,17 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           </table>
         </div>
         <div className="poker-action-buttons poker-final-actions">
-          <button className="button primary" type="button" onClick={onLeave}>{localSource ? d.newGameLocal : d.newRoom}</button>
+          {onRematch
+            ? <button className="button primary" type="button" onClick={onRematch}>{d.rematch}</button>
+            : isHost && <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'rematch' })}>{d.rematch}</button>}
+          {!onRematch && !isHost && <p className="dc-hint">{d.rematchWait}</p>}
+          <ShareResultButton
+            language={language}
+            title={tableLabel ? `Póker · ${tableLabel}` : `${d.eyebrow} · ${d.room(room.code)}`}
+            subtitle={top.length === 0 ? t.noWinnerText : top.length === 1 ? t.winnerText(top[0].name, top[0].stack) : t.tieText(top.map((player) => player.name).join(t.and), top[0].stack)}
+            rows={standings.map((player) => ({ name: player.name, value: t.chips(player.stack), winner: top.some((winner) => winner.id === player.id) }))}
+          />
+          <button className="button secondary" type="button" onClick={onLeave}>{localSource ? d.newGameLocal : d.newRoom}</button>
           <button className="button secondary" type="button" onClick={onGoHome}>{d.backToHome}</button>
         </div>
         {adminLog}
@@ -558,6 +574,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
       </header>
 
       {poker.paused && <div className="poker-banner is-paused" role="status"><p>{t.paused}</p></div>}
+      {!localSource && <RoomReactions roomId={room.id} memberId={memberId} language={language} signedIn={signedIn} nameOf={nameOf} />}
       <AbsencePanel
         language={language}
         absent={absent}
@@ -661,7 +678,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           const isActive = activeId === player.id
           const canCheck = seat ? hand!.currentBet === seat.bet : false
           return (
-            <li key={player.id} data-seat={player.id} className={`poker-seat${isActive ? ' is-active' : ''}${seat?.folded || !seat ? ' is-out' : ''}`} aria-current={isActive ? 'true' : undefined}>
+            <li key={player.id} data-seat={player.id} data-reaction-seat={player.id} className={`poker-seat${isActive ? ' is-active' : ''}${seat?.folded || !seat ? ' is-out' : ''}`} aria-current={isActive ? 'true' : undefined}>
               <div className="poker-seat-name">
                 <strong className="member-name"><PlayerAvatar name={player.name} avatar={membersById[player.id]?.avatar} color={membersById[player.id]?.color} photoUrl={membersById[player.id]?.avatarUrl} />{player.name}{player.id === memberId ? ` (${d.you})` : ''}</strong>
                 <span className="poker-badges">{seatBadges(player).map((badge) => <span key={badge.label} className={badge.tone}>{badge.label}</span>)}</span>

@@ -58,6 +58,11 @@ export type RoomGameConfig<S, A, V, H, E extends string, Setup, Action extends {
   expelledMayCall?: boolean
   /** Asientos y configuración con los que empieza la partida, y los datos del evento de inicio. */
   setup: (request: RoomRequest, action: Action) => { seats: MatchSeat[]; setup: Setup; eventData: Record<string, unknown> }
+  /**
+   * Revancha: asientos y configuración de la partida nueva a partir de la terminada (mismas reglas). `seats` son los
+   * miembros de la sala que siguen en ella, bots incluidos, sin los expulsados; el juego puede quitar los que no juegan.
+   */
+  rematch: (state: S, request: RoomRequest, seats: MatchSeat[]) => { seats: MatchSeat[]; setup: Setup }
   /** Ajusta el estado guardado a la sala actual (asientos nuevos, ausentes que juega la máquina). */
   prepare?: (state: S, request: RoomRequest) => S
   /** Jugadas propias de la sala, que se tratan antes de la pausa. Devuelve `null` si no es una de ellas. */
@@ -190,6 +195,19 @@ export function serveRoomGame<S, A, V, H, E extends string, Setup, Action extend
     const stored = saved.state as S
     const state = game.prepare ? game.prepare(stored, roomRequest) : stored
     const loaded: LoadedGame<S> = { ...roomRequest, stored, state, version, save: saver(engine, admin, roomId, version) }
+
+    // Revancha: el anfitrión empieza otra partida igual con la terminada, en la misma sala.
+    if (action.type === 'rematch') {
+      if (!me.is_host) return json({ error: 'not-host' }, 403)
+      if (engine.summary(stored).status !== 'finished') return json({ error: 'invalid-phase' }, 409)
+      const seats = members.filter((member) => !member.expelled).map((member) => member.is_bot
+        ? { id: member.id, name: member.display_name, bot: true as const }
+        : { id: member.id, name: member.display_name })
+      const next = game.rematch(stored, roomRequest, seats)
+      const started = engine.start(next.seats, next.setup, roomRequest.context)
+      if (!started.ok) return json({ error: started.error }, 400)
+      return loaded.save(started.state, me.id, `${eventPrefix}_rematch`, {})
+    }
 
     const handled = game.handle ? await game.handle(action, loaded) : null
     if (handled) return handled

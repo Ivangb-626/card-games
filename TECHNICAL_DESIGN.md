@@ -291,6 +291,15 @@ Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.
   - `pokerMaxPlayers` baja el tope de 9 cuando no hay cartas para todos (short deck con Omaha: 7).
   - Con cartas reales (mesa física y sala física) solo se ofrecen la estructura de apuestas, el ante y las ciegas que suben (`scoreboardPart`).
 
+## Salas y social (Fase 9)
+
+Decisiones del 2026-12-07.
+
+- Revancha: en las salas, el anfitrión envía `rematch` con la partida terminada. El árbitro común (`roomGameServer.ts`) empieza otra con los miembros que siguen en la sala, bots incluidos y sin los expulsados, y con la configuración de la terminada (hook `rematch` de cada juego: variantes y, en el póker, `startConfig`, porque las ciegas pueden haber subido). Se guarda como una versión más de la misma partida. En Todo en uno y en Contadores, un botón empieza otra partida igual en el dispositivo.
+- QR de invitación: `ShareRoomLink` genera con `qrcode` un SVG de la URL de la sala, solo al pulsar «Mostrar QR». La librería se carga entonces, aparte del resto.
+- Reacciones (`src/domain/reactions.ts`, `RoomReactions`): 6 emojis para todos y 6 más con la sesión iniciada. Viajan por un canal de difusión de Realtime (`reactions:<sala>`), sin base de datos. Cada persona tiene como mucho una reacción a la vista y puede enviar una cada 2 s. La burbuja dura 3 s sobre el asiento marcado con `data-reaction-seat`.
+- Compartir el resultado (`ShareResultButton`): dibuja la clasificación final en un lienzo cuadrado y la comparte con `navigator.share` si el navegador admite archivos; si no, la descarga. No se guarda.
+
 ## Combinaciones elegidas por el jugador (Chinchón online)
 
 Decisión del 2026-12-07: la mano no se agrupa sola. Solo se juntan las combinaciones que ata el jugador; el resto de cartas quedan sueltas (`manualArrangement`) y los puntos sueltos que se muestran son los de esa mano. Antes, el resto se repartía solo de la forma que dejaba menos puntos, y al robar una carta el comodín podía cambiar de combinación sin que el jugador lo pidiera.

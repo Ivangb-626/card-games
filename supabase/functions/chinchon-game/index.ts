@@ -1,12 +1,12 @@
 // Árbitro de la partida de Chinchón digital: valida cada jugada con el motor compartido,
 // guarda el estado completo y publica la vista común y la mano privada de cada jugador.
 import { chinchonEngine } from '../_shared/engines.ts'
-import { addLateSeats, applyDigitalAction, publicEventData, type DigitalAction } from '../_shared/digitalChinchon.ts'
+import { addLateSeats, applyDigitalAction, DIGITAL_MAX_PLAYERS, publicEventData, type DigitalAction } from '../_shared/digitalChinchon.ts'
 import { json, secureRandom, serveRoomGame } from '../_shared/roomGameServer.ts'
 import { readChinchonVariants, type ChinchonVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalAction | { type: 'start-game'; variants: ChinchonVariants } | { type: 'join-game' } | { type: 'bot-step' }
+type GameAction = DigitalAction | { type: 'start-game'; variants: ChinchonVariants } | { type: 'join-game' } | { type: 'bot-step' } | { type: 'rematch' }
 
 /** Combinaciones fijadas por el jugador: como mucho 3 de hasta 7 ids de carta cortos. */
 function readFixedMelds(value: unknown): string[][] | null {
@@ -37,6 +37,7 @@ function readAction(value: unknown): GameAction | null {
       // Las variantes que elige el anfitrión; lo que no sea válido se queda en las clásicas.
       return { type: 'start-game', variants: readChinchonVariants(candidate.variants) }
     case 'join-game':
+    case 'rematch':
     case 'bot-step':
     case 'draw-deck':
     case 'draw-discard':
@@ -103,6 +104,8 @@ serveRoomGame({
       eventData: variants ? { variants } : {},
     }
   },
+  // Revancha con las mismas reglas; como mucho caben los jugadores de siempre.
+  rematch: (state, { me }, seats) => ({ seats: seats.slice(0, DIGITAL_MAX_PLAYERS), setup: { hostId: me.id, variants: state.variants } }),
   // Quien haya entrado en la sala con la partida empezada se sienta entre rondas.
   prepare: (state, { members }) =>
     addLateSeats(state, members.filter((member) => !member.is_bot && !member.expelled).map((member) => ({ id: member.id, name: member.display_name }))),

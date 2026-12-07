@@ -6,7 +6,7 @@ import { json, serveRoomGame } from '../_shared/roomGameServer.ts'
 import { readRatscrewVariants, type RatscrewVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue la máquina cuando toca; el servidor decide si ya es el momento. */
-type GameAction = RatscrewAction | { type: 'start-game'; variants: RatscrewVariants } | { type: 'bot-step' } | { type: 'expel'; playerId: string }
+type GameAction = RatscrewAction | { type: 'start-game'; variants: RatscrewVariants } | { type: 'bot-step' } | { type: 'expel'; playerId: string } | { type: 'rematch' }
 
 function readAction(value: unknown): GameAction | null {
   if (!value || typeof value !== 'object') return null
@@ -16,6 +16,7 @@ function readAction(value: unknown): GameAction | null {
       // Las variantes que elige el anfitrión; lo que no sea válido se queda en las clásicas.
       return { type: 'start-game', variants: readRatscrewVariants(candidate.variants) }
     case 'bot-step':
+    case 'rematch':
     case 'play':
     case 'collect':
       return { type: candidate.type }
@@ -45,6 +46,8 @@ serveRoomGame({
       eventData: variants ? { variants } : {},
     }
   },
+  // Revancha con las mismas reglas.
+  rematch: (state, _request, seats) => ({ seats, setup: { variants: state.variants } }),
   // Los ausentes por los que el anfitrión ha pedido que juegue la máquina, tal como están ahora en la sala.
   prepare: (state, { members }): RatscrewState => ({
     ...state,
