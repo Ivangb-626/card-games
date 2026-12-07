@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { playSettings } from './playSettings'
+import type { Language } from './language'
 
 // Efectos de juego (Fase 10): sonidos sintetizados, avisos de turno y pantalla encendida. Todo respeta los ajustes
 // de «Durante la partida» y falla en silencio si el navegador no lo admite.
@@ -54,18 +55,18 @@ export function playSound(sound: GameSound): void {
 }
 
 /** Texto de la notificación de turno. */
-export function turnNotice(language: 'es' | 'en', place: string): string {
-  return language === 'es' ? `Te toca en ${place}` : `Your turn in ${place}`
+export function turnNotice(language: Language, place: string): string {
+  return { es: `Te toca en ${place}`, en: `Your turn in ${place}`, it: `Tocca a te in ${place}`, eu: `Zure txanda: ${place}` }[language]
 }
 
 /** Título de la pestaña mientras toca jugar. */
-const TURN_TITLE = { es: '▶ Te toca · ', en: '▶ Your turn · ' }
+const TURN_TITLE: Record<Language, string> = { es: '▶ Te toca · ', en: '▶ Your turn · ', it: '▶ Tocca a te · ', eu: '▶ Zure txanda · ' }
 
 /**
  * Avisa cuando empieza tu turno: sonido, vibración y, si no estás mirando la app, título de la pestaña y notificación.
  * `turnKey` identifica el turno (cambia en cada turno nuevo tuyo); `null` cuando no te toca.
  */
-export function useTurnAlert(turnKey: string | null, language: 'es' | 'en', notification: string): void {
+export function useTurnAlert(turnKey: string | null, language: Language, notification: string): void {
   const notified = useRef<string | null>(null)
 
   useEffect(() => {

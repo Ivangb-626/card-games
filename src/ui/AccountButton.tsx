@@ -6,6 +6,8 @@ import { PlayerAvatar } from './PlayerAvatar'
 const copy = {
   es: { guest: 'Iniciar sesión o crear cuenta', account: (name: string) => `Tu cuenta: ${name}`, pending: 'Tu cuenta: falta confirmar' },
   en: { guest: 'Sign in or create an account', account: (name: string) => `Your account: ${name}`, pending: 'Your account: confirmation pending' },
+  it: { guest: 'Accedi o crea un account', account: (name: string) => `Il tuo account: ${name}`, pending: 'Il tuo account: conferma in sospeso' },
+  eu: { guest: 'Hasi saioa edo sortu kontua', account: (name: string) => `Zure kontua: ${name}`, pending: 'Zure kontua: berretsi gabe' },
 } as const
 
 type Props = {

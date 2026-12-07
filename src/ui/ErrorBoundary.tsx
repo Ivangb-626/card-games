@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { clearSavedDigitalRoom } from '../infrastructure/storage/digitalRoomStorage'
+import { isLanguage } from './language'
 
 type State = { error: Error | null }
 
@@ -17,6 +18,20 @@ const copy = {
     detail: 'Error details',
     retry: 'Try again',
     home: 'Leave the room and go back to the start',
+  },
+  it: {
+    title: 'Qualcosa è andato storto',
+    text: 'Non è stato possibile mostrare questa schermata. Se eri in una stanza, puoi uscire e tornare all’inizio.',
+    detail: 'Dettagli dell’errore',
+    retry: 'Riprova',
+    home: 'Esci dalla stanza e torna all’inizio',
+  },
+  eu: {
+    title: 'Zerbaitek huts egin du',
+    text: 'Ezin izan da pantaila hau erakutsi. Gela batean bazeunden, irten eta hasierara itzul zaitezke.',
+    detail: 'Errorearen xehetasunak',
+    retry: 'Saiatu berriro',
+    home: 'Irten gelatik eta itzuli hasierara',
   },
 }
 
@@ -38,7 +53,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-    const t = copy[document.documentElement.lang === 'en' ? 'en' : 'es']
+    const lang = document.documentElement.lang
+    const t = copy[isLanguage(lang) ? lang : 'es']
     return (
       <div className="app-shell">
         <main>

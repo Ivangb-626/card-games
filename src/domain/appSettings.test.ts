@@ -22,6 +22,12 @@ describe('app settings', () => {
     expect(readSettings(null, base)).toBe(base)
   })
 
+  it('keeps Italian and Basque and ignores unknown languages', () => {
+    expect(readSettings({ language: 'eu' }, base).language).toBe('eu')
+    expect(readSettings({ language: 'it' }, base).language).toBe('it')
+    expect(readSettings({ language: 'fr' }, base).language).toBe('es')
+  })
+
   it('reads the old home order and hide-physical settings', () => {
     const read = readSettings({ homeOrder: 'digital-first', hidePhysical: true }, base)
     expect(read.modeOrder).toEqual(['digital', 'physical', 'local'])

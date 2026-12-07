@@ -50,7 +50,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Persistencia tras cerrar el navegador.
 - Modo físico offline/PWA.
 - Sin estadísticas ni historial por ahora.
-- Web responsive con español e inglés.
+- Web responsive con español e inglés; italiano y euskera desde la Fase 11 (decisión del 2026-12-07), traducidos por el agente y pendientes de revisión nativa.
 - MVP funcional básico primero y mejoras visuales después.
 - Accesibilidad básica desde el inicio.
 - Nombre temporal Card Games.

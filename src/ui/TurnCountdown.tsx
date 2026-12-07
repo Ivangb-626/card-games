@@ -4,6 +4,8 @@ import type { Language } from './language'
 const copy = {
   es: { left: (seconds: number) => `${seconds} s`, label: (seconds: number) => `Quedan ${seconds} segundos de turno` },
   en: { left: (seconds: number) => `${seconds} s`, label: (seconds: number) => `${seconds} seconds left in the turn` },
+  it: { left: (seconds: number) => `${seconds} s`, label: (seconds: number) => `Restano ${seconds} secondi del turno` },
+  eu: { left: (seconds: number) => `${seconds} s`, label: (seconds: number) => `Txandako ${seconds} segundo geratzen dira` },
 } as const
 
 /** Cada cuánto se insiste al servidor cuando el tiempo se ha agotado y todavía no ha jugado la máquina. */

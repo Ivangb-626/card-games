@@ -18,6 +18,22 @@ const copy = {
     hint: 'Everyone draws a card: the highest wins.',
     play: 'Let’s play!',
   },
+  it: {
+    starter: 'Sorteggio di chi inizia',
+    button: 'Sorteggio del bottone',
+    starterWins: (name: string) => `Inizia ${name}`,
+    buttonWins: (name: string) => `Il bottone va a ${name}`,
+    hint: 'Ognuno pesca una carta: vince la più alta.',
+    play: 'Si gioca!',
+  },
+  eu: {
+    starter: 'Nork hasten duen zozketa',
+    button: 'Botoiaren zozketa',
+    starterWins: (name: string) => `${name}(e)k hasten du`,
+    buttonWins: (name: string) => `Botoia ${name}(r)entzat`,
+    hint: 'Bakoitzak karta bat ateratzen du: altuenak irabazten du.',
+    play: 'Jokatu dezagun!',
+  },
 } as const
 
 /** Pausa entre carta y carta al descubrirlas, y tiempo hasta que se cierra sola. */

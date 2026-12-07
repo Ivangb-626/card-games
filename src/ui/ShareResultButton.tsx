@@ -18,6 +18,22 @@ const copy = {
     winner: 'Wins',
     footer: 'Card Games',
   },
+  it: {
+    share: 'Condividi il risultato',
+    sharing: 'Preparo l’immagine…',
+    downloaded: 'Immagine scaricata',
+    failed: 'Non è stato possibile creare l’immagine',
+    winner: 'Vince',
+    footer: 'Card Games',
+  },
+  eu: {
+    share: 'Partekatu emaitza',
+    sharing: 'Irudia prestatzen…',
+    downloaded: 'Irudia deskargatuta',
+    failed: 'Ezin izan da irudia sortu',
+    winner: 'Irabazlea',
+    footer: 'Card Games',
+  },
 } as const
 
 export type ResultRow = {

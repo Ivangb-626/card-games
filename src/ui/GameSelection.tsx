@@ -40,6 +40,40 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
     addFavorite: (name: string) => `Add ${name} to your home games`,
     removeFavorite: (name: string) => `Remove ${name} from your home games`,
   },
+  it: {
+    decks: { spanish: { icon: '♧', title: 'Mazzo spagnolo' }, english: { icon: '♠', title: 'Mazzo francese' }, any: { icon: '✚', title: 'Qualsiasi gioco' } },
+    games: {
+      physical: { icon: '♧', range: '2–4 giocatori', title: 'Chinchón', text: 'Segnapunti per carte vere da 2 a 4 giocatori (fino a 6 se volete).' },
+      'physical-poker': { icon: '♠', range: '2–9 giocatori', title: 'Poker', text: 'Carte vere e fiches virtuali: su un solo dispositivo o ognuno dal proprio telefono.' },
+      'physical-counter': { icon: '✚', range: '2–12 giocatori', title: 'Contapunti', text: 'Per qualsiasi gioco: mani, totali, obiettivo facoltativo e chi vince.' },
+      digital: { icon: '◈', range: '2–4 giocatori', title: 'Chinchón', text: 'Partita privata su invito, da 2 a 4 giocatori.' },
+      'digital-poker': { icon: '♠', range: '2–9 giocatori', title: 'Poker', text: "Texas Hold'em in una stanza privata: ognuno vede le sue carte e punta dal proprio telefono." },
+      'digital-ratscrew': { icon: '✋', range: '2–6 giocatori', title: 'Egyptian Ratscrew', text: 'Gioco di riflessi in stanza: a turno si mette una carta e si schiaffeggia il mazzo con doppie o sandwich.' },
+      'chinchon-local': { icon: '♧', range: '2–4 giocatori', title: 'Chinchón', text: 'Su un solo telefono: ve lo passate a ogni turno o giocate contro i bot.' },
+      'poker-local': { icon: '♠', range: '2–9 giocatori', title: 'Poker', text: "Texas Hold'em con distribuzione automatica su un solo telefono, passandolo o contro i bot." },
+      'ratscrew-local': { icon: '✋', range: '2–6 giocatori', title: 'Egyptian Ratscrew', text: 'Una o due persone sullo stesso schermo, con i bot.' },
+    },
+    select: 'Scegli',
+    addFavorite: (name: string) => `Aggiungi ${name} ai giochi dell’inizio`,
+    removeFavorite: (name: string) => `Togli ${name} dai giochi dell’inizio`,
+  },
+  eu: {
+    decks: { spanish: { icon: '♧', title: 'Karta espainiarrak' }, english: { icon: '♠', title: 'Karta frantsesak' }, any: { icon: '✚', title: 'Edozein joko' } },
+    games: {
+      physical: { icon: '♧', range: '2–4 jokalari', title: 'Chinchón', text: 'Benetako kartekin jokatzeko markagailua, 2tik 4ra jokalari (6 arte nahi baduzue).' },
+      'physical-poker': { icon: '♠', range: '2–9 jokalari', title: 'Pokerra', text: 'Benetako kartak eta fitxa birtualak: gailu bakarrean edo bakoitza bere mugikorretik.' },
+      'physical-counter': { icon: '✚', range: '2–12 jokalari', title: 'Puntu-kontagailua', text: 'Edozein jokotarako: txandak, guztizkoak, aukerako helburua eta nork irabazten duen.' },
+      digital: { icon: '◈', range: '2–4 jokalari', title: 'Chinchón', text: 'Gonbidapen bidezko partida pribatua, 2tik 4ra jokalari.' },
+      'digital-poker': { icon: '♠', range: '2–9 jokalari', title: 'Pokerra', text: "Texas Hold'em gela pribatu batean: bakoitzak bere kartak ikusi eta bere mugikorretik apustu egiten du." },
+      'digital-ratscrew': { icon: '✋', range: '2–6 jokalari', title: 'Egyptian Ratscrew', text: 'Erreflexu-jokoa gelan: txandaka karta bat jarri eta pilari kolpea eman bikoitzekin edo ogitartekoekin.' },
+      'chinchon-local': { icon: '♧', range: '2–4 jokalari', title: 'Chinchón', text: 'Mugikor bakarrean: txanda bakoitzean pasatzen duzue edo boten aurka jokatzen duzue.' },
+      'poker-local': { icon: '♠', range: '2–9 jokalari', title: 'Pokerra', text: "Texas Hold'em banaketa automatikoarekin mugikor bakarrean, pasatuz edo boten aurka." },
+      'ratscrew-local': { icon: '✋', range: '2–6 jokalari', title: 'Egyptian Ratscrew', text: 'Pertsona bat edo bi pantaila berean, botekin.' },
+    },
+    select: 'Aukeratu',
+    addFavorite: (name: string) => `Gehitu ${name} hasierako jokoetara`,
+    removeFavorite: (name: string) => `Kendu ${name} hasierako jokoetatik`,
+  },
 }
 
 /** Nombre de un juego con su modo, para favoritos y ajustes. */

@@ -31,6 +31,32 @@ const copy = {
     fourColorHint: 'English deck: diamonds in blue and clubs in green, so they are easier to tell apart.',
     preview: 'Preview',
   },
+  it: {
+    title: 'Aspetto',
+    intro: 'Salvato nel tuo account: lo vedrai uguale su tutti i tuoi dispositivi.',
+    theme: 'Tema',
+    themes: { system: 'Sistema', dark: 'Scuro', light: 'Chiaro' } satisfies Record<Theme, string>,
+    felt: 'Panno del tavolo',
+    felts: { classic: 'Quello di ogni gioco', green: 'Verde', blue: 'Blu', red: 'Rosso', purple: 'Viola', charcoal: 'Antracite' } satisfies Record<Felt, string>,
+    cardBack: 'Dorso delle carte',
+    cardBacks: { classic: 'Lilla', red: 'Rosso', blue: 'Blu', green: 'Verde', black: 'Nero' } satisfies Record<CardBackStyle, string>,
+    fourColor: 'Mazzo a quattro colori',
+    fourColorHint: 'Mazzo francese: quadri in blu e fiori in verde, per distinguerli meglio.',
+    preview: 'Anteprima',
+  },
+  eu: {
+    title: 'Itxura',
+    intro: 'Zure kontuan gordeta: berdin ikusiko duzu zure gailu guztietan.',
+    theme: 'Gaia',
+    themes: { system: 'Sistemarena', dark: 'Iluna', light: 'Argia' } satisfies Record<Theme, string>,
+    felt: 'Mahai-oihala',
+    felts: { classic: 'Joko bakoitzarena', green: 'Berdea', blue: 'Urdina', red: 'Gorria', purple: 'Morea', charcoal: 'Ikatz-kolorea' } satisfies Record<Felt, string>,
+    cardBack: 'Karten atzealdea',
+    cardBacks: { classic: 'Lila', red: 'Gorria', blue: 'Urdina', green: 'Berdea', black: 'Beltza' } satisfies Record<CardBackStyle, string>,
+    fourColor: 'Lau koloreko sorta',
+    fourColorHint: 'Sorta frantsesa: diamanteak urdinez eta hirustak berdez, hobeto bereizteko.',
+    preview: 'Aurrebista',
+  },
 } as const
 
 /** Muestras de color de cada opción (las mismas que definen las variables de `styles.css`). */

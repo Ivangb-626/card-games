@@ -44,6 +44,46 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
     ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
+  it: {
+    title: 'Come si gioca',
+    chinchon: [
+      'Mazzo spagnolo da 40 carte con 2 jolly. Ogni giocatore ha 7 carte.',
+      'Nel tuo turno peschi una carta (dal mazzo o dagli scarti) e ne scarti un’altra.',
+      'Combinazioni: gruppi di 3 o 4 carte dello stesso valore, o scale di 3 o più dello stesso seme (il 7 e il fante sono consecutivi). I jolly valgono qualsiasi carta.',
+      'Chiudi quando hai al massimo una carta sciolta che valga 5 o meno (mai nel primo giro). Gli altri attaccano le loro carte alle tue combinazioni.',
+      'Ognuno somma le carte sciolte (figure 10, jolly 25). Chiudere senza carte sciolte toglie 10, e un chinchón (7 di fila dello stesso seme) toglie 50.',
+      'A 101 punti sei fuori, ma puoi rientrare tra una mano e l’altra. Vince l’ultimo che resta.',
+    ],
+    poker: [
+      "Texas Hold'em no limit: ogni giocatore riceve 2 carte e ne escono 5 sul tavolo (il flop di 3, il turn e il river).",
+      'Prima della distribuzione, i due giocatori a sinistra del bottone mettono il piccolo e il grande buio.',
+      'In ogni giro di puntate puoi passare la mano, fare check, vedere, puntare o rilanciare, e andare all-in.',
+      'Vince il piatto la migliore mano di 5 carte tra le tue 2 e le 5 del tavolo, o chi resta quando tutti gli altri passano.',
+      'Ordine delle mani, dalla più alta: scala colore, poker, full, colore, scala, tris, doppia coppia, coppia e carta alta.',
+      'Chi resta senza fiches è fuori (con carte vere può chiedere una ricarica). Vince chi finisce con tutte le fiches.',
+    ],
+    ratscrew: [...ratscrewCopy.it.rules],
+  },
+  eu: {
+    title: 'Nola jokatu',
+    chinchon: [
+      '40 kartako sorta espainiarra 2 jokerrekin. Jokalari bakoitzak 7 karta ditu.',
+      'Zure txandan karta bat hartzen duzu (sortatik edo baztertutakoetatik) eta beste bat baztertzen duzu.',
+      'Konbinazioak: balio bereko 3 edo 4 kartako taldeak, edo palo bereko 3 edo gehiagoko eskailerak (7a eta sota jarraian doaz). Jokerrek edozein karta ordezkatzen dute.',
+      'Ixten duzu gehienez 5 edo gutxiago balio duen karta solte bat duzunean (inoiz ez lehen itzulian). Besteek zure konbinazioetan lotzen dituzte beren kartak.',
+      'Bakoitzak bere karta solteak batzen ditu (irudiak 10, jokerra 25). Karta solterik gabe ixteak 10 kentzen ditu, eta chinchón batek (palo bereko 7 jarraian) 50.',
+      '101 puntura iristean kanpoan geratzen zara, baina txanden artean berriro sar zaitezke. Azkena geratzen denak irabazten du.',
+    ],
+    poker: [
+      "Mugarik gabeko Texas Hold'em: jokalari bakoitzak 2 karta jasotzen ditu eta 5 ateratzen dira mahaira (3ko flopa, turna eta riverra).",
+      'Banatu aurretik, botoiaren ezkerreko bi jokalariek itsu txikia eta handia jartzen dituzte.',
+      'Apustu-txanda bakoitzean erretira zaitezke, pasa, berdindu, apustu egin edo igo, eta all-in joan.',
+      '5 kartako eskurik onenak irabazten du potea, zure 2ekin eta mahaiko 5ekin, edo besteak erretiratzean geratzen denak.',
+      'Eskuen hurrenkera, altuenetik: koloreko eskailera, poker, full, kolorea, eskailera, hirukoa, bi bikote, bikotea eta karta altua.',
+      'Fitxarik gabe geratzen dena kanpoan dago (benetako kartekin berriz erostea eska dezake). Fitxa guztiekin amaitzen duenak irabazten du.',
+    ],
+    ratscrew: [...ratscrewCopy.eu.rules],
+  },
 }
 
 /** Reglas resumidas de un juego, plegables. */

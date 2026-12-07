@@ -1,9 +1,10 @@
-export type Language = 'es' | 'en'
+/** Castellano, inglés, italiano y euskera (estos dos desde la Fase 11, pendientes de revisión nativa). */
+export type Language = 'es' | 'en' | 'it' | 'eu'
 
-export const LANGUAGES: Language[] = ['es', 'en']
+export const LANGUAGES: Language[] = ['es', 'en', 'it', 'eu']
 
 export function isLanguage(value: unknown): value is Language {
-  return value === 'es' || value === 'en'
+  return LANGUAGES.includes(value as Language)
 }
 
 /** Idioma inicial: el guardado en el dispositivo y, si no hay, el primero del navegador que admitimos. */

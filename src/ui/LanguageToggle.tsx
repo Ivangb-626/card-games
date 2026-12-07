@@ -1,6 +1,6 @@
 import { LANGUAGES, type Language } from './language'
 
-const NAMES: Record<Language, string> = { es: 'Español', en: 'English' }
+const NAMES: Record<Language, string> = { es: 'Español', en: 'English', it: 'Italiano', eu: 'Euskara' }
 
 type Props = {
   language: Language

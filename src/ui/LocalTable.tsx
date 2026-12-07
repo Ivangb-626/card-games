@@ -145,6 +145,18 @@ const copy = {
     show: (name: string) => `I am ${name}: show my cards`,
     recap: 'Since your last turn:',
   },
+  it: {
+    pass: (name: string) => `Passa il telefono a ${name}`,
+    hint: 'Che nessun altro guardi lo schermo: stai per vedere le tue carte.',
+    show: (name: string) => `Sono ${name}: mostra le mie carte`,
+    recap: 'Dal tuo ultimo turno:',
+  },
+  eu: {
+    pass: (name: string) => `Pasa mugikorra ${name}(r)i`,
+    hint: 'Ez dezala beste inork pantaila begiratu: zure kartak ikusiko dituzu.',
+    show: (name: string) => `${name} naiz: erakutsi nire kartak`,
+    recap: 'Zure azken txandatik:',
+  },
 } as const
 
 /** Pantalla entre turnos de dos personas en el mismo dispositivo: tapa la mesa hasta que la siguiente la pide. */

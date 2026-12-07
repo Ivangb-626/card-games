@@ -14,6 +14,12 @@ describe('resolveInitialLanguage', () => {
     expect(resolveInitialLanguage(null, ['fr-FR', 'ES-mx', 'en'])).toBe('es')
   })
 
+  it('recognises Italian and Basque', () => {
+    expect(resolveInitialLanguage('eu', ['es-ES'])).toBe('eu')
+    expect(resolveInitialLanguage(null, ['it-IT', 'en'])).toBe('it')
+    expect(resolveInitialLanguage(null, ['eu-ES', 'es'])).toBe('eu')
+  })
+
   it('falls back to Spanish', () => {
     expect(resolveInitialLanguage(null, ['de-DE'])).toBe('es')
     expect(resolveInitialLanguage(null, [])).toBe('es')

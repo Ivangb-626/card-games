@@ -1,4 +1,4 @@
-import type { Language } from '../ui/language'
+import { isLanguage, type Language } from '../ui/language'
 import { readVariantPresets, type VariantPresets } from './variants'
 
 export const THEMES = ['system', 'dark', 'light'] as const
@@ -149,7 +149,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
   const legacyModes = saved.homeOrder === 'digital-first' ? ['digital', 'physical', 'local'] : null
   const legacyHidden = saved.hidePhysical === true ? ['physical'] : null
   return {
-    language: saved.language === 'es' || saved.language === 'en' ? saved.language : fallback.language,
+    language: isLanguage(saved.language) ? saved.language : fallback.language,
     animations: typeof saved.animations === 'boolean' ? saved.animations : fallback.animations,
     play: saved.play !== undefined ? readPlaySettings(saved.play) : fallback.play,
     access: saved.access !== undefined ? readAccessSettings(saved.access) : fallback.access,

@@ -93,14 +93,19 @@ const SUIT_GLYPHS: Record<PokerSuit, string> = { spades: '♠', hearts: '♥', d
 const RANK_NAMES: Record<Language, Record<number, string>> = {
   es: { 11: 'Jota', 12: 'Reina', 13: 'Rey', 14: 'As' },
   en: { 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' },
+  it: { 11: 'Fante', 12: 'Regina', 13: 'Re', 14: 'Asso' },
+  eu: { 11: 'Txanka', 12: 'Erregina', 13: 'Errege', 14: 'Bateko' },
 }
 
 const SUIT_NAMES: Record<Language, Record<PokerSuit, string>> = {
   es: { spades: 'picas', hearts: 'corazones', diamonds: 'diamantes', clubs: 'tréboles' },
   en: { spades: 'spades', hearts: 'hearts', diamonds: 'diamonds', clubs: 'clubs' },
+  it: { spades: 'picche', hearts: 'cuori', diamonds: 'quadri', clubs: 'fiori' },
+  eu: { spades: 'pikak', hearts: 'bihotzak', diamonds: 'diamanteak', clubs: 'hirustak' },
 }
 
 export function americanCardName(card: PokerCard, language: Language): string {
   const rank = RANK_NAMES[language][card.rank] ?? String(card.rank)
-  return language === 'es' ? `${rank} de ${SUIT_NAMES.es[card.suit]}` : `${rank} of ${SUIT_NAMES.en[card.suit]}`
+  const suit = SUIT_NAMES[language][card.suit]
+  return { es: `${rank} de ${suit}`, en: `${rank} of ${suit}`, it: `${rank} di ${suit}`, eu: `${suit} ${rank}` }[language]
 }

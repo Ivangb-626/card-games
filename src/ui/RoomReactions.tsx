@@ -20,6 +20,22 @@ const copy = {
     more: 'Sign in to get more reactions.',
     reacted: (name: string, emoji: string) => `${name} reacts ${emoji}`,
   },
+  it: {
+    open: 'Reagisci',
+    close: 'Chiudi le reazioni',
+    label: 'Reazioni rapide',
+    send: (emoji: string) => `Reagisci con ${emoji}`,
+    more: 'Accedi per avere più reazioni.',
+    reacted: (name: string, emoji: string) => `${name} reagisce ${emoji}`,
+  },
+  eu: {
+    open: 'Erreakzionatu',
+    close: 'Itxi erreakzioak',
+    label: 'Erreakzio azkarrak',
+    send: (emoji: string) => `Erreakzionatu ${emoji} honekin`,
+    more: 'Hasi saioa erreakzio gehiago izateko.',
+    reacted: (name: string, emoji: string) => `${name}: ${emoji}`,
+  },
 } as const
 
 /** Cada cuánto se recolocan las burbujas mientras hay alguna (por si la página se desplaza) y caducan. */
