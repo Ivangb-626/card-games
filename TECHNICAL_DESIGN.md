@@ -285,7 +285,8 @@ Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.
   - Ciegas que suben: al empezar la primera mano de cada tramo de 5, 10 o 20 manos, las ciegas se doblan (`raiseBlindsIfDue`). `blindsRaisedAt` evita doblarlas dos veces si se anula una mano. La mesa dice cuántas manos faltan (`handsUntilBlindsRise`).
   - Recompras con reparto (`rebuysAllowed`): las mismas peticiones y aprobaciones que en la mesa física.
   - Enseñar todas: en el showdown se ven todas las manos que llegan, como tras un all-in.
-  - Con cartas reales (mesa física y sala física) solo se ofrecen el ante y las ciegas que suben (`scoreboardPart`).
+  - Estructura de apuestas (`limit`, `limitCap`): sin límite, hasta el bote (la apuesta total no pasa de la apuesta vigente más el bote después de igualar) o fijas (`fixedBetSize`: 1 ciega grande en preflop y flop, 2 en turn y river; `FIXED_LIMIT_MAX_BETS` = 4 apuestas por calle, contando la ciega grande en el preflop). `pokerAvailableActions` da el mínimo y el máximo, y el all-in solo se permite si cabe en el límite. El bot y los controles de apuesta los respetan; con apuestas fijas hay un botón directo de subida.
+  - Con cartas reales (mesa física y sala física) solo se ofrecen la estructura de apuestas, el ante y las ciegas que suben (`scoreboardPart`).
 
 ## Combinaciones elegidas por el jugador (Chinchón online)
 

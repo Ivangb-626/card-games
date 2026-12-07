@@ -5,6 +5,7 @@ import {
   isClassic,
   POKER_ANTES,
   POKER_BLIND_INTERVALS,
+  POKER_LIMITS,
   MAX_FAVORITE_VARIANTS,
   MAX_VARIANT_NAME_LENGTH,
   sameVariants,
@@ -60,6 +61,14 @@ const copy = {
       doublePenaltyHint: 'Golpear sin motivo cuesta 2 cartas en lugar de 1.',
     },
     poker: {
+      limit: 'Apuestas',
+      limits: { 'no-limit': 'Sin límite', 'pot-limit': 'Hasta el bote', 'fixed-limit': 'Fijas' },
+      limitHints: {
+        'no-limit': 'Se puede apostar todo lo que se tenga.',
+        'pot-limit': 'Como mucho, el bote después de igualar.',
+        'fixed-limit': '1 ciega grande en preflop y flop, 2 en turn y river; como mucho 4 apuestas por calle.',
+      },
+      limitShort: { 'no-limit': '', 'pot-limit': 'Pot-limit', 'fixed-limit': 'Fixed-limit' },
       showAll: 'Enseñar todas en el showdown',
       showAllHint: 'Se ven todas las manos que llegan al final, no solo la ganadora.',
       ante: 'Ante',
@@ -111,6 +120,14 @@ const copy = {
       doublePenaltyHint: 'A wrong slap costs 2 cards instead of 1.',
     },
     poker: {
+      limit: 'Betting',
+      limits: { 'no-limit': 'No limit', 'pot-limit': 'Pot limit', 'fixed-limit': 'Fixed limit' },
+      limitHints: {
+        'no-limit': 'You can bet everything you have.',
+        'pot-limit': 'At most, the pot after calling.',
+        'fixed-limit': '1 big blind preflop and on the flop, 2 on the turn and river; at most 4 bets per street.',
+      },
+      limitShort: { 'no-limit': '', 'pot-limit': 'Pot limit', 'fixed-limit': 'Fixed limit' },
       showAll: 'Show every hand at showdown',
       showAllHint: 'Every hand that reaches the end is shown, not just the winner.',
       ante: 'Ante',
@@ -136,7 +153,7 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
   if (game === 'chinchon') return { ...CLASSIC_VARIANTS.chinchon, eliminationScore: (value as ChinchonVariants).eliminationScore } as GameVariants[G]
   if (game === 'poker') {
     const poker = value as PokerVariants
-    return { ...CLASSIC_VARIANTS.poker, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
+    return { ...CLASSIC_VARIANTS.poker, limit: poker.limit, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
   }
   return value
 }
@@ -148,7 +165,7 @@ export function describeVariants<G extends VariantGame>(game: G, variants: GameV
   if (game === 'poker') {
     const k = t.poker
     const v = variants as PokerVariants
-    return [v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
+    return [v.limit !== 'no-limit' && k.limitShort[v.limit], v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
       .filter(Boolean).join(' · ')
   }
   if (game === 'ratscrew') {
@@ -286,6 +303,16 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   </label>
                 </>
               )}
+              <fieldset className="variants-choice">
+                <legend>{t.poker.limit}</legend>
+                {POKER_LIMITS.map((limit) => (
+                  <label key={limit} className="variants-chip" title={t.poker.limitHints[limit]}>
+                    <input type="radio" name={`${id}-limit`} checked={(value as PokerVariants).limit === limit} onChange={() => onChange({ ...(value as PokerVariants), limit } as GameVariants[G])} />
+                    <span>{t.poker.limits[limit]}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.poker.limitHints[(value as PokerVariants).limit]}</small>
+              </fieldset>
               <fieldset className="variants-choice">
                 <legend>{t.poker.ante}</legend>
                 {POKER_ANTES.map((ante) => (

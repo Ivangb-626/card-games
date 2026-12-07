@@ -59,7 +59,9 @@ export function choosePokerBotAction(state: PokerState, botId: string, hole: Pok
     if (!raise) return null
     const target = Math.round(hand.currentBet + Math.max(state.config.bigBlind, (pot + toCall) * fraction))
     const to = Math.min(raise.max, Math.max(raise.min, target))
-    return to >= raise.max ? { type: 'all-in' } : { type: raise.kind, to }
+    // Llegar al máximo solo es all-in si el máximo es todo su stack: con límite de apuesta puede ser menos.
+    const allIn = hand.seats[botId].bet + (state.players.find((player) => player.id === botId)?.stack ?? 0)
+    return to >= raise.max && raise.max === allIn ? { type: 'all-in' } : { type: raise.kind, to }
   }
 
   if (toCall === 0) {

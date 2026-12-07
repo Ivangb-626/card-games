@@ -130,7 +130,7 @@ describe('digital poker showdown', () => {
   })
 
   it('shows every hand that reaches the showdown with the show-all variant', () => {
-    const started = startDigitalPoker(seats, 'ana', undefined, Math.random, [], false, { showAll: true, ante: 'none', risingBlinds: 0, rebuys: false })
+    const started = startDigitalPoker(seats, 'ana', undefined, Math.random, [], false, { limit: 'no-limit', showAll: true, ante: 'none', risingBlinds: 0, rebuys: false })
     if (!started.ok) throw new Error(started.error)
     let state = rig(started.state, { beto: 'Ah Ad', carla: 'Kh Kd', ana: '2c 7d' }, '3s 8h 9c Jd 4s')
     state = act(state, 'ana', { type: 'fold' })

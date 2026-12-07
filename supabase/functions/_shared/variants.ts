@@ -50,7 +50,12 @@ export type PokerAnte = (typeof POKER_ANTES)[number]
 export const POKER_BLIND_INTERVALS = [0, 5, 10, 20] as const
 export type PokerBlindInterval = (typeof POKER_BLIND_INTERVALS)[number]
 
+/** Estructura de apuestas: sin límite (la clásica), hasta el bote o con apuestas fijas. */
+export const POKER_LIMITS = ['no-limit', 'pot-limit', 'fixed-limit'] as const
+export type PokerLimit = (typeof POKER_LIMITS)[number]
+
 export type PokerVariants = {
+  limit: PokerLimit
   /** En el showdown se enseñan todas las manos que llegan, no solo la ganadora (solo con reparto). */
   showAll: boolean
   ante: PokerAnte
@@ -60,6 +65,7 @@ export type PokerVariants = {
 }
 
 export const CLASSIC_POKER: PokerVariants = {
+  limit: 'no-limit',
   showAll: false,
   ante: 'none',
   risingBlinds: 0,
@@ -109,6 +115,7 @@ export function readPokerVariants(value: unknown): PokerVariants {
   if (!isRecord(value)) return CLASSIC_POKER
   const flag = (key: 'showAll' | 'rebuys') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_POKER[key]
   return {
+    limit: POKER_LIMITS.find((limit) => limit === value.limit) ?? CLASSIC_POKER.limit,
     showAll: flag('showAll'),
     ante: POKER_ANTES.find((ante) => ante === value.ante) ?? CLASSIC_POKER.ante,
     risingBlinds: POKER_BLIND_INTERVALS.find((interval) => interval === value.risingBlinds) ?? CLASSIC_POKER.risingBlinds,

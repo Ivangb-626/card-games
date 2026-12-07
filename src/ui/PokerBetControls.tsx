@@ -48,6 +48,7 @@ const copy = {
     raiseTo: (amount: number) => `Subir a ${amount}`,
     missing: (amount: number) => `Faltan ${amount} para igualar`,
     minRaise: (amount: number) => `La subida mínima es hasta ${amount}`,
+    maxRaise: (amount: number) => `Como mucho puedes llegar a ${amount}`,
     onlyCall: 'Ahora no se puede subir',
     typeAmount: (min: number, max: number) => `O escribe tu apuesta total (de ${min} a ${max})`,
   },
@@ -81,6 +82,7 @@ const copy = {
     raiseTo: (amount: number) => `Raise to ${amount}`,
     missing: (amount: number) => `${amount} more to call`,
     minRaise: (amount: number) => `The minimum raise is to ${amount}`,
+    maxRaise: (amount: number) => `You can go up to ${amount} at most`,
     onlyCall: 'You cannot raise now',
     typeAmount: (min: number, max: number) => `Or type your total bet (${min} to ${max})`,
   },
@@ -106,6 +108,7 @@ export type ChipBetDecision =
   | { kind: 'action'; action: PokerBettingAction }
   | { kind: 'missing'; amount: number }
   | { kind: 'min-raise'; amount: number }
+  | { kind: 'max-raise'; amount: number }
   | { kind: 'only-call' }
 
 /** Qué jugada forman las fichas puestas: `putting` se suma a lo que el jugador ya tiene en la calle. */
@@ -119,12 +122,15 @@ export function chipBetDecision(
   if (putting <= 0) return null
   const to = seatBet + putting
   if (putting >= stack) {
-    return to > currentBet && !available.canAllIn ? { kind: 'only-call' } : { kind: 'action', action: { type: 'all-in' } }
+    // Con límite de apuesta, ir con todo puede pasarse del máximo.
+    if (to > currentBet && !available.canAllIn) return available.raise ? { kind: 'max-raise', amount: available.raise.max } : { kind: 'only-call' }
+    return { kind: 'action', action: { type: 'all-in' } }
   }
   if (to < currentBet) return { kind: 'missing', amount: currentBet - to }
   if (to === currentBet) return { kind: 'action', action: { type: 'call' } }
   if (!available.raise) return { kind: 'only-call' }
   if (to < available.raise.min) return { kind: 'min-raise', amount: available.raise.min }
+  if (to > available.raise.max) return { kind: 'max-raise', amount: available.raise.max }
   return { kind: 'action', action: { type: available.raise.kind, to } }
 }
 
@@ -192,6 +198,7 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   })()
   const hint = decision?.kind === 'missing' ? t.missing(decision.amount)
     : decision?.kind === 'min-raise' ? t.minRaise(decision.amount)
+    : decision?.kind === 'max-raise' ? t.maxRaise(decision.amount)
     : decision?.kind === 'only-call' ? t.onlyCall
     : null
 
@@ -221,14 +228,16 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   const raise = available.raise
   const typedTo = Number(typed)
   const typedValid = raise !== null && typed !== '' && Number.isSafeInteger(typedTo) && typedTo >= raise.min
+  // Por encima del máximo se apuesta el máximo: es all-in solo si el máximo es todo lo que tiene.
+  const typedCapped = raise ? Math.min(typedTo, raise.max) : typedTo
   const typedAction: PokerBettingAction | null = !typedValid || !raise ? null
-    : typedTo >= raise.max ? { type: 'all-in' } : { type: raise.kind, to: typedTo }
+    : typedCapped === seatBet + stack ? { type: 'all-in' } : { type: raise.kind, to: typedCapped }
   const typedLabel = !typedAction ? null
     : typedAction.type === 'all-in' ? t.allIn(seatBet + stack)
-    : typedAction.type === 'bet' ? t.betTo(typedTo) : t.raiseTo(typedTo)
+    : typedAction.type === 'bet' ? t.betTo(typedCapped) : t.raiseTo(typedCapped)
   const submitTyped = () => {
     if (!typedAction) return
-    pay(typedAction, typedAction.type === 'all-in' ? stack : typedTo - seatBet)
+    pay(typedAction, typedAction.type === 'all-in' ? stack : typedCapped - seatBet)
   }
 
   return (
@@ -345,7 +354,19 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
         {main?.label ?? hint}
       </button>
 
-      {raise && (
+      {/* Con apuestas fijas solo hay un importe posible: un botón en lugar de escribirlo. */}
+      {raise && raise.min === raise.max && (
+        <div className="poker-bet-amount">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => pay(raise.max === seatBet + stack ? { type: 'all-in' } : { type: raise.kind, to: raise.max }, raise.max - seatBet)}
+          >
+            {raise.max === seatBet + stack ? t.allIn(raise.max) : raise.kind === 'bet' ? t.betTo(raise.max) : t.raiseTo(raise.max)}
+          </button>
+        </div>
+      )}
+      {raise && raise.min < raise.max && (
         <form className="poker-bet-amount" onSubmit={(event) => { event.preventDefault(); submitTyped() }}>
           <label htmlFor="poker-bet-amount">{t.typeAmount(raise.min, raise.max)}</label>
           <div>

@@ -726,7 +726,7 @@ describe('poker hand actions and large stacks', () => {
 })
 
 describe('poker variants', () => {
-  const classic = { showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false }
+  const classic = { limit: 'no-limit' as const, showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false }
 
   it('takes an ante from every player into the pot without counting it as a bet', () => {
     const state = unwrap(startPokerGame(seats, 'ana', { startingStack: 1000, smallBlind: 10, bigBlind: 20 }, 'digital', { ...classic, ante: 'small' }))
@@ -766,5 +766,45 @@ describe('poker variants', () => {
     const requested = act(withRebuys, 'beto', { type: 'request-rebuy' })
     const approved = act(requested, 'ana', { type: 'approve-rebuy', playerId: 'beto' })
     expect(approved.players.find((player) => player.id === 'beto')).toMatchObject({ status: 'playing', stack: 1000, rebuys: 1 })
+  })
+})
+
+describe('poker betting limits', () => {
+  const variants = (limit: 'pot-limit' | 'fixed-limit') => ({ limit, showAll: false, ante: 'none' as const, risingBlinds: 0 as const, rebuys: false })
+  const config = { startingStack: 1000, smallBlind: 10, bigBlind: 20 }
+
+  it('caps a pot-limit raise at the pot after calling', () => {
+    const state = unwrap(startPokerGame(seats, 'ana', config, 'digital', variants('pot-limit')))
+    const actor = state.hand!.activePlayerId!
+    // Bote 30 (ciegas); para igualar 20; máximo: 20 + 30 + 20 = 70.
+    expect(pokerAvailableActions(state, actor)!.raise).toEqual({ kind: 'raise', min: 40, max: 70 })
+    expect(pokerAvailableActions(state, actor)!.canAllIn).toBe(false)
+    expect(errorOf(state, actor, { type: 'raise', to: 80 })).toBe('invalid-amount')
+    expect(errorOf(state, actor, { type: 'all-in' })).toBe('invalid-amount')
+    expect(errorOf(state, actor, { type: 'raise', to: 70 })).toBeNull()
+  })
+
+  it('only allows the fixed bet size and caps each street at four bets', () => {
+    let state = unwrap(startPokerGame(seats, 'ana', config, 'digital', variants('fixed-limit')))
+    const first = state.hand!.activePlayerId!
+    expect(pokerAvailableActions(state, first)!.raise).toEqual({ kind: 'raise', min: 40, max: 40 })
+    expect(errorOf(state, first, { type: 'raise', to: 60 })).toBe('invalid-amount')
+    state = act(state, first, { type: 'raise', to: 40 })
+    state = act(state, state.hand!.activePlayerId!, { type: 'raise', to: 60 })
+    state = act(state, state.hand!.activePlayerId!, { type: 'raise', to: 80 })
+    // Ciega grande y tres subidas: ya no se puede subir más en esta calle.
+    expect(pokerAvailableActions(state, state.hand!.activePlayerId!)!.raise).toBeNull()
+  })
+
+  it('doubles the fixed bet on the turn', () => {
+    let state = unwrap(startPokerGame(seats.slice(0, 2), 'ana', config, 'digital', variants('fixed-limit')))
+    for (let street = 0; street < 2; street += 1) {
+      const actor = state.hand!.activePlayerId!
+      const available = pokerAvailableActions(state, actor)!
+      state = act(state, actor, available.canCheck ? { type: 'check' } : { type: 'call' })
+      state = act(state, state.hand!.activePlayerId!, { type: 'check' })
+    }
+    expect(state.hand!.street).toBe('turn')
+    expect(pokerAvailableActions(state, state.hand!.activePlayerId!)!.raise).toEqual({ kind: 'bet', min: 40, max: 40 })
   })
 })

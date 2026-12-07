@@ -308,6 +308,38 @@ function needsAction(hand: PokerHand, id: string): boolean {
 }
 
 /** Una subida reabre la apuesta si el jugador no ha actuado o le han subido al menos una subida completa. */
+/** Apuestas como mucho por calle con apuestas fijas: la apuesta y tres subidas. En el preflop, la ciega grande es la primera. */
+export const FIXED_LIMIT_MAX_BETS = 4
+
+/** Tamaño de la apuesta fija de la calle: una ciega grande en el preflop y el flop, dos en el turn y el river. */
+export function fixedBetSize(state: Pick<PokerState, 'config'>, street: PokerStreet): number {
+  return street === 'preflop' || street === 'flop' ? state.config.bigBlind : state.config.bigBlind * 2
+}
+
+/**
+ * Tope de la apuesta total de un jugador en la calle según la estructura de apuestas, sin contar su stack.
+ * Sin límite, ninguno. Hasta el bote: el bote después de igualar. Fijas: la apuesta vigente más la apuesta fija, o la
+ * vigente si ya se ha llegado al máximo de apuestas de la calle.
+ */
+function limitCap(state: PokerState, playerId: string): number {
+  const hand = state.hand!
+  const limit = pokerVariantsOf(state).limit
+  if (limit === 'no-limit') return Infinity
+  const seat = hand.seats[playerId]
+  if (limit === 'pot-limit') {
+    const pot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
+    return hand.currentBet + pot + (hand.currentBet - seat.bet)
+  }
+  let highest = hand.street === 'preflop' ? state.config.bigBlind : 0
+  let bets = hand.street === 'preflop' ? 1 : 0
+  for (const action of hand.actions ?? []) {
+    if (action.street !== hand.street || action.to <= highest) continue
+    highest = action.to
+    bets += 1
+  }
+  return bets >= FIXED_LIMIT_MAX_BETS ? hand.currentBet : hand.currentBet + fixedBetSize(state, hand.street)
+}
+
 function canReopen(hand: PokerHand, id: string): boolean {
   const actedAt = hand.seats[id].actedAt
   return actedAt === null || hand.currentBet - actedAt >= hand.minRaise
@@ -594,6 +626,7 @@ function applyBetting(state: PokerState, playerId: string, action: PokerBettingA
       const maxTo = seat.bet + player.stack
       const to = action.type === 'all-in' ? maxTo : action.to
       if (!isTableAmount(to) || to > maxTo) return 'invalid-amount'
+      const cap = limitCap(state, playerId)
       if (to <= hand.currentBet) {
         // Un all-in que no supera la apuesta vigente es un call por menos.
         if (action.type !== 'all-in') return 'invalid-amount'
@@ -601,6 +634,9 @@ function applyBetting(state: PokerState, playerId: string, action: PokerBettingA
         break
       }
       if (!canReopen(hand, playerId) || !othersCanAct(hand, playerId)) return 'cannot-raise'
+      // Con límite, no se puede pasar del tope; con apuestas fijas, se sube justo la apuesta fija (o all-in por menos).
+      if (to > cap) return 'invalid-amount'
+      if (pokerVariantsOf(state).limit === 'fixed-limit' && to < cap && to < maxTo) return 'invalid-amount'
       const raise = to - hand.currentBet
       if (raise < hand.minRaise && to < maxTo) return 'invalid-amount'
       putChips(state, playerId, to - seat.bet)
@@ -622,15 +658,19 @@ export function pokerAvailableActions(state: PokerState, playerId: string): Poke
   const seat = hand.seats[playerId]
   const stack = findPlayer(state, playerId)!.stack
   const toCall = hand.currentBet - seat.bet
-  const maxTo = seat.bet + stack
+  const allInTo = seat.bet + stack
+  const cap = limitCap(state, playerId)
+  const maxTo = Math.min(allInTo, cap)
   const canRaise = maxTo > hand.currentBet && canReopen(hand, playerId) && othersCanAct(hand, playerId)
+  const fixed = pokerVariantsOf(state).limit === 'fixed-limit'
   return {
     canCheck: toCall === 0,
     callAmount: toCall > 0 ? Math.min(toCall, stack) : 0,
     raise: canRaise
-      ? { kind: hand.currentBet === 0 ? 'bet' : 'raise', min: Math.min(hand.currentBet + hand.minRaise, maxTo), max: maxTo }
+      ? { kind: hand.currentBet === 0 ? 'bet' : 'raise', min: fixed ? maxTo : Math.min(hand.currentBet + hand.minRaise, maxTo), max: maxTo }
       : null,
-    canAllIn: stack > 0 && (maxTo <= hand.currentBet || canRaise),
+    // All-in solo si cabe en el límite (o si no llega ni a igualar).
+    canAllIn: stack > 0 && (allInTo <= hand.currentBet || (canRaise && allInTo <= cap)),
   }
 }
 

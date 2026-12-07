@@ -1196,6 +1196,7 @@ a.button.primary { color: #17191f; }
 .variants-toggle:has(input:disabled) { cursor: default; opacity: .55; }
 .variants-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .variants-choice legend { width: 100%; margin-bottom: 6px; font-weight: 600; }
+.variants-choice-hint { width: 100%; }
 .variants-chip { position: relative; cursor: pointer; }
 .variants-chip input { position: absolute; opacity: 0; }
 .variants-chip span { display: inline-block; min-height: 40px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; }

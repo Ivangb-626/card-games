@@ -252,7 +252,7 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
     - [x] Reglas en directo en la sala de espera: el anfitrión las publica en la sala (migración `20261207130000_room_variants.sql`, `set_room_variants`) y los demás ven cada cambio.
     - [x] 7.3 Egyptian Ratscrew (motor, bot, Edge Function, sala y modo local). «Suma 10» solo con números y el as vale 1; «arriba y abajo» desde 3 cartas; con la penalización de 2 cartas, quien solo tiene una paga esa.
     - [x] 7.4 Póker sencillo: enseñar todas las manos que llegan al showdown, ante (½ o 1 ciega pequeña, sube con las ciegas), ciegas que se doblan cada 5, 10 o 20 manos y recompras en el digital como en la mesa física. Con cartas reales solo se ofrecen el ante y las ciegas que suben.
-    - [ ] 7.5 Póker con límites: pot-limit y fixed-limit.
+    - [x] 7.5 Póker con límites: pot-limit (como mucho el bote después de igualar; el campo de apuesta muestra el máximo) y fixed-limit (1 ciega grande en preflop y flop, 2 en turn y river, como mucho 4 apuestas por calle). También con cartas reales.
     - [ ] 7.6 Póker short deck.
     - [ ] 7.7 Póker Omaha.
 - [x] Limpieza automática de las salas caducadas en la base de datos: cada hora, las que caducaron hace más de 3 horas (migración `20261207120000_cleanup_expired_rooms.sql`, aplicada en producción el 2026-12-07).
