@@ -50,7 +50,7 @@ El MVP se centra en experiencia de usuario, representación visual de cartas, ga
 | Historial técnico | Cada acción válida se guarda cronológicamente con jugador, tipo, datos, versión y fecha. Cada ronda conserva checkpoints para deshacer sin alterar el historial original. |
 | Datos históricos | Sin estadísticas ni historial de producto por ahora. |
 | Plataforma | Web responsive, con PWA para el modo físico sin red. |
-| Idiomas | Español e inglés inicialmente. |
+| Idiomas | Español e inglés; italiano y euskera desde la Fase 11 (pendientes de revisión nativa). |
 | Accesibilidad | Prácticas básicas desde el inicio: teclado, contraste y navegación clara. |
 | Alcance inicial | MVP centrado en una interfaz funcional y cuidada, cartas, galería y mecánicas básicas. |
 | Estética | Moderna, inspirada en Balatro, Marvel Snap y Hearthstone, sin copiar identidades, activos ni elementos reconocibles. |

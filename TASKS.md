@@ -270,12 +270,12 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 - [x] ⚠️ Temporizador de turno opcional, activable al crear la partida (30, 60 o 90 s; al agotarse juega la máquina).
 - [x] Pantalla siempre encendida mientras hay una partida abierta, desactivable en Ajustes.
 - [x] Sonidos sintetizados, desactivables en Ajustes.
-- [ ] Cartas grandes, alto contraste y modo para daltonismo.
-- [ ] Contador genérico de puntos en Contadores, para cualquier juego.
+- [x] Cartas grandes, alto contraste y modo para daltonismo (para todos, también invitados; el modo daltonismo escribe el palo en cada carta, fuerza la baraja inglesa a cuatro colores y usa azul y naranja).
+- [x] Contador genérico de puntos en Contadores, para cualquier juego (nombre del juego, rondas con historial, objetivo opcional, gana el que más o el que menos, puntos negativos opcionales).
 - [x] Sorteo de quién reparte e indicador de repartidor rotativo: en Chinchón y póker al empezar, con animación; en el marcador de Contadores, con botón e indicador.
 - [x] Reacciones rápidas predefinidas en las salas, sin chat libre; más reacciones con la sesión iniciada (6 + 6, burbuja de 3 s sobre el asiento, una cada 2 s por persona, por difusión de Realtime sin guardar nada).
 - [x] Compartir el resultado final como imagen, sin guardarlo (lienzo con la clasificación; menú de compartir del móvil o descarga).
-- [ ] Nuevos idiomas: italiano y euskera.
+- [x] Nuevos idiomas: italiano y euskera (traducidos por el agente; ⚠️ pendientes de revisión nativa).
 - [ ] ⚠️ Cuarto modo del inicio, «Aprender»: tutorial interactivo y práctica con pistas.
 - [ ] Galería de cartas dentro del modo «Aprender» (antes en la Fase 1).
 

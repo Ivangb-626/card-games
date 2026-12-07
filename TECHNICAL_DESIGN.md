@@ -316,6 +316,14 @@ Decisiones del 2026-12-07.
 - ⚠️ Temporizador de turno (`turnTimer`: 30, 60 o 90 s; Chinchón y póker con reparto, no el Ratscrew). Los adaptadores de `engines.ts` guardan `turnStartedAt` al cambiar de turno (`stampTurn`). Si el turno se agota, `nextBotMove` juega por esa persona como el bot normal. La mesa muestra la cuenta atrás (`useTurnCountdown`) y, al llegar a cero, cualquiera de la sala pide `bot-step`. El servidor decide con su propio reloj.
 - Sorteo de quién empieza: en el Chinchón, `drawForStarter` (empieza la carta más alta, sin comodines). En el póker, `drawForButton` (la carta más alta se queda el botón). `StartDrawReveal` lo enseña una vez al empezar. En Contadores, el marcador del Chinchón tiene «Sortear quién reparte» (`drawDealer`) y el repartidor rota a la izquierda en cada ronda (`nextDealer`).
 
+## Accesibilidad, idiomas y contador genérico (Fase 11)
+
+Decisiones del 2026-12-07.
+
+- Accesibilidad (`AppSettings.access`): cartas grandes, alto contraste y modo para daltonismo, para todos (también invitados). Se aplican como clases de `<html>` (`large-cards`, `high-contrast`, `color-blind`). El modo daltonismo escribe la inicial del palo en cada carta (`.cb-suit`), fuerza `data-card-face='four-color'` en la baraja inglesa y cambia los avisos verde/rojo por azul/naranja.
+- Idiomas: `Language = 'es' | 'en' | 'it' | 'eu'`. Cada objeto de textos tiene los cuatro bloques y TypeScript avisa si falta alguno. El idioma inicial sale de lo guardado o del navegador (`resolveInitialLanguage`); si no, castellano. El italiano y el euskera los tradujo el agente y están pendientes de revisión nativa.
+- Contador genérico (`src/domain/genericCounter.ts`, `GenericCounter`, ruta `fisico/contador`, grupo de baraja `any`): nombre del juego opcional, 2 o más jugadores, rondas con historial y deshacer la última, objetivo opcional, gana el que más o el que menos puntos y puntos negativos opcionales. Se guarda en el dispositivo y funciona sin conexión.
+
 ## Combinaciones elegidas por el jugador (Chinchón online)
 
 Decisión del 2026-12-07: la mano no se agrupa sola. Solo se juntan las combinaciones que ata el jugador; el resto de cartas quedan sueltas (`manualArrangement`) y los puntos sueltos que se muestran son los de esa mano. Antes, el resto se repartía solo de la forma que dejaba menos puntos, y al robar una carta el comodín podía cambiar de combinación sin que el jugador lo pidiera.
