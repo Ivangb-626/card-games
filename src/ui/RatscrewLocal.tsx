@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
+import { ratscrewEngine } from '../domain/engines'
+import type { EngineContext, MatchSeat } from '../domain/gameEngine'
 import {
-  applyRatscrewAction,
   CLAIM_DELAY_MS,
   isMachinePlayer,
-  nextRatscrewBotMove,
   RATSCREW_MAX_PLAYERS,
   ratscrewPublicView,
-  startRatscrew,
   type RatscrewAction,
-  type RatscrewPlayer,
   type RatscrewState,
 } from '../domain/ratscrew'
 import { HowToPlay } from './HowToPlay'
@@ -18,6 +16,8 @@ import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 /** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
 const BOT_PLAY_MS = 750
 const NOTICE_MS = 1800
+
+const context = (): EngineContext => ({ now: Date.now(), random: Math.random })
 
 const copy = {
   es: {
@@ -69,20 +69,20 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
   const [notice, setNotice] = useState<string | null>(null)
   const total = setup.humans + setup.bots
 
-  const players = (): RatscrewPlayer[] => [
+  const players = (): MatchSeat[] => [
     ...Array.from({ length: setup.humans }, (_, index) => ({ id: `human-${index + 1}`, name: setup.names[index].trim() || t.defaultName(index + 1) })),
     ...Array.from({ length: setup.bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true as const })),
   ]
 
   const begin = () => {
-    const started = startRatscrew(players(), Math.random, Date.now())
+    const started = ratscrewEngine.start(players(), {}, context())
     if (started.ok) setState(started.state)
   }
 
   const act = (playerId: string, action: RatscrewAction) => {
     setState((current) => {
       if (!current) return current
-      const result = applyRatscrewAction(current, playerId, action, Date.now())
+      const result = ratscrewEngine.apply(current, playerId, action, context())
       if (!result.ok) {
         if (result.error === 'too-late') setNotice(r.tooLate)
         return current
@@ -95,7 +95,7 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
   useEffect(() => {
     if (!state || state.phase === 'finished') return
     const now = Date.now()
-    const move = nextRatscrewBotMove(state, now)
+    const move = ratscrewEngine.nextBotMove(state, { now, random: Math.random }, [])
     let delay: number | null = null
     let run: (() => void) | null = null
     if (move && 'wait' in move) {
@@ -103,7 +103,7 @@ export function RatscrewLocal({ language, defaultName }: { language: Language; d
       run = () => setState((current) => current ? { ...current } : current)
     } else if (move) {
       delay = move.action.type === 'play' ? BOT_PLAY_MS : 0
-      run = () => act(move.botId, move.action)
+      run = () => act(move.actorId, move.action)
     } else if (state.phase === 'claim' && state.claimAt !== null && !isMachinePlayer(state, state.claimantId)) {
       // Una persona gana el desafío: el montón se recoge solo tras la espera en la que aún se puede golpear.
       delay = Math.max(0, state.claimAt + CLAIM_DELAY_MS - now)

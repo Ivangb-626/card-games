@@ -702,3 +702,25 @@ describe('poker chips', () => {
     expect(new Set(CHIP_DENOMINATIONS.map((value) => CHIP_COLORS[value])).size).toBe(CHIP_DENOMINATIONS.length)
   })
 })
+
+describe('poker hand actions and large stacks', () => {
+  it('records each betting move of the hand, with the bet it leaves on the street', () => {
+    let state = start()
+    const first = state.hand!.activePlayerId!
+    state = unwrap(applyPokerAction(state, first, { type: 'raise', to: 60 }, 0))
+    const second = state.hand!.activePlayerId!
+    state = unwrap(applyPokerAction(state, second, { type: 'fold' }, 0))
+    expect(state.hand!.actions).toEqual([
+      { playerId: first, type: 'raise', to: 60, street: 'preflop' },
+      { playerId: second, type: 'fold', to: expect.any(Number), street: 'preflop' },
+    ])
+  })
+
+  it('accepts bets above the configuration cap once someone has won that many chips', () => {
+    let state = start(seats.slice(0, 2), { startingStack: 10_000_000, smallBlind: 10, bigBlind: 20 })
+    state = { ...state, players: state.players.map((player) => ({ ...player, stack: player.stack * 2 })) }
+    const actor = state.hand!.activePlayerId!
+    const raised = applyPokerAction(state, actor, { type: 'raise', to: 15_000_000 }, 0)
+    expect(raised.ok).toBe(true)
+  })
+})

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { physicalPokerScoreboard } from '../domain/engines'
+import type { EngineContext } from '../domain/gameEngine'
 import {
-  applyPokerAction,
   canUndo,
   DEFAULT_POKER_CONFIG,
   isValidPokerConfig,
@@ -14,7 +15,6 @@ import {
   POKER_MAX_REASON_LENGTH,
   POKER_MIN_PLAYERS,
   POKER_UNDO_WINDOW_MS,
-  startPokerGame,
   type PokerAction,
   type PokerError,
   type PokerPlayer,
@@ -35,6 +35,7 @@ import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { chipsForFlight, flyChips } from './pokerChipVisuals'
 import { PokerHandSummary } from './PokerHandSummary'
+import { PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
 
@@ -52,6 +53,9 @@ type Dialog =
   | { kind: 'adjust'; playerId: string }
   | { kind: 'correct-bet'; playerId: string }
 type Step = [actorId: string, action: PokerAction]
+
+/** En la mesa física no se reparte: el motor solo necesita la hora, para el plazo de deshacer. */
+const engineContext = (): EngineContext => ({ now: Date.now(), random: Math.random })
 
 function parseChips(value: string): number {
   return value.trim() === '' ? Number.NaN : Number(value)
@@ -172,7 +176,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     if (!game) return false
     let next = game
     for (const [actorId, action] of steps) {
-      const result = applyPokerAction(next, actorId, action, Date.now())
+      const result = physicalPokerScoreboard.apply(next, actorId, action, engineContext())
       if (!result.ok) {
         setActionError(result.error)
         return false
@@ -213,7 +217,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     const config = pokerConfigFor(parseChips(configDraft.startingStack), parseChips(configDraft.smallBlind))
     if (!isValidPokerConfig(config)) return setSetupError('config')
     const seats = cleaned.map((name) => ({ id: crypto.randomUUID(), name }))
-    const result = startPokerGame(seats, seats[0].id, config, 'physical')
+    const result = physicalPokerScoreboard.start({ seats, hostId: seats[0].id, config })
     if (!result.ok) return setSetupError('config')
     setSetupError(null)
     setActionError(null)
@@ -241,7 +245,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     const seats = game.players.filter((player) => player.status !== 'expelled').map((player) => ({ id: player.id, name: player.name }))
     const hostId = seats.some((seat) => seat.id === game.hostId) ? game.hostId : seats[0]?.id
     const config = isValidPokerConfig(game.config) ? game.config : pokerConfigFor(game.config.startingStack, game.config.smallBlind)
-    const result = startPokerGame(seats, hostId ?? '', config, 'physical')
+    const result = physicalPokerScoreboard.start({ seats, hostId: hostId ?? '', config })
     if (!result.ok) {
       setActionError(result.error)
       return
@@ -559,12 +563,14 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
     const seat = hand?.seats[player.id]
     if (seat?.folded) badges.push({ label: t.folded })
     else if (seat?.allIn) badges.push({ label: t.allInBadge, tone: 'is-allin' })
+    const acted = streetActionBadge(t, game.hand, player.id)
+    if (acted) badges.push({ label: acted, tone: 'is-acted' })
     if (player.status === 'busted') badges.push({ label: t.busted, tone: 'is-busted' })
     return badges
   }
 
   const awardPreview = reviewingAward
-    ? applyPokerAction(game, game.hostId, { type: 'award-pots', winners: awardWinners }, Date.now())
+    ? physicalPokerScoreboard.apply(game, game.hostId, { type: 'award-pots', winners: awardWinners }, engineContext())
     : null
 
   const startHandButton = (
@@ -696,6 +702,7 @@ export function PhysicalPokerTable({ language, defaultName }: { language: Langua
             })}
           </ul>
 
+          <PokerLastAction t={t} hand={game.hand} nameOf={nameOf} />
           {game.phase === 'betting' && activePlayer && available && !game.paused && (
             <section className="poker-actions" aria-labelledby="poker-turn">
               <h2 id="poker-turn" aria-live="polite">{t.turnOf(activePlayer.name)} <small>{t.passDevice}</small></h2>

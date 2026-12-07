@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, TouchEvent, WheelEvent } from 'react'
 import {
-  adjustRoundScore,
   canCloseRound,
   canRejoin,
   canStartNextRound,
-  closeRound,
-  createPhysicalGame,
-  endGame,
   getBustRoundPoints,
   getLowestScorePlayers,
   getMissingRoundScores,
@@ -19,13 +15,10 @@ import {
   isPlayerEliminated,
   PhysicalGame,
   PhysicalGameError,
-  PhysicalGameResult,
-  rejoinPlayer,
-  setRoundScore,
   SetupError,
   TRADITIONAL_MAX_PLAYERS,
-  startNextRound,
 } from './domain/physicalGame'
+import { physicalChinchonScoreboard, type PhysicalChinchonAction } from './domain/engines'
 import { clearPhysicalGame, loadPhysicalGame, savePhysicalGame } from './infrastructure/storage/physicalGameStorage'
 import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
@@ -191,7 +184,7 @@ const copy = {
     chinchonDigitalTitle: 'Chinchón digital',
     chinchonDigitalIntro: 'La navegación está lista. Las reglas y las salas privadas se incorporarán en una fase posterior.',
     notAvailableYet: 'Funcionalidad en preparación',
-    backToMode: 'Volver a selección',
+    backToMode: 'Volver',
     playerRange: '2–4 jugadores',
     pokerPlayerRange: '2–9 jugadores',
     pokerPhysicalText: "Cartas reales y fichas en un solo dispositivo: apuestas, ciegas y botes de Texas Hold'em.",
@@ -369,7 +362,7 @@ const copy = {
     chinchonDigitalTitle: 'Digital Chinchón',
     chinchonDigitalIntro: 'The navigation is ready. Rules and private rooms will be added in a later phase.',
     notAvailableYet: 'Feature in preparation',
-    backToMode: 'Back to game selection',
+    backToMode: 'Back',
     playerRange: '2–4 players',
     pokerPlayerRange: '2–9 players',
     pokerPhysicalText: "Real cards and chips on one device: Texas Hold'em bets, blinds and pots.",
@@ -644,23 +637,25 @@ function App() {
   }
 
   const startPhysicalGame = () => {
-    const result = createPhysicalGame(playerNames)
+    const result = physicalChinchonScoreboard.start({ names: playerNames })
     if (!result.ok) {
       setSetupError(result.error)
       return
     }
     setSetupError(null)
-    setPhysicalGame(result.game)
+    setPhysicalGame(result.state)
     if (storageStatus === 'invalid-data' || storageStatus === 'unavailable') setStorageStatus('ready')
   }
 
-  const applyGameResult = (result: PhysicalGameResult): boolean => {
+  /** Aplica una anotación al marcador; si se rechaza, muestra el motivo. */
+  const applyGameAction = (game: PhysicalGame, action: PhysicalChinchonAction): boolean => {
+    const result = physicalChinchonScoreboard.apply(game, null, action, { now: Date.now(), random: Math.random })
     if (!result.ok) {
       setScoreError(result.error)
       return false
     }
     setScoreError(null)
-    setPhysicalGame(result.game)
+    setPhysicalGame(result.state)
     return true
   }
 
@@ -683,15 +678,15 @@ function App() {
       // "-", "-1" y "-5" son pasos intermedios hacia -10 o -50: cuentan como vacío.
       const partialNegative = /^-[15]?$/.test(edit.raw)
       const points = edit.raw === '' || partialNegative ? null : Number(edit.raw)
-      if (!applyGameResult(setRoundScore(physicalGame, playerId, points))) return false
+      if (!applyGameAction(physicalGame, { type: 'set-score', playerId, points })) return false
       const shown = points !== null && points > MAX_ROUND_POINTS ? String(MAX_ROUND_POINTS) : edit.raw
       setRoundScoreDrafts((current) => ({ ...current, [playerId]: shown }))
       return true
     }
-    const result = edit.kind === 'adjust'
-      ? adjustRoundScore(physicalGame, playerId, edit.amount)
-      : setRoundScore(physicalGame, playerId, edit.points)
-    if (!applyGameResult(result)) return false
+    const action: PhysicalChinchonAction = edit.kind === 'adjust'
+      ? { type: 'adjust-score', playerId, amount: edit.amount }
+      : { type: 'set-score', playerId, points: edit.points }
+    if (!applyGameAction(physicalGame, action)) return false
     clearRoundScoreDraft(playerId)
     return true
   }
@@ -727,19 +722,19 @@ function App() {
 
   const closeCurrentRound = () => {
     if (!physicalGame) return
-    if (applyGameResult(closeRound(physicalGame))) resetRoundEditing()
+    if (applyGameAction(physicalGame, { type: 'close-round' })) resetRoundEditing()
   }
 
   const beginNextRound = () => {
     if (!physicalGame) return
-    if (!applyGameResult(startNextRound(physicalGame))) return
+    if (!applyGameAction(physicalGame, { type: 'start-next-round' })) return
     resetRoundEditing()
     setConfirmingEndGame(false)
   }
 
   const rejoinPhysicalPlayer = (playerId: string) => {
     if (!physicalGame) return
-    applyGameResult(rejoinPlayer(physicalGame, playerId))
+    applyGameAction(physicalGame, { type: 'rejoin', playerId })
   }
 
   const discardPhysicalGame = () => {
@@ -762,7 +757,7 @@ function App() {
   const endPhysicalGame = () => {
     if (!physicalGame) return
     setConfirmingEndGame(false)
-    if (!applyGameResult(endGame(physicalGame))) return
+    if (!applyGameAction(physicalGame, { type: 'end-game' })) return
     resetRoundEditing()
     window.scrollTo({ top: 0 })
   }

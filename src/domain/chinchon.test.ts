@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   arrangementWithFixedMelds,
+  manualArrangement,
   bestArrangement,
   canPinJoker,
   closingArrangement,
@@ -266,5 +267,28 @@ describe('Chinchón closing with the melds the player fixed', () => {
     const fallback = preferredClosingArrangement(hand, [['oros-7', 'copas-7', 'espadas-7']])!
     expect(fallback.loose.length).toBeLessThanOrEqual(1)
     expect(preferredClosingArrangement(hand, [])).toEqual(closingArrangement(hand))
+  })
+})
+
+describe('manualArrangement', () => {
+  it('only groups the combinations the player tied and leaves everything else loose', () => {
+    const hand = [card('oros', 5), card('oros', 6), card('oros', 7), card('copas', 12), card('espadas', 12), card('bastos', 12), card('copas', 2)]
+    const arrangement = manualArrangement(hand, [['oros-5', 'oros-6', 'oros-7']])
+    expect(arrangement.melds.map((meld) => meld.map((item) => item.id))).toEqual([['oros-5', 'oros-6', 'oros-7']])
+    expect(arrangement.loose.map((item) => item.id)).toEqual(['copas-12', 'espadas-12', 'bastos-12', 'copas-2'])
+    expect(arrangement.points).toBe(10 + 10 + 10 + 2)
+  })
+
+  it('keeps a tied joker where the player put it, even if another combination would leave fewer points', () => {
+    const hand = [card('oros', 5), card('oros', 6), joker(), card('copas', 12), card('espadas', 12)]
+    const arrangement = manualArrangement(hand, [['oros-5', 'oros-6', 'comodin-1']])
+    expect(arrangement.melds).toHaveLength(1)
+    expect(arrangement.melds[0].map((item) => item.id)).toContain('comodin-1')
+    expect(arrangement.loose.map((item) => item.id)).toEqual(['copas-12', 'espadas-12'])
+  })
+
+  it('ignores tied combinations that are no longer valid', () => {
+    const hand = [card('oros', 5), card('oros', 6), card('copas', 2)]
+    expect(manualArrangement(hand, [['oros-5', 'oros-6', 'oros-7']]).melds).toEqual([])
   })
 })

@@ -80,6 +80,21 @@ Objetivo: preparar el MVP para uso real controlado.
 
 Resultado verificable: recorrido completo sin datos de prueba ni errores visibles en los flujos principales.
 
+## Plan de las ideas aprobadas (2026-12-07)
+
+Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.md`. Antes de implementar cada fase se pregunta al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y se reflejarán en `AGENTS.md` y `PROJECT_CONTEXT.md` antes de empezarlas.
+
+- **Fase 6 — Base común:** entidades comunes de partida, ronda y turno; interfaz común de motor (refactorización sin cambios visibles); limpieza automática de las salas caducadas.
+- **Fase 7 — Variantes configurables:** opciones al crear la partida, con las reglas actuales por defecto. Las variantes del póker están fuera del alcance inicial y requieren decisión aparte.
+- **Fase 8 — Cada juego en los tres modos:** revisar qué combinaciones de juego y modo faltan y completarlas (Egyptian Ratscrew no va en Contadores).
+- **Fase 9 — Salas y social:** revancha en todos los juegos y modos, QR de invitación, reacciones predefinidas y compartir el resultado como imagen.
+- **Fase 10 — Experiencia en partida:** avisos de turno o vibración, pantalla siempre encendida, sonidos, dificultad de los bots, sorteo del repartidor y ⚠️ temporizador de turno.
+- **Fase 11 — Accesibilidad, idiomas y Contadores:** cartas grandes, alto contraste, modo para daltonismo, italiano, euskera y contador genérico de puntos.
+- **Fase 12 — ⚠️ Modo «Aprender»:** tutorial interactivo, práctica con pistas y galería de cartas.
+- **Fase 13 — Verificación manual:** móvil, tablet, teclado, lector de pantalla, contraste, aceptación del MVP, recuperación y limitaciones conocidas.
+- **Fases 14 y siguientes — Juegos nuevos, uno por fase:** Brisca, Escoba del 15, Tute, Cinquillo, Siete y medio, Mus (contador de piedras), Blackjack, Ocho loco, Corazones y Picas, Solitario Klondike y Gin Rummy.
+- **Fase final — Cuentas y técnica ⚠️:** amigos, tests de extremo a extremo con monitorización de errores y nombre Naipza; cada punto se decide por separado.
+
 ## Fuera del alcance inicial
 
 - Estadísticas.

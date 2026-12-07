@@ -1,6 +1,7 @@
 // Motor de póker Texas Hold'em No Limit, compartido por la mesa física (offline y online) y el póker digital.
 // No tiene dependencias para que la Edge Function pueda usarlo tal cual. En el modo físico las cartas son
 // reales: el motor guía apuestas, turnos y fases, y el administrador asigna los botes en el showdown.
+import type { EngineResult } from './gameEngine.ts'
 
 export const POKER_MIN_PLAYERS = 2
 export const POKER_MAX_PLAYERS = 9
@@ -50,6 +51,14 @@ export type PokerHandSeat = {
   actedAt: number | null
 }
 
+/** Jugada de apuesta de la mano: `to` es la apuesta de ese jugador en la calle después de jugar. */
+export type PokerHandAction = {
+  playerId: string
+  type: PokerBettingAction['type']
+  to: number
+  street: PokerStreet
+}
+
 export type PokerHand = {
   number: number
   buttonId: string
@@ -67,6 +76,8 @@ export type PokerHand = {
   activePlayerId: string | null
   /** Fichas de cada jugador al empezar la mano, para anularla. */
   startStacks: Record<string, number>
+  /** Jugadas de apuesta en orden, para que la mesa cuente qué ha hecho cada uno. Las manos antiguas no lo tienen. */
+  actions?: PokerHandAction[]
 }
 
 export type PokerPot = { amount: number; eligible: string[] }
@@ -212,9 +223,7 @@ export type PokerError =
   | 'name-duplicate'
   | 'not-available-in-mode'
 
-export type PokerResult =
-  | { ok: true; state: PokerState }
-  | { ok: false; error: PokerError }
+export type PokerResult = EngineResult<PokerState, PokerError>
 
 export type PokerAvailableActions = {
   canCheck: boolean
@@ -236,6 +245,14 @@ function fail(error: PokerError): PokerResult {
 
 function isChipAmount(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0 && value <= POKER_MAX_CHIPS
+}
+
+/**
+ * Importe de fichas que ya están en la mesa: apuestas, stacks y botes. No se limita a `POKER_MAX_CHIPS`, que es el
+ * tope de la configuración: quien gana botes puede pasar de él.
+ */
+function isTableAmount(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0
 }
 
 export function isValidPokerConfig(config: PokerConfig): boolean {
@@ -473,6 +490,7 @@ function startHand(state: PokerState): void {
     minRaise: bigBlind,
     activePlayerId: null,
     startStacks: Object.fromEntries(ids.map((id) => [id, findPlayer(state, id)!.stack])),
+    actions: [],
   }
   state.handNumber += 1
   state.buttonId = buttonId
@@ -521,7 +539,7 @@ function applyBetting(state: PokerState, playerId: string, action: PokerBettingA
       if (action.type === 'raise' && hand.currentBet === 0) return 'invalid-action'
       const maxTo = seat.bet + player.stack
       const to = action.type === 'all-in' ? maxTo : action.to
-      if (!isChipAmount(to) || to > maxTo) return 'invalid-amount'
+      if (!isTableAmount(to) || to > maxTo) return 'invalid-amount'
       if (to <= hand.currentBet) {
         // Un all-in que no supera la apuesta vigente es un call por menos.
         if (action.type !== 'all-in') return 'invalid-amount'
@@ -539,6 +557,7 @@ function applyBetting(state: PokerState, playerId: string, action: PokerBettingA
     }
   }
   seat.actedAt = hand.currentBet
+  hand.actions = [...(hand.actions ?? []), { playerId, type: action.type, to: seat.bet, street: hand.street }]
   return null
 }
 
@@ -723,7 +742,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       if (state.phase !== 'between-hands') return fail('invalid-phase')
       const player = draft.players.find((candidate) => candidate.id === action.playerId)
       if (!player || !canReceiveChips(state, player)) return fail('invalid-player')
-      if (!isChipAmount(action.stack)) return fail('invalid-amount')
+      if (!isTableAmount(action.stack)) return fail('invalid-amount')
       const reason = typeof action.reason === 'string' ? action.reason.trim().slice(0, POKER_MAX_REASON_LENGTH) : ''
       if (!reason) return fail('reason-required')
       log({ playerId: player.id, previousStack: player.stack, stack: action.stack, reason })
@@ -823,13 +842,13 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       if (state.phase !== 'showdown' || !state.hand) return fail('invalid-phase')
       const reason = typeof action.reason === 'string' ? action.reason.trim().slice(0, POKER_MAX_REASON_LENGTH) : ''
       if (!reason) return fail('reason-required')
-      if (!isChipAmount(action.pot) || !action.payouts || typeof action.payouts !== 'object') return fail('invalid-amount')
+      if (!isTableAmount(action.pot) || !action.payouts || typeof action.payouts !== 'object') return fail('invalid-amount')
       const entries = Object.entries(action.payouts)
       if (!entries.every(([id]) => {
         const player = findPlayer(state, id)
         return player !== undefined && canReceiveChips(state, player)
       })) return fail('invalid-player')
-      if (!entries.every(([, amount]) => isChipAmount(amount))) return fail('invalid-amount')
+      if (!entries.every(([, amount]) => isTableAmount(amount))) return fail('invalid-amount')
       const paid = entries.filter(([, amount]) => amount > 0)
       if (paid.reduce((sum, [, amount]) => sum + amount, 0) !== action.pot) return fail('invalid-amount')
       const hand = state.hand
@@ -845,7 +864,7 @@ export function applyPokerAction(state: PokerState, actorId: string, action: Pok
       const seat = hand.seats[action.playerId]
       const player = findPlayer(draft, action.playerId)
       if (!seat || !player || player.status === 'expelled') return fail('invalid-player')
-      if (!isChipAmount(action.bet) || action.bet > seat.bet + player.stack) return fail('invalid-amount')
+      if (!isTableAmount(action.bet) || action.bet > seat.bet + player.stack) return fail('invalid-amount')
       if (action.bet === seat.bet) return fail('invalid-action')
       log({ playerId: player.id, previousBet: seat.bet, bet: action.bet })
       const difference = action.bet - seat.bet

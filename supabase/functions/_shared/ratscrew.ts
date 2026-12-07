@@ -1,5 +1,6 @@
 // Egyptian Ratscrew. Sin dependencias salvo la baraja americana: se comparte tal cual con la Edge Function.
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
+import type { EngineResult, Random } from './gameEngine.ts'
 
 export type RatscrewCard = PokerCard
 
@@ -81,11 +82,7 @@ export type RatscrewError =
   | 'too-early'
   | 'game-finished'
 
-export type RatscrewResult =
-  | { ok: true; state: RatscrewState }
-  | { ok: false; error: RatscrewError }
-
-type Random = () => number
+export type RatscrewResult = EngineResult<RatscrewState, RatscrewError>
 
 function fail(error: RatscrewError): RatscrewResult {
   return { ok: false, error }
@@ -234,6 +231,8 @@ function slap(state: RatscrewState, playerId: string, seenMoves: number, now: nu
   if (state.phase === 'finished') return fail('game-finished')
   // El montón ha cambiado desde que lo vio: llegó tarde y no se penaliza.
   if (seenMoves !== state.moves) return fail('too-late')
+  // Sin cartas en el montón no hay nada que golpear: otro se lo acaba de llevar y este golpe solo llegó más tarde.
+  if (state.pile.length === 0) return fail('too-late')
   const reason = slapReason(state.pile)
   if (reason) {
     const cards = state.pile.length + state.burned.length

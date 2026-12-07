@@ -531,7 +531,7 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .dc-card { transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s cubic-bezier(.22,1,.36,1); }
 .dc-joker-ends { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
 .dc-joker-ends .button { min-width: 64px; }
-.dc-card.is-draggable:not(:disabled) { cursor: grab; touch-action: none; }
+.dc-card.is-draggable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dc-card.is-dragging { z-index: 20; cursor: grabbing; transition: none; box-shadow: 0 0 0 3px var(--yellow), 0 16px 30px rgba(0,0,0,.5); }
 .dc-card.is-drop-target { transform: translateY(-5px); box-shadow: 0 0 0 3px var(--success); }
 .dc-card.is-drop-invalid { box-shadow: 0 0 0 3px var(--coral); }
@@ -721,6 +721,10 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-badges span.is-allin { color: var(--yellow); border-color: rgba(241,189,66,.6); }
 .poker-badges span.is-busted { color: var(--coral); border-color: rgba(255,118,95,.5); }
 .poker-badges span.is-win { color: var(--success); border-color: rgba(121,225,155,.5); }
+.poker-badges span.is-acted { color: var(--ink); background: rgba(170,164,255,.16); border-color: rgba(170,164,255,.55); }
+/* Lo último que ha hecho alguien en la mano (también los bots), para que se vea sin buscarlo en los asientos. */
+.pk-last-action { margin: 14px 0 0; padding: 8px 12px; color: var(--ink); background: rgba(170,164,255,.12); border-left: 3px solid var(--lilac); border-radius: 6px; font-weight: 600; animation: dc-notice-in .35s ease-out; }
+.no-motion .pk-last-action { animation: none; }
 .poker-tab:hover { background: rgba(247,244,236,.04); }
 .poker-table-scroll { overflow-x: auto; }
 
@@ -894,6 +898,10 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .poker-bet-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .poker-bet-quick .button { flex: 1 1 120px; min-height: 46px; }
 .poker-bet-quick .is-allin { color: var(--coral); border-color: var(--coral); }
+.poker-bet-amount { display: grid; gap: 6px; margin-top: 12px; }
+.poker-bet-amount label { color: var(--muted); font-size: 13px; }
+.poker-bet-amount div { display: flex; flex-wrap: wrap; gap: 8px; }
+.poker-bet-amount input { flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 8px 12px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; font: 500 16px 'DM Mono', monospace; }
 .poker-bet-quick .is-fold { color: var(--muted); }
 .poker-exchange-count { display: flex; align-items: center; gap: 10px; margin: 12px 0 6px; }
 .poker-exchange-count output { min-width: 2ch; font: 700 18px 'DM Mono', monospace; text-align: center; }
@@ -995,6 +1003,10 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .rs-status.is-claim { color: var(--yellow); }
 .rs-event { margin: 0; color: rgba(247,244,236,.85); font-size: 13px; text-align: center; animation: settings-in .3s ease-out; }
 .rs-notice { margin: 0; color: var(--coral); font-size: 13px; }
+/* Alto fijo para estado, suceso y aviso: la mesa no crece ni encoge al cambiar los textos. */
+.rs-status { display: grid; place-items: center; min-height: 2.6em; line-height: 1.3; }
+.rs-event, .rs-notice { display: grid; place-items: center; min-height: 2.5em; line-height: 1.25; text-align: center; }
+.rs-pile-area { align-content: start; }
 .rs-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 .rs-player-controls { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; width: min(100%, 420px); }
 .rs-player-controls .button { min-height: 64px; font-size: 16px; touch-action: manipulation; user-select: none; }
@@ -1156,5 +1168,14 @@ a.button.primary { color: #17191f; }
 .pass-device-card p { margin: 0; color: var(--muted); line-height: 1.5; }
 .pass-device-card .button { min-height: 56px; width: 100%; font-size: 16px; }
 .pass-device-icon { color: var(--yellow); font-size: 42px; }
+.pass-device { overflow-y: auto; }
+.pass-device-recap { width: 100%; padding: 12px 14px; text-align: left; background: var(--surface-2); border-left: 3px solid var(--lilac); border-radius: 8px; }
+.pass-device-recap p { color: var(--ink); font-weight: 600; }
+.pass-device-recap ol { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+.pass-device-recap li { animation: dc-fade-in .4s cubic-bezier(.22,1,.36,1) both; }
+.pass-device-recap li:nth-child(2) { animation-delay: .08s; }
+.pass-device-recap li:nth-child(3) { animation-delay: .16s; }
+.pass-device-recap li:nth-child(n+4) { animation-delay: .24s; }
+.no-motion .pass-device-recap li { animation: none; }
 .local-people { display: grid; gap: 12px; margin: 8px 0 0; padding: 0; border: 0; }
 .local-people legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 13px; }

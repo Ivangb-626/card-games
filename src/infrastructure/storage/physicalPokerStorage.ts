@@ -1,5 +1,6 @@
 import {
   type PokerHand,
+  type PokerHandAction,
   type PokerHandSeat,
   type PokerLogEntry,
   type PokerPhase,
@@ -24,6 +25,7 @@ export type PhysicalPokerLoadResult =
 const PHASES: PokerPhase[] = ['betting', 'showdown', 'between-hands', 'finished']
 const STREETS: PokerStreet[] = ['preflop', 'flop', 'turn', 'river']
 const STATUSES: PokerPlayer['status'][] = ['playing', 'busted', 'expelled']
+const BETTING_TYPES: PokerHandAction['type'][] = ['fold', 'check', 'call', 'bet', 'raise', 'all-in']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -61,6 +63,14 @@ function readHandSeat(value: unknown): PokerHandSeat | null {
   return { committed: value.committed, bet: value.bet, folded: value.folded, allIn: value.allIn, actedAt: value.actedAt as number | null }
 }
 
+/** Jugadas de la mano. Las partidas guardadas antes de existir no las tienen; una jugada ilegible se descarta. */
+function readHandActions(value: unknown, ids: string[]): PokerHandAction[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is PokerHandAction => isRecord(item) && typeof item.playerId === 'string' && ids.includes(item.playerId)
+    && BETTING_TYPES.includes(item.type as PokerHandAction['type']) && isChips(item.to) && STREETS.includes(item.street as PokerStreet))
+    .map(({ playerId, type, to, street }) => ({ playerId, type, to, street }))
+}
+
 function readHand(value: unknown, playerIds: Set<string>): PokerHand | null {
   if (!isRecord(value) || !Array.isArray(value.order) || value.order.length < 2) return null
   const order = value.order as unknown[]
@@ -95,6 +105,7 @@ function readHand(value: unknown, playerIds: Set<string>): PokerHand | null {
     minRaise: value.minRaise,
     activePlayerId: value.activePlayerId as string | null,
     startStacks,
+    actions: readHandActions(value.actions, ids),
   }
 }
 

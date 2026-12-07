@@ -15,6 +15,8 @@ export const SHARED_DOMAIN_FILES = [
   'pokerBot.ts',
   'digitalPoker.ts',
   'ratscrew.ts',
+  'gameEngine.ts',
+  'engines.ts',
 ]
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')

@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { nextChinchonBotAction } from '../domain/chinchonBot'
-import {
-  applyDigitalAction,
-  DIGITAL_MAX_PLAYERS,
-  DIGITAL_MIN_PLAYERS,
-  publicView,
-  startDigitalGame,
-  type DigitalChinchonState,
-  type DigitalSeat,
-} from '../domain/digitalChinchon'
+import { DIGITAL_MAX_PLAYERS, DIGITAL_MIN_PLAYERS, type DigitalAction, type DigitalChinchonState } from '../domain/digitalChinchon'
+import { chinchonEngine } from '../domain/engines'
+import type { MatchSeat } from '../domain/gameEngine'
 import type { Profile } from '../domain/profile'
 import type { GameAction, GameSnapshot, GameSource } from '../infrastructure/supabase/gameRepository'
-import { DigitalChinchonRoom } from './DigitalChinchonRoom'
+import { cardName, DigitalChinchonRoom } from './DigitalChinchonRoom'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
-import { createLocalStore, localRoom, PassDevice, useLocalStore, type LocalSeat, type LocalStore } from './LocalTable'
+import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
 
 const copy = {
   es: {
@@ -32,6 +25,12 @@ const copy = {
     start: 'Empezar partida',
     label: 'Todo en uno',
     leave: 'Salir de la partida',
+    drewDeck: (name: string) => `${name} robó del mazo.`,
+    drewDiscard: (name: string, card: string) => `${name} cogió ${card} del descarte.`,
+    discarded: (name: string, card: string) => `${name} descartó ${card}.`,
+    closed: (name: string) => `${name} cerró.`,
+    laidOff: (name: string, card: string) => `${name} ligó ${card}.`,
+    undid: (name: string) => `${name} deshizo su última jugada.`,
   },
   en: {
     eyebrow: 'All in one · Chinchón',
@@ -48,6 +47,12 @@ const copy = {
     start: 'Start game',
     label: 'All in one',
     leave: 'Leave the game',
+    drewDeck: (name: string) => `${name} drew from the deck.`,
+    drewDiscard: (name: string, card: string) => `${name} took ${card} from the discard pile.`,
+    discarded: (name: string, card: string) => `${name} discarded ${card}.`,
+    closed: (name: string) => `${name} closed.`,
+    laidOff: (name: string, card: string) => `${name} laid off ${card}.`,
+    undid: (name: string) => `${name} undid their last move.`,
   },
 } as const
 
@@ -85,6 +90,8 @@ export function LocalChinchon({ language, profile }: Props) {
   // Las jugadas se envían en nombre de quien tiene el móvil en ese momento.
   const viewerRef = useRef('')
   viewerRef.current = viewer
+  const revealedRef = useRef('')
+  revealedRef.current = revealed
 
   const state = useLocalStore(game?.store ?? null)
   // Con cada jugada, el móvil pasa a quien tiene que actuar.
@@ -93,32 +100,41 @@ export function LocalChinchon({ language, profile }: Props) {
     setViewer((current) => chinchonViewer(state, game.humans, current || game.humans[0]))
   }, [state, game])
 
+  // Lo que pasa mientras alguien no mira se le cuenta al pasarle el móvil (solo información que ve toda la mesa).
+  const recap = useMoveRecap()
   const source = useMemo<GameSource<GameAction, GameSnapshot> | undefined>(() => {
     if (!game) return undefined
-    const { store } = game
-    return {
-      load: async (memberId) => {
-        const current = store.get()
-        return { view: publicView(current), hand: current.hands[memberId] ?? [], version: store.version() }
-      },
-      send: async (action) => {
-        const current = store.get()
-        if (action.type === 'start-game' || action.type === 'join-game') return { ok: true }
-        if (action.type === 'bot-step') {
-          const move = nextChinchonBotAction(current)
-          if (!move) return { ok: true }
-          const played = applyDigitalAction(current, move.botId, move.action)
-          if (played.ok) store.set(played.state)
-          return played.ok ? { ok: true } : { ok: false, error: played.error }
+    const nameOf = (id: string) => game.seats.find((seat) => seat.id === id)?.name ?? '?'
+    const describe = (actorId: string, action: DigitalAction, before: DigitalChinchonState): string | null => {
+      const name = nameOf(actorId)
+      const inHand = (cardId: string) => before.hands[actorId]?.find((card) => card.id === cardId)
+      const top = before.discard[before.discard.length - 1]
+      switch (action.type) {
+        case 'draw-deck': return t.drewDeck(name)
+        case 'draw-discard': return top ? t.drewDiscard(name, cardName(top, language)) : null
+        case 'discard': {
+          const card = inHand(action.cardId)
+          return card ? t.discarded(name, cardName(card, language)) : null
         }
-        const result = applyDigitalAction(current, viewerRef.current, action)
-        if (!result.ok) return { ok: false, error: result.error }
-        store.set(result.state)
-        return { ok: true }
-      },
-      subscribe: (onChange) => store.subscribe(onChange),
+        case 'close': return t.closed(name)
+        case 'lay-off': {
+          const card = inHand(action.cardId)
+          return card ? t.laidOff(name, cardName(card, language)) : null
+        }
+        case 'undo': return t.undid(name)
+        default: return null
+      }
     }
-  }, [game])
+    return localGameSource(
+      chinchonEngine, game.store, () => viewerRef.current,
+      (view, hand, version) => ({ view, hand: hand ?? [], version }),
+      (actorId, action, before) => {
+        recap.record(actorId, describe(actorId, action, before))
+        // Quien tiene el móvil con sus cartas a la vista ya lo está viendo.
+        if (revealedRef.current === viewerRef.current) recap.markSeen(viewerRef.current)
+      },
+    )
+  }, [game, recap, t, language])
 
   const start = () => {
     const humans: LocalSeat[] = names.map((name, index) => ({
@@ -128,12 +144,14 @@ export function LocalChinchon({ language, profile }: Props) {
     }))
     const machines: LocalSeat[] = Array.from({ length: bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true }))
     const seats = [...humans, ...machines]
-    const digitalSeats: DigitalSeat[] = seats.map((seat) => seat.bot ? { id: seat.id, name: seat.name, bot: true } : { id: seat.id, name: seat.name })
-    const started = startDigitalGame(digitalSeats, humans[0].id)
+    const matchSeats: MatchSeat[] = seats.map((seat) => seat.bot ? { id: seat.id, name: seat.name, bot: true } : { id: seat.id, name: seat.name })
+    const started = chinchonEngine.start(matchSeats, { hostId: humans[0].id }, { now: Date.now(), random: Math.random })
     if (!started.ok) return
+    recap.reset()
     setGame({ store: createLocalStore(started.state), seats, humans: humans.map((seat) => seat.id) })
     setViewer(humans[0].id)
-    setRevealed(humans[0].id)
+    // Con dos o más personas, la primera también pide ver sus cartas: así nadie las ve sin querer al empezar.
+    setRevealed(humans.length > 1 ? '' : humans[0].id)
   }
 
   if (!game || !source) {
@@ -186,7 +204,17 @@ export function LocalChinchon({ language, profile }: Props) {
         onLeave={() => setGame(null)}
         onGoHome={() => setGame(null)}
       />
-      {needsPass && <PassDevice language={language} name={game.seats.find((seat) => seat.id === viewer)?.name ?? ''} onReveal={() => setRevealed(viewer)} />}
+      {needsPass && (
+        <PassDevice
+          language={language}
+          name={game.seats.find((seat) => seat.id === viewer)?.name ?? ''}
+          recap={recap.since(viewer)}
+          onReveal={() => {
+            recap.markSeen(viewer)
+            setRevealed(viewer)
+          }}
+        />
+      )}
     </>
   )
 }

@@ -116,6 +116,11 @@ describe('Egyptian Ratscrew rules', () => {
     expect(applyRatscrewAction(played, 'beto', { type: 'slap', moves: state.moves }, 0)).toEqual({ ok: false, error: 'too-late' })
   })
 
+  it('does not punish a slap on an empty pile: someone else just took it', () => {
+    const state = table({ ana: [c(2)], beto: [c(4), c(7)], carla: [c(5)] }, { pile: [] })
+    expect(applyRatscrewAction(state, 'beto', { type: 'slap', moves: state.moves }, 0)).toEqual({ ok: false, error: 'too-late' })
+  })
+
   it('burns one card under the pile for a wrong slap, and knocks out a player with no cards', () => {
     let state = table({ ana: [c(2), c(9)], beto: [c(4), c(7)], carla: [] })
     state = act(state, 'ana', { type: 'play' })

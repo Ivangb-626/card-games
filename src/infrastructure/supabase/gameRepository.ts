@@ -26,6 +26,8 @@ export type GameSource<Action, Snapshot> = {
   load: (memberId: string) => Promise<Snapshot | null>
   send: (action: Action) => Promise<GameActionResult>
   subscribe: (onChange: () => void) => (() => void) | null
+  /** Solo en un dispositivo: envía una jugada en nombre de otra persona que juega en él (por ejemplo, enseñar sus cartas). */
+  sendAs?: (actorId: string, action: Action) => Promise<GameActionResult>
 }
 
 export function supabaseChinchonSource(roomId: string): GameSource<GameAction, GameSnapshot> {

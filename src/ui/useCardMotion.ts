@@ -45,17 +45,23 @@ const same = (first: Box, second: Box) => Math.abs(first.x - second.x) < 0.5 && 
  * asiento de un jugador) o, si no tiene origen, aparece con un fundido. Solo se anima cuando cambian
  * las cartas (llegan, se van o cambian de grupo u orden), no por otros cambios de maqueta. Si un movimiento interrumpe
  * otro, sigue desde donde se ve la carta en ese momento.
+ *
+ * `viewKey` identifica de quién es la mesa que se ve. Si cambia (en un solo dispositivo, al pasar el móvil), la mesa
+ * nueva aparece tal cual: si no, toda la mano de la otra persona llegaría volando del mazo como si robara.
  */
-export function useCardMotion(root: RefObject<HTMLElement>) {
+export function useCardMotion(root: RefObject<HTMLElement>, viewKey = '') {
   const positions = useRef(new Map<string, Box>())
   const dropped = useRef(new Map<string, Box>())
   const lastLayout = useRef('')
   const initialized = useRef(false)
+  const lastViewKey = useRef(viewKey)
 
   useLayoutEffect(() => {
     const container = root.current
     if (!container) return
-    const animate = motionEnabled()
+    const viewChanged = lastViewKey.current !== viewKey
+    lastViewKey.current = viewKey
+    const animate = motionEnabled() && !viewChanged
     const anchors = new Map<string, Box>()
     container.querySelectorAll<HTMLElement>('[data-flip-anchor]').forEach((element) => {
       anchors.set(element.dataset.flipAnchor as string, layoutBox(element))

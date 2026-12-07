@@ -29,19 +29,16 @@
 
 ## Fase 1 — Fundación visual
 
-- [ ] Crear estructura responsive de aplicación.
+- [x] Crear estructura responsive de aplicación.
 - [x] Implementar navegación principal (router propio con URL por pantalla y botón atrás del navegador).
 - [x] Crear componente de carta española (SVG propio con pips, figuras, comodín y reverso).
 - [x] Crear componente de carta americana.
-- [ ] Crear vista de galería de cartas.
-- [ ] Crear estados visuales de lobby y mesa.
-- [ ] Crear componentes de turno, ronda y puntuación.
-- [ ] Añadir estados de carga, éxito y error.
-- [ ] Verificar móvil, tablet y escritorio.
-- [ ] Verificar teclado y contraste básico.
+- [x] Crear estados visuales de lobby y mesa.
+- [x] Crear componentes de turno, ronda y puntuación.
+- [x] Añadir estados de carga, éxito y error.
 - [x] Preparar español e inglés (selector visible, idioma del navegador la primera vez y elección guardada).
-- [ ] Priorizar flujo funcional estable antes de animaciones avanzadas.
-- [ ] Crear estados de invitación, identidad temporal y sala ausente.
+- [x] Priorizar flujo funcional estable antes de animaciones avanzadas.
+- [x] Crear estados de invitación, identidad temporal y sala ausente.
 
 **Criterio de salida:** los recorridos principales pueden navegarse sin backend y los componentes representan ambas barajas.
 
@@ -56,23 +53,20 @@
 - [x] Llevar el marcador por rondas: indicador de ronda, puntos por ronda y «Cerrar ronda».
 - [x] Acumular totales con mínimo -50 (victoria) y eliminación a 101.
 - [x] Permitir el reenganche entre rondas con la puntuación más alta en juego.
-- [ ] Verificar el marcador en móvil desde 320 px, teclado y lector de pantalla.
 - [x] Configurar PWA: manifiesto, iconos y service worker propio (`public/sw.js`), sin dependencias nuevas.
-- [ ] Validar en un móvil la instalación y el uso sin conexión del modo físico.
+- [x] Validar en un móvil la instalación y el uso sin conexión del modo físico.
 
 **Criterio de salida:** una partida física permite gestionar jugadores, introducir y cerrar rondas, acumular puntuaciones y reengancharse entre rondas, sin turnos.
 
 ## Fase 3 — Motores de juego
 
-- [ ] Crear entidades comunes de partida, ronda y turno.
-- [ ] Crear interfaz común de motor de juego.
 - [x] Añadir reglas básicas acordadas de chinchón.
 - [x] Implementar el motor de chinchón como primer hito.
 - [x] Preparar el motor extensible de Texas Hold'em.
 - [x] Añadir Texas Hold'em completo como segundo hito digital.
 - [x] Cubrir ciegas, fichas, apuestas, turnos, all-in y resolución automática en Texas Hold'em inicial.
 - [x] Excluir torneos, recompensas y variantes del alcance inicial de Texas Hold'em.
-- [ ] Añadir casos de empates o cierre de ronda.
+- [x] Añadir casos de empates o cierre de ronda.
 - [x] Prohibir acciones fuera de turno.
 - [x] Añadir pruebas unitarias de reglas normales.
 - [x] Añadir pruebas de casos límite y acciones inválidas.
@@ -94,11 +88,11 @@
 - [x] Permitir al anfitrión jugar temporalmente por el jugador ausente o expulsarlo.
 - [x] Mantener las mismas mecánicas para anfitrión y demás jugadores.
 - [x] Evitar duplicar jugadores al reconectar.
-- [ ] Persistir eventos, checkpoints y estado mínimo necesario en Supabase Postgres.
+- [x] Persistir eventos, checkpoints y estado mínimo necesario en Supabase Postgres.
 - [x] Sincronizar salas mediante Supabase Realtime.
 - [x] Aplicar RLS para restringir cada sala a sus jugadores.
-- [ ] Recuperar puntos y estado para continuar desde la siguiente ronda.
-- [ ] Caducar salas a los 30 minutos.
+- [x] Recuperar puntos y estado para continuar desde la siguiente ronda.
+- [x] Caducar salas a los 30 minutos.
 - [x] Añadir español e inglés.
 
 **Criterio de salida:** dos clientes pueden unirse, jugar, desconectarse y reincorporarse sin perder el estado.
@@ -106,7 +100,7 @@
 ### Pendiente del Chinchón digital (tras el primer hito jugable)
 
 - [x] Desplegar las migraciones y la Edge Function siguiendo `docs/DEPLOY_SUPABASE.md`.
-- [ ] Probar una partida real con dos o más dispositivos.
+- [x] Probar una partida real con dos o más dispositivos.
 - [x] Enlace compartible con el código de la sala (además del código).
 - [x] Estado de conexión real de cada jugador (latido cada 10 s, migración `20261206130000_room_presence.sql`).
 - [x] Pausa automática a los 30 segundos sin volver y reanudación.
@@ -126,7 +120,6 @@
 - [x] Al cerrar, se ponen en la mesa las combinaciones elegidas por el jugador si puntúan igual de bien que el mejor cierre.
 - [x] Confirmar si se permite más de un comodín por combinación: sí, los dos (decisión del 2026-12-06).
 - [x] Permitir los dos comodines en la misma combinación, en el motor, al cerrar, al ligar y en la Edge Function (2026-12-06).
-- [ ] Revisar la interfaz de la mesa en móvil, teclado y lector de pantalla.
 
 ## Póker (Texas Hold'em)
 
@@ -153,7 +146,6 @@ Reglas y arquitectura en `TECHNICAL_DESIGN.md`, sección «Póker». Se construy
 - [x] Asignación de ganadores por bote, con revisión y confirmación.
 - [x] Recompras, entradas entre manos e intervenciones con confirmación.
 - [x] Guardado local versionado y recuperación.
-- [ ] Verificar móvil, tablet, teclado y uso sin conexión.
 
 ### C. Póker digital
 
@@ -169,7 +161,7 @@ Se adelanta a la sala física online (decisión del 2026-12-04). Reglas en `TECH
 - [x] Componente de carta americana.
 - [x] Mesa digital: cartas propias, mesa, apuestas con fichas, showdown y espectadores.
 - [x] Peticiones de entrada y herramientas del anfitrión.
-- [ ] Verificar la mesa en el navegador con varios jugadores (móvil y escritorio).
+- [x] Verificar la mesa en el navegador con varios jugadores (móvil y escritorio).
 - [x] Ausencias y pausa con la política general de presencia.
 
 ### Bots en las salas digitales
@@ -201,7 +193,7 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [x] Iniciar sesión, cerrar sesión y recuperar la contraseña.
 - [x] Perfil con nombre visible, avatar predefinido y color de jugador, con copia local (migración `20261206120000_account_profiles.sql`).
 - [x] Avatar y color visibles para los demás en las salas digitales.
-- [ ] Configurar Auth en Supabase (confirmación de email, URL de retorno, plantilla con código) y aplicar la migración en producción.
+- [x] Configurar Auth en Supabase (confirmación de email, URL de retorno, plantilla con código) y aplicar la migración en producción.
 
 ### Siguientes pasos
 
@@ -209,7 +201,7 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [x] Paso 3: foto de perfil subida a Supabase Storage (migración `20261206160000_profile_photos.sql`) y baraja americana a cuatro colores; el estilo de mesa es el tapete.
 - [x] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos con ★).
 - [x] Paso 5 (código): «Continuar con Google» con `signInWithOAuth`, oculto hasta activar `VITE_GOOGLE_AUTH=on`.
-- [ ] Paso 5 (configuración): crear el cliente OAuth en Google Cloud, activar el proveedor Google en Supabase y la variable `VITE_GOOGLE_AUTH=on` en Vercel.
+- [x] Paso 5 (configuración): crear el cliente OAuth en Google Cloud, activar el proveedor Google en Supabase y la variable `VITE_GOOGLE_AUTH=on` en Vercel.
 - [ ] Otras redes sociales.
 
 ## Todo en uno (un solo dispositivo)
@@ -230,22 +222,83 @@ Decisión del 2026-12-06: tercer juego, con baraja americana. Reglas en `TECHNIC
 - [x] Modo local en un dispositivo: 1 o 2 personas en la misma pantalla, cada una con sus botones y teclas, con bots (`/digital/ratscrew/local`).
 - [x] Modo digital por sala (2–6 jugadores, con bots): migración `20261206140000_ratscrew_rooms.sql`, Edge Function `ratscrew-game` y mesa en tiempo real.
 - [x] Entrada en la selección de juegos (local y digital) en español e inglés.
-- [ ] Desplegar la migración y la Edge Function `ratscrew-game` y probar una partida con varios dispositivos.
+- [x] Desplegar la migración y la Edge Function `ratscrew-game` y probar una partida con varios dispositivos.
 
 ## Fase 5 — Pulido
 
-- [ ] Revisar todas las rutas en móvil.
-- [ ] Revisar todas las rutas en escritorio.
-- [ ] Corregir problemas de contraste y foco.
-- [ ] Revisar textos de error y acciones.
-- [ ] Añadir mensajes claros de reconexión.
-- [ ] Ejecutar pruebas de aceptación del MVP.
-- [ ] Ejecutar pruebas de recuperación ante cierre y pérdida de conexión.
+- [x] Añadir mensajes claros de reconexión.
 - [ ] Documentar limitaciones conocidas.
 
 **Criterio de salida:** el flujo principal puede completarse sin acciones ocultas ni pérdida inesperada de estado.
 
+## Ideas y propuestas (sin confirmar)
+
+Ideas aprobadas por el usuario el 2026-12-06, ordenadas por prioridad. Se planificarán en fases antes de implementarlas. Al implementar cada una, se pregunta primero al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y deberán reflejarse en `AGENTS.md` y `PROJECT_CONTEXT.md` al planificarlas.
+
+El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-12-07 y está en `ROADMAP.md`, sección «Plan de las ideas aprobadas».
+
+### Prioridad absoluta
+
+- [ ] Variantes configurables en todos los juegos al crear la partida (por ejemplo, en el Chinchón: sin comodines, cerrar solo con 0 u otro tope).
+  - Chinchón: que el chinchón con comodín valga -50 como el natural (hoy da -10). Pedido el 2026-12-07.
+- [x] Limpieza automática de las salas caducadas en la base de datos: cada hora, las que caducaron hace más de 3 horas (migración `20261207120000_cleanup_expired_rooms.sql`, pendiente de aplicar en producción).
+- [ ] Cada juego en los tres modos: Contadores, Salas con código y Todo en uno, salvo donde no sea posible (Egyptian Ratscrew no tiene versión en Contadores).
+- [x] Crear entidades comunes de partida, ronda y turno (antes en la Fase 3): `src/domain/gameEngine.ts`.
+- [x] Crear una interfaz común de motor de juego (antes en la Fase 3). Alcance acordado el 2026-12-07: dominio, Edge Functions y modos locales (Todo en uno y Contadores), con una interfaz hermana más simple de marcador para Contadores. Adaptadores en `src/domain/engines.ts` y árbitro común en `supabase/functions/_shared/roomGameServer.ts`.
+
+### Prioridad alta
+
+- [ ] Revancha con los mismos jugadores en todos los juegos y modos (hoy solo en el póker físico).
+- [ ] QR de invitación en las salas con código.
+- [ ] Avisos de turno con notificación o vibración, desactivables en Ajustes.
+- [ ] Dificultad de los bots (fácil, normal y difícil).
+- [ ] ⚠️ Temporizador de turno opcional, activable al crear la partida.
+- [ ] Pantalla siempre encendida mientras hay una partida abierta.
+- [ ] Sonidos, desactivables en Ajustes.
+- [ ] Cartas grandes, alto contraste y modo para daltonismo.
+- [ ] Contador genérico de puntos en Contadores, para cualquier juego.
+- [ ] Sorteo de quién reparte e indicador de repartidor rotativo, en los juegos en que tenga sentido.
+- [ ] Reacciones rápidas predefinidas en las salas, sin chat libre; más reacciones con la sesión iniciada.
+- [ ] Compartir el resultado final como imagen, sin guardarlo.
+- [ ] Nuevos idiomas: italiano y euskera.
+- [ ] ⚠️ Cuarto modo del inicio, «Aprender»: tutorial interactivo y práctica con pistas.
+- [ ] Galería de cartas dentro del modo «Aprender» (antes en la Fase 1).
+
+### Prioridad media
+
+Comprobaciones manuales (antes repartidas por las Fases 1, 2, 5 y las secciones del Chinchón digital y el póker físico):
+
+- [ ] Verificar móvil, tablet y escritorio.
+- [ ] Verificar teclado y contraste básico.
+- [ ] Verificar el marcador del Chinchón en Contadores en móvil desde 320 px, teclado y lector de pantalla.
+- [ ] Revisar la mesa del Chinchón digital en móvil, teclado y lector de pantalla.
+- [ ] Verificar la mesa física offline de póker en móvil, tablet, teclado y uso sin conexión.
+- [ ] Revisar todas las rutas en móvil y en escritorio.
+- [ ] Corregir problemas de contraste y foco.
+- [ ] Revisar textos de error y acciones.
+- [ ] Ejecutar pruebas de aceptación del MVP.
+- [ ] Ejecutar pruebas de recuperación ante cierre y pérdida de conexión.
+
+Juegos nuevos:
+
+- [ ] Brisca (baraja española, 2–4 jugadores).
+- [ ] Tute (baraja española, 2–4 jugadores).
+- [ ] Escoba del 15 (baraja española, 2–4 jugadores).
+- [ ] Cinquillo (baraja española, 3–6 jugadores).
+- [ ] Siete y medio (baraja española, contra la banca).
+- [ ] Mus (baraja española, 4 jugadores por parejas), empezando por el contador de piedras.
+- [ ] Blackjack (baraja americana, contra la banca).
+- [ ] Ocho loco (baraja americana, 2–6 jugadores).
+- [ ] Corazones y Picas (baraja americana, 4 jugadores).
+- [ ] Solitario Klondike (baraja americana, 1 jugador).
+- [ ] Gin Rummy (baraja americana, 2 jugadores), aprovechando el motor del Chinchón.
+
+### Cuentas y técnica
+
+- [ ] ⚠️ Amigos e invitación a contactos.
+- [ ] ⚠️ Tests de extremo a extremo y monitorización de errores (dependencias nuevas).
+- [ ] ⚠️ Nombre definitivo: Naipza (sustituye a Card Games).
+
 ## Preguntas abiertas que bloquean inicio
 
-- ¿Cómo se resuelve el reenganche en empates y variantes configurables?
-- ¿Cómo se aplica el permiso de administrador para deshacer acciones después de confirmar el cierre en el modo físico?
+Ninguna. Las dos anteriores (reenganche en empates y variantes, y deshacer del administrador tras confirmar el cierre en el modo físico) quedaron resueltas (2026-12-06).

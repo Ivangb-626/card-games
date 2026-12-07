@@ -152,6 +152,26 @@ export function bestArrangement(hand: ChinchonCard[], pins: JokerPins = {}): Han
 }
 
 /**
+ * Mano tal como la ha organizado el jugador: solo las combinaciones que él ha atado (ids de carta), sin buscar otras;
+ * el resto de cartas quedan sueltas. Las combinaciones que ya no son válidas, tienen cartas que no están en la mano o
+ * repiten carta se ignoran. Es lo que se muestra: el jugador decide cómo agrupa (decisión del 2026-12-07).
+ */
+export function manualArrangement(hand: ChinchonCard[], fixed: string[][]): HandArrangement {
+  const used = new Set<string>()
+  const melds: ChinchonCard[][] = []
+  for (const ids of fixed) {
+    const cards = ids.map((id) => hand.find((card) => card.id === id))
+    if (cards.some((card) => !card) || ids.some((id) => used.has(id))) continue
+    const meld = cards as ChinchonCard[]
+    if (!isValidMeld(meld)) continue
+    melds.push(meld)
+    ids.forEach((id) => used.add(id))
+  }
+  const loose = hand.filter((card) => !used.has(card.id))
+  return { melds, loose, points: sumPoints(loose) }
+}
+
+/**
  * Reparto con las combinaciones que el jugador ha fijado a mano (ids de carta). Las que ya no son válidas o tienen
  * cartas que no están en la mano se ignoran, igual que las que repiten carta; el resto de cartas se reparte de la
  * mejor forma. Solo cambia cómo se muestra la mano: cerrar y puntuar siguen usando el mejor reparto posible.

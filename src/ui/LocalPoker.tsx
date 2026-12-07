@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  applyDigitalPokerAction,
-  digitalPokerPrivateHands,
-  digitalPokerPublicView,
-  nextPokerBotAction,
-  startDigitalPoker,
-  type DigitalPokerState,
-} from '../domain/digitalPoker'
+import type { DigitalPokerAction, DigitalPokerState } from '../domain/digitalPoker'
+import { pokerEngine } from '../domain/engines'
 import { DEFAULT_POKER_CONFIG, isValidPokerConfig, POKER_MAX_PLAYERS, POKER_MIN_PLAYERS, pokerConfigFor } from '../domain/poker'
 import type { Profile } from '../domain/profile'
 import type { GameSource } from '../infrastructure/supabase/gameRepository'
@@ -14,7 +8,8 @@ import type { PokerGameAction, PokerGameSnapshot } from '../infrastructure/supab
 import { DigitalPokerRoom } from './DigitalPokerRoom'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
-import { createLocalStore, localRoom, PassDevice, useLocalStore, type LocalSeat, type LocalStore } from './LocalTable'
+import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
+import { pokerCopy } from './physicalPokerCopy'
 
 const copy = {
   es: {
@@ -82,6 +77,8 @@ export function LocalPoker({ language, profile }: Props) {
   const [revealed, setRevealed] = useState('')
   const viewerRef = useRef('')
   viewerRef.current = viewer
+  const revealedRef = useRef('')
+  revealedRef.current = revealed
   const total = names.length + bots
   const config = pokerConfigFor(Number(stack), Number(smallBlind))
   const configValid = stack.trim() !== '' && smallBlind.trim() !== '' && isValidPokerConfig(config)
@@ -97,32 +94,39 @@ export function LocalPoker({ language, profile }: Props) {
     setViewer((current) => pokerViewer(state, game.humans, current || game.humans[0]))
   }, [state, game])
 
+  // Lo que apuestan los demás mientras alguien no mira se le cuenta al pasarle el móvil.
+  const recap = useMoveRecap()
   const source = useMemo<GameSource<PokerGameAction, PokerGameSnapshot> | undefined>(() => {
     if (!game) return undefined
-    const { store } = game
-    return {
-      load: async (memberId) => {
-        const current = store.get()
-        return { view: digitalPokerPublicView(current), cards: digitalPokerPrivateHands(current)[memberId] ?? [], version: store.version() }
-      },
-      send: async (action) => {
-        const current = store.get()
-        if (action.type === 'start-game') return { ok: true }
-        if (action.type === 'bot-step') {
-          const move = nextPokerBotAction(current)
-          if (!move) return { ok: true }
-          const played = applyDigitalPokerAction(current, move.botId, move.action, Date.now())
-          if (played.ok) store.set(played.state)
-          return played.ok ? { ok: true } : { ok: false, error: played.error }
-        }
-        const result = applyDigitalPokerAction(current, viewerRef.current, action, Date.now())
-        if (!result.ok) return { ok: false, error: result.error }
-        store.set(result.state)
-        return { ok: true }
-      },
-      subscribe: (onChange) => store.subscribe(onChange),
+    const p = pokerCopy[language]
+    const nameOf = (id: string) => game.seats.find((seat) => seat.id === id)?.name ?? '?'
+    const describe = (actorId: string, action: DigitalPokerAction, before: DigitalPokerState): string | null => {
+      const hand = before.poker.hand
+      const seat = hand?.seats[actorId]
+      const stack = before.poker.players.find((player) => player.id === actorId)?.stack ?? 0
+      if (!hand || !seat) return null
+      switch (action.type) {
+        case 'fold':
+        case 'check':
+          return p.lastHandAction(nameOf(actorId), action.type, seat.bet)
+        case 'call': return p.lastHandAction(nameOf(actorId), 'call', Math.min(hand.currentBet, seat.bet + stack))
+        case 'bet':
+        case 'raise':
+          return p.lastHandAction(nameOf(actorId), action.type, action.to)
+        case 'all-in': return p.lastHandAction(nameOf(actorId), 'all-in', seat.bet + stack)
+        default: return null
+      }
     }
-  }, [game])
+    return localGameSource(
+      pokerEngine, game.store, () => viewerRef.current,
+      (view, cards, version) => ({ view, cards: cards ?? [], version }),
+      (actorId, action, before) => {
+        recap.record(actorId, describe(actorId, action, before))
+        // Quien tiene el móvil con sus cartas a la vista ya lo está viendo.
+        if (revealedRef.current === viewerRef.current) recap.markSeen(viewerRef.current)
+      },
+    )
+  }, [game, recap, language])
 
   const start = () => {
     const humans: LocalSeat[] = names.map((name, index) => ({
@@ -132,11 +136,14 @@ export function LocalPoker({ language, profile }: Props) {
     }))
     const machines: LocalSeat[] = Array.from({ length: bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true }))
     const seats = [...humans, ...machines]
-    const started = startDigitalPoker(seats.map((seat) => ({ id: seat.id, name: seat.name })), humans[0].id, config, Math.random, machines.map((seat) => seat.id))
+    const matchSeats = seats.map((seat) => seat.bot ? { id: seat.id, name: seat.name, bot: true as const } : { id: seat.id, name: seat.name })
+    const started = pokerEngine.start(matchSeats, { hostId: humans[0].id, config }, { now: Date.now(), random: Math.random })
     if (!started.ok) return
+    recap.reset()
     setGame({ store: createLocalStore(started.state), seats, humans: humans.map((seat) => seat.id) })
     setViewer(humans[0].id)
-    setRevealed(humans[0].id)
+    // Con dos o más personas, la primera también pide ver sus cartas: así nadie las ve sin querer al empezar.
+    setRevealed(humans.length > 1 ? '' : humans[0].id)
   }
 
   if (!game || !source) {
@@ -197,10 +204,21 @@ export function LocalPoker({ language, profile }: Props) {
         language={language}
         source={source}
         tableLabel={t.label}
+        localPeople={game.humans}
         onLeave={() => setGame(null)}
         onGoHome={() => setGame(null)}
       />
-      {needsPass && <PassDevice language={language} name={game.seats.find((seat) => seat.id === viewer)?.name ?? ''} onReveal={() => setRevealed(viewer)} />}
+      {needsPass && (
+        <PassDevice
+          language={language}
+          name={game.seats.find((seat) => seat.id === viewer)?.name ?? ''}
+          recap={recap.since(viewer)}
+          onReveal={() => {
+            recap.markSeen(viewer)
+            setRevealed(viewer)
+          }}
+        />
+      )}
     </>
   )
 }

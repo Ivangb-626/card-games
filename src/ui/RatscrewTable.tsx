@@ -172,8 +172,9 @@ export function RatscrewTable({ view, seats, language, controls, meIds, notice, 
           {view.burnedCount > 0 && <span className="rs-burned"><span className="dc-card pk-card rs-burned-card" aria-hidden="true"><CardBack /></span>{t.burned(view.burnedCount)}</span>}
         </div>
         <p className={`rs-status${view.phase === 'claim' ? ' is-claim' : ''}`} role="status" aria-live="polite">{status}</p>
-        {eventText && <p className="rs-event" key={view.moves}>{eventText}</p>}
-        {notice && <p className="rs-notice" role="alert">{notice}</p>}
+        {/* Las líneas de suceso y aviso siempre ocupan su sitio: si aparecieran y desaparecieran, la mesa cambiaría de alto. */}
+        <p className="rs-event" key={view.moves}>{eventText}</p>
+        <p className="rs-notice" role="alert">{notice}</p>
         {onSlapPile && view.phase !== 'finished' && <p className="rs-tap-hint">{t.tapToSlap}</p>}
       </section>
 

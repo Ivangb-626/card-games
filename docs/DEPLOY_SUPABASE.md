@@ -22,7 +22,7 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Edge Function | `supabase/functions/ratscrew-game/` | Árbitro del Egyptian Ratscrew: aplica jugadas y golpes en orden de llegada y juega por los bots. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
-| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`. |
+| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`, más `roomGameServer.ts`, el árbitro común de las tres funciones, que solo existe aquí. |
 
 ## Paso 1 · Comprobar el acceso anónimo
 

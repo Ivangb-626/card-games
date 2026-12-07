@@ -49,6 +49,7 @@ const copy = {
     missing: (amount: number) => `Faltan ${amount} para igualar`,
     minRaise: (amount: number) => `La subida mínima es hasta ${amount}`,
     onlyCall: 'Ahora no se puede subir',
+    typeAmount: (min: number, max: number) => `O escribe tu apuesta total (de ${min} a ${max})`,
   },
   en: {
     fold: 'Fold',
@@ -81,6 +82,7 @@ const copy = {
     missing: (amount: number) => `${amount} more to call`,
     minRaise: (amount: number) => `The minimum raise is to ${amount}`,
     onlyCall: 'You cannot raise now',
+    typeAmount: (min: number, max: number) => `Or type your total bet (${min} to ${max})`,
   },
 }
 
@@ -137,6 +139,7 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   const [exchanging, setExchanging] = useState(false)
   const [exchangeTarget, setExchangeTarget] = useState<ChipDenomination | null>(null)
   const [exchangeCount, setExchangeCount] = useState(1)
+  const [typed, setTyped] = useState('')
   const rackRef = useRef<HTMLDivElement>(null)
   const trayRef = useRef<HTMLDivElement>(null)
   const all = addChipCounts(chips.inventory, chips.tray)
@@ -213,6 +216,20 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
   }
 
   const denominations = [...CHIP_DENOMINATIONS].reverse()
+
+  // Con muchas fichas, tocar una a una no sirve: la apuesta se puede escribir. Por encima del máximo es all-in.
+  const raise = available.raise
+  const typedTo = Number(typed)
+  const typedValid = raise !== null && typed !== '' && Number.isSafeInteger(typedTo) && typedTo >= raise.min
+  const typedAction: PokerBettingAction | null = !typedValid || !raise ? null
+    : typedTo >= raise.max ? { type: 'all-in' } : { type: raise.kind, to: typedTo }
+  const typedLabel = !typedAction ? null
+    : typedAction.type === 'all-in' ? t.allIn(seatBet + stack)
+    : typedAction.type === 'bet' ? t.betTo(typedTo) : t.raiseTo(typedTo)
+  const submitTyped = () => {
+    if (!typedAction) return
+    pay(typedAction, typedAction.type === 'all-in' ? stack : typedTo - seatBet)
+  }
 
   return (
     <div className="poker-bet">
@@ -327,6 +344,26 @@ export function PokerBetControls({ language, available, chips: playerChips, seat
       <button className="button primary poker-bet-main" type="button" disabled={!main} onClick={confirm}>
         {main?.label ?? hint}
       </button>
+
+      {raise && (
+        <form className="poker-bet-amount" onSubmit={(event) => { event.preventDefault(); submitTyped() }}>
+          <label htmlFor="poker-bet-amount">{t.typeAmount(raise.min, raise.max)}</label>
+          <div>
+            <input
+              id="poker-bet-amount"
+              type="number"
+              inputMode="numeric"
+              min={raise.min}
+              max={raise.max}
+              step={1}
+              value={typed}
+              placeholder={String(raise.min)}
+              onChange={(event) => setTyped(event.target.value.replace(/[^0-9]/g, ''))}
+            />
+            <button className="button secondary" type="submit" disabled={!typedAction}>{typedLabel ?? (raise.kind === 'bet' ? t.betTo(raise.min) : t.raiseTo(raise.min))}</button>
+          </div>
+        </form>
+      )}
 
       <div className="poker-bet-quick">
         {showCall && <button className="button secondary" type="button" onClick={() => pay({ type: 'call' }, available.callAmount)}>{t.call(available.callAmount)}</button>}

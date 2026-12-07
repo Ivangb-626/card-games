@@ -89,6 +89,27 @@ Contiene el estado derivado de una ronda y checkpoints para corrección controla
 
 Representa el jugador activo y las acciones permitidas. El cambio de turno debe validarse en el dominio, no depender únicamente de la interfaz.
 
+### Interfaz común de motor
+
+Implementada el 2026-12-07 (Fase 6). Es una refactorización sin cambios de reglas ni de interfaz.
+
+- `src/domain/gameEngine.ts` define las entidades comunes:
+  - `MatchSeat`: asiento.
+  - `MatchSummary`: estado de la partida (en juego, entre rondas o terminada), ronda o mano, turno y jugadores con su puntuación, fichas o cartas.
+  - `EngineContext`: hora y azar.
+  - `EngineResult`: estado nuevo o error.
+- Define también dos interfaces:
+  - `GameEngine`, para los juegos con cartas. Tiene empezar, aplicar una jugada, vista común, cartas privadas, resumen, jugadores a los que se espera (para la pausa por ausencia) y siguiente jugada de la máquina.
+  - `ScoreboardEngine`, su hermana más simple, para los marcadores de Contadores. Tiene empezar, aplicar una anotación y resumen, sin cartas ni bots.
+- `src/domain/engines.ts` adapta cada juego, sin cambiar sus motores:
+  - `chinchonEngine`, `pokerEngine` y `ratscrewEngine`.
+  - `physicalChinchonScoreboard`, el marcador del Chinchón.
+  - `physicalPokerScoreboard`, la mesa física de póker.
+- Quién usa las interfaces:
+  - **Edge Functions:** `supabase/functions/_shared/roomGameServer.ts` es el árbitro común. Autentica, carga la sala, pausa por ausencia, juega por la máquina y guarda con versión. Cada función (`chinchon-game`, `poker-game` y `ratscrew-game`) solo aporta su motor, la lectura de sus jugadas y lo que le es propio: sentar entre rondas, expulsar o poner el nombre al pedir entrada. Este archivo no se copia desde `src/domain`.
+  - **Todo en uno:** `localGameSource` (`src/ui/LocalTable.tsx`) sirve cualquier motor a la mesa de las salas con código desde el propio dispositivo. El Ratscrew local usa el motor directamente.
+  - **Contadores:** el marcador del Chinchón (`App.tsx`) y la mesa física de póker (`PhysicalPokerTable.tsx`) anotan a través de su `ScoreboardEngine`.
+
 ## Separación de responsabilidades
 
 - **Interfaz:** presenta estado, captura acciones y muestra errores.
@@ -220,7 +241,9 @@ Decisiones confirmadas el 2026-12-04:
 - Se puede entrar en la sala en cualquier momento. Mientras tanto se ve la mesa como espectador, sin cartas ajenas. Para jugar se pide sitio y el anfitrión lo aprueba entre manos (`request-join` y `approve-join`), con el stack inicial y hasta 9 jugadores.
 - Quien se queda sin fichas queda eliminado; quien es expulsado, también. Ninguno puede volver a sentarse ni recibir fichas del administrador. Se quedan en la sala mirando.
 - Sin temporizador de turno: las ausencias usan la pausa general (30 s sin volver) y el anfitrión puede pasar o retirarse por el ausente.
-- Apuestas con la misma bandeja de fichas que la mesa física (`PokerBetControls`): un botón grande para pasar o igualar, las fichas para apostar o subir, retirarse y cambiar fichas.
+- Apuestas con la misma bandeja de fichas que la mesa física (`PokerBetControls`): un botón grande para pasar o igualar, las fichas para apostar o subir, retirarse y cambiar fichas. También se puede escribir la apuesta total, útil con stacks grandes; por encima del máximo es all-in.
+- Cada mano guarda sus jugadas de apuesta (`PokerHand.actions`): el asiento muestra la última de la calle («Sube a 40») y la mesa cuenta la última de todas, también las de los bots (2026-12-07).
+- `POKER_MAX_CHIPS` (10 millones) limita solo la configuración. Las apuestas, stacks y botes en la mesa pueden pasar de esa cifra, porque quien gana botes la supera.
 - El anfitrión puede cambiar las ciegas, corregir stacks, corregir una apuesta durante la ronda, anular la mano, pausar, expulsar y actuar por un ausente. Todo queda registrado. Resolver la mano a mano no aparece en el digital: solo se puede en el showdown, y en el digital el motor lo resuelve al instante.
 - Interfaz: la ruta `/digital/poker` crea salas de póker (`create_private_room` con `p_game_type = 'poker'`) y `/sala/CÓDIGO` abre la mesa del juego de la sala (`src/ui/DigitalPokerRoom.tsx`). La mesa lee la vista común y las cartas propias (`src/infrastructure/supabase/pokerGameRepository.ts`) y envía cada jugada a `poker-game`. Reutiliza la bandeja de fichas, el resumen de la mano, el registro y las ventanas de la mesa física. Las cartas americanas tienen diseño propio en SVG (`src/ui/AmericanCard.tsx`). El contador para deshacer empieza cuando llega la jugada al dispositivo; el plazo real lo mide el servidor.
 - Implementación del dominio: `src/domain/digitalPoker.ts` envuelve el motor compartido con el reparto (`deal`) y el showdown. `digitalPokerPublicView` quita la baraja, las cartas ocultas y el estado guardado para deshacer; `digitalPokerPrivateHands` da a cada jugador solo sus cartas. Al deshacer no cambia el reparto, porque solo se puede dentro de la misma calle.
@@ -244,11 +267,12 @@ Decisiones confirmadas el 2026-12-04:
 
 ## Combinaciones elegidas por el jugador (Chinchón online)
 
-La mano se agrupa sola de la forma que deja menos puntos sueltos, pero el jugador puede decidir con qué cartas va atada cada una, como con el comodín:
+Decisión del 2026-12-07: la mano no se agrupa sola. Solo se juntan las combinaciones que ata el jugador; el resto de cartas quedan sueltas (`manualArrangement`) y los puntos sueltos que se muestran son los de esa mano. Antes, el resto se repartía solo de la forma que dejaba menos puntos, y al robar una carta el comodín podía cambiar de combinación sin que el jugador lo pidiera.
 
-- Al seleccionar una carta aparece «Juntar con:», con una opción por cada combinación posible que la incluye (`meldsWithCard`) y «Automático» para soltarla.
+- Al seleccionar una carta aparece «Juntar con:», con una opción por cada combinación posible que la incluye (`meldsWithCard`) y «Suelta» para soltarla.
 - También se puede arrastrar una carta encima de otra: se juntan en la combinación que las incluye a las dos y menos puntos sueltos deja.
-- Las combinaciones elegidas se guardan en el dispositivo durante la ronda; el resto de cartas se reparte solo (`arrangementWithFixedMelds`). Solo cambian cómo se ve la mano y los puntos sueltos que se muestran.
+- El comodín se coloca igual: «Poner el comodín con:» ofrece cada combinación que puede formar, y arrastrarlo encima de una carta lo ata a una combinación con ella (la mitad izquierda o derecha decide qué carta hace en una escalera). Queda atado hasta que el jugador lo suelte.
+- Las combinaciones atadas se guardan en el dispositivo durante la ronda. Solo cambian cómo se ve la mano y los puntos sueltos que se muestran.
 - Al cerrar se envían con la jugada: el servidor pone en la mesa esas combinaciones si con ellas también se puede cerrar y no se puntúa peor que con el mejor cierre (`preferredClosingArrangement`).
 
 ## Bots en las salas digitales
@@ -274,6 +298,7 @@ Decisión del 2026-12-06: tercer juego, de reflejos, con baraja americana. Modos
 - Desafío de figuras: si sale una J, Q, K o A, el siguiente debe poner 1, 2, 3 o 4 cartas. Si entre ellas saca otra figura o un as, el desafío pasa al siguiente con el nuevo número. Si no saca ninguna, quien puso la última figura se lleva el montón.
 - Golpes válidos: dobles (dos cartas del mismo valor seguidas) y sándwich (dos del mismo valor separadas por una). El primero que golpea con un golpe válido se lleva el montón, aunque haya un desafío en marcha.
 - Golpe sin motivo: el jugador pone 1 carta boca abajo debajo del montón. Si no tiene cartas, queda fuera definitivamente.
+- Golpe con el montón vacío (otro se lo acaba de llevar): no se penaliza, cuenta como golpe que llega tarde (2026-12-07).
 - Quien se lleva el montón lo pone debajo del suyo y empieza la siguiente jugada.
 - Quien se queda sin cartas deja de jugar turnos, pero puede volver golpeando bien mientras otros sigan jugando. Gana quien reúne todas las cartas.
 - Si después de una jugada nadie tiene cartas, se lleva el montón quien puso la figura del desafío o, si no lo hay, quien jugó la última carta.
@@ -299,6 +324,14 @@ Decisión del 2026-12-06: service worker propio en `public/sw.js`, sin dependenc
 ## Todo en uno (un solo dispositivo)
 
 Decisión del 2026-12-07. Chinchón y póker reutilizan las mesas de las salas con código (`DigitalChinchonRoom`, `DigitalPokerRoom`) con una fuente de datos local (`GameSource`): el motor se ejecuta en el dispositivo (`createLocalStore`) en lugar de la Edge Function, con los mismos bots. La mesa se pinta para quien tiene el móvil: la persona a la que le toca o la primera que tiene que ligar; entre rondas o manos, quien empezó la partida. Con dos o más personas, al cambiar de jugador una pantalla «Pasa el móvil a…» tapa la mesa hasta que la siguiente persona la pide, para que nadie vea las cartas de otro. El Egyptian Ratscrew usa su propio modo local. Nada necesita conexión ni se guarda en el servidor.
+
+Mejoras del 2026-12-07:
+
+- Con dos o más personas, la pantalla «Pasa el móvil a…» también sale para la persona 1 al empezar.
+- Esa pantalla resume lo que han hecho los demás desde el último turno de quien recibe el móvil, solo con información que ve toda la mesa: robos, descartes, cierres y ligadas en el Chinchón, y apuestas en el póker. Lo cuenta `useMoveRecap`, con las jugadas que avisa `localGameSource`.
+- En el póker, al terminar la mano, cada persona que la jugó puede enseñar sus cartas, no solo quien tiene el móvil (`GameSource.sendAs`).
+- Al pasar el móvil, la mano de la persona nueva aparece sin animación: antes llegaba volando carta a carta desde el mazo, como si robara varias.
+- Los textos no hablan de «sala»: «Salir de la partida» y «Nueva partida».
 
 ## Cuentas y perfil
 
@@ -360,6 +393,8 @@ El modelo mínimo debe distinguir:
 - El anfitrión no recibe ventajas en reglas, turnos, fichas ni resolución.
 
 Una reconexión válida recupera asiento, identidad local, puntos y estado para continuar desde la siguiente ronda. La sala expira a los 30 minutos.
+
+Limpieza (decisión del 2026-12-07, migración `20261207120000_cleanup_expired_rooms.sql`): una tarea de `pg_cron` (`cleanup-expired-rooms`) ejecuta cada hora `private.cleanup_expired_rooms()`. Esta borra las salas que caducaron hace más de 3 horas y en las que ninguna persona ha enviado un latido en ese tiempo, con todos sus datos en cascada. Después, el enlace de la sala muestra «sala no encontrada».
 
 Implementación (2026-12-06, migración `20261206130000_room_presence.sql`):
 

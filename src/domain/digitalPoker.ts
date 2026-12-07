@@ -16,8 +16,7 @@ import {
 import { createAmericanDeck, shufflePokerCards, type PokerCard } from './pokerCards.ts'
 import { bestPokerHands, evaluatePokerHand, type PokerHandValue } from './pokerHands.ts'
 import { choosePokerBotAction } from './pokerBot.ts'
-
-type Random = () => number
+import type { EngineResult, Random } from './gameEngine.ts'
 
 const BOARD_SIZE: Record<PokerStreet, number> = { preflop: 0, flop: 3, turn: 4, river: 5 }
 
@@ -69,9 +68,7 @@ export type DigitalPokerAction =
 
 export type DigitalPokerError = PokerError | 'nothing-to-show'
 
-export type DigitalPokerResult =
-  | { ok: true; state: DigitalPokerState }
-  | { ok: false; error: DigitalPokerError }
+export type DigitalPokerResult = EngineResult<DigitalPokerState, DigitalPokerError>
 
 /** Mano enseñada; la jugada solo aparece si el anfitrión tiene activado el aviso del final de la mano. */
 export type DigitalPokerShownHand = { cards: PokerCard[]; value: PokerHandValue | null }

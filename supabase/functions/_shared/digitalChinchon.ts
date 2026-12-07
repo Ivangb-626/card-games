@@ -31,6 +31,7 @@ import {
   startNextRound,
   type PhysicalGame,
 } from './physicalGame.ts'
+import type { EngineResult, Random } from './gameEngine.ts'
 
 export const DIGITAL_MIN_PLAYERS = 2
 export const DIGITAL_MAX_PLAYERS = 4
@@ -161,9 +162,7 @@ export type DigitalError =
   | 'cannot-expel-host'
   | 'nothing-to-undo'
 
-export type DigitalResult =
-  | { ok: true; state: DigitalChinchonState }
-  | { ok: false; error: DigitalError }
+export type DigitalResult = EngineResult<DigitalChinchonState, DigitalError>
 
 /** Lo que ven todos los jugadores: nunca contiene manos ocultas ni el mazo. */
 export type DigitalPublicView = {
@@ -190,8 +189,6 @@ export type DigitalPublicView = {
   /** Quién puede deshacer ahora y qué jugada; en la ronda terminada, solo el anfitrión. */
   undo: { playerId: string; action: DigitalAction['type'] } | null
 }
-
-type Random = () => number
 
 function fail(error: DigitalError): DigitalResult {
   return { ok: false, error }

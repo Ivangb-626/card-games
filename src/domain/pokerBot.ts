@@ -3,8 +3,7 @@
 import { pokerAvailableActions, type PokerBettingAction, type PokerState } from './poker.ts'
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
 import { pokerHandScore } from './pokerHands.ts'
-
-type Random = () => number
+import type { Random } from './gameEngine.ts'
 
 /** Manos simuladas para estimar la probabilidad de ganar. */
 export const POKER_BOT_SIMULATIONS = 400

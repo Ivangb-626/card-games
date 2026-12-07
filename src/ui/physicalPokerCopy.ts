@@ -1,4 +1,4 @@
-import { POKER_MAX_PLAYERS, type PokerError, type PokerLogEntry, type PokerStreet } from '../domain/poker'
+import { POKER_MAX_PLAYERS, type PokerError, type PokerHandAction, type PokerLogEntry, type PokerStreet } from '../domain/poker'
 import type { Language } from './language'
 
 export type SetupError = 'names-empty' | 'names-duplicate' | 'config'
@@ -52,6 +52,24 @@ export const pokerCopy = {
     admin: 'Admin',
     folded: 'Retirado',
     allInBadge: 'All-in',
+    /** Última jugada de apuesta de un jugador en la calle, en su asiento. */
+    handAction: (type: PokerHandAction['type'], to: number) => ({
+      fold: 'Se retira',
+      check: 'Pasa',
+      call: `Iguala ${to}`,
+      bet: `Apuesta ${to}`,
+      raise: `Sube a ${to}`,
+      'all-in': `All-in ${to}`,
+    })[type],
+    /** Última jugada de la mesa, contada para todos. */
+    lastHandAction: (name: string, type: PokerHandAction['type'], to: number) => ({
+      fold: `${name} se retira`,
+      check: `${name} pasa`,
+      call: `${name} iguala ${to}`,
+      bet: `${name} apuesta ${to}`,
+      raise: `${name} sube a ${to}`,
+      'all-in': `${name} va all-in con ${to}`,
+    })[type],
     busted: 'Sin fichas',
     betLabel: 'Apuesta',
     chips: (amount: number) => `${amount} fichas`,
@@ -249,6 +267,22 @@ export const pokerCopy = {
     admin: 'Admin',
     folded: 'Folded',
     allInBadge: 'All-in',
+    handAction: (type: PokerHandAction['type'], to: number) => ({
+      fold: 'Folds',
+      check: 'Checks',
+      call: `Calls ${to}`,
+      bet: `Bets ${to}`,
+      raise: `Raises to ${to}`,
+      'all-in': `All-in ${to}`,
+    })[type],
+    lastHandAction: (name: string, type: PokerHandAction['type'], to: number) => ({
+      fold: `${name} folds`,
+      check: `${name} checks`,
+      call: `${name} calls ${to}`,
+      bet: `${name} bets ${to}`,
+      raise: `${name} raises to ${to}`,
+      'all-in': `${name} goes all-in with ${to}`,
+    })[type],
     busted: 'No chips',
     betLabel: 'Bet',
     chips: (amount: number) => `${amount} chips`,

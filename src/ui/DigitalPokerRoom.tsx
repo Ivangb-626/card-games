@@ -34,6 +34,7 @@ import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { PokerAdminLog } from './PokerAdminLog'
+import { PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { PokerBetControls } from './PokerBetControls'
 import { ChipPile, chipsFor } from './PokerChipPile'
 import { PokerHandSummary } from './PokerHandSummary'
@@ -64,6 +65,8 @@ type Props = {
   source?: GameSource<PokerGameAction, PokerGameSnapshot>
   /** Título en lugar de «Sala CÓDIGO» (modo de un solo dispositivo). */
   tableLabel?: string
+  /** Personas que juegan en este dispositivo: al terminar la mano, cada una puede enseñar sus cartas. */
+  localPeople?: string[]
 }
 
 /** Pausa antes de cada jugada de un bot, para que la mesa muestre cada paso. */
@@ -86,7 +89,7 @@ function parseChips(value: string): number {
  * Mesa del póker digital: cada jugador ve sus cartas y apuesta desde su dispositivo. El servidor reparte,
  * valida cada jugada y resuelve el showdown; aquí solo se muestra la vista común y se envían las jugadas.
  */
-export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel }: Props) {
+export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, localPeople }: Props) {
   const source = useMemo(() => localSource ?? supabasePokerSource(room.id), [localSource, room.id])
   const t = pokerCopy[language]
   const d = digitalPokerCopy[language]
@@ -208,7 +211,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
     const configValid = isValidPokerConfig(config)
     return (
       <div className="digital-room-panel pk-room">
-        <p className="eyebrow">{d.eyebrow}</p>
+        <p className="eyebrow">{tableLabel ?? d.eyebrow}</p>
         {room.status === 'waiting' ? (
           <>
             <h1>{d.room(room.code)}</h1>
@@ -290,7 +293,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           </>
         ) : <p role="status">{d.loading}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button secondary dc-leave" type="button" onClick={onLeave}>{d.leave}</button>
+        <button className="button secondary dc-leave" type="button" onClick={onLeave}>{localSource ? d.leaveLocal : d.leave}</button>
       </div>
     )
   }
@@ -313,6 +316,18 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const showMyValue = hand ? hints.live : hints.end
   const myValue = showMyValue && myCards.length === 2 && view.board.length >= 3 ? evaluatePokerHand([...myCards, ...view.board]) : null
   const canShowMine = memberId !== null && view.lastDeal?.players.includes(memberId) === true && !view.shown[memberId]
+  // En un solo dispositivo, cualquiera de las personas que jugaron la mano puede enseñar las suyas, no solo quien tiene el móvil.
+  const showers = localPeople && source.sendAs
+    ? localPeople.filter((id) => view.lastDeal?.players.includes(id) && !view.shown[id])
+    : canShowMine ? [memberId] : []
+  const showHand = async (playerId: string) => {
+    if (!localPeople || !source.sendAs) return void run({ type: 'show-hand' })
+    setPending(true)
+    const result = await source.sendAs(playerId, { type: 'show-hand' })
+    setError(result.ok ? null : errorText(result.error))
+    await reload()
+    setPending(false)
+  }
   const requested = poker.joinRequests.some((request) => request.id === memberId)
   // Sala física online: cartas reales, sin reparto; el anfitrión asigna los botes y aprueba recompras.
   const physical = poker.mode === 'physical'
@@ -456,7 +471,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
           </table>
         </div>
         <div className="poker-action-buttons poker-final-actions">
-          <button className="button primary" type="button" onClick={onLeave}>{d.newRoom}</button>
+          <button className="button primary" type="button" onClick={onLeave}>{localSource ? d.newGameLocal : d.newRoom}</button>
           <button className="button secondary" type="button" onClick={onGoHome}>{d.backToHome}</button>
         </div>
         {adminLog}
@@ -474,6 +489,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
     const seat = hand?.seats[player.id]
     if (seat?.folded) badges.push({ label: t.folded })
     else if (seat?.allIn) badges.push({ label: t.allInBadge, tone: 'is-allin' })
+    const acted = streetActionBadge(t, hand, player.id)
+    if (acted) badges.push({ label: acted, tone: 'is-acted' })
     if (player.status === 'busted') badges.push({ label: d.eliminatedBadge, tone: 'is-busted' })
     return badges
   }
@@ -506,7 +523,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </div>
         <div className="poker-header-side">
           {hand && <p className="poker-pot"><span>{t.pot}</span> <strong key={potTotal}>{potTotal}</strong></p>}
-          <button className="poker-tool" type="button" onClick={onLeave}>{d.leave}</button>
+          <button className="poker-tool" type="button" onClick={onLeave}>{localSource ? d.leaveLocal : d.leave}</button>
         </div>
       </header>
 
@@ -553,6 +570,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </section>
       )}
 
+      <PokerLastAction t={t} hand={hand} nameOf={nameOf} />
       {activeId && !poker.paused && (
         <p className="pk-turn" role="status" aria-live="polite">{activeId === memberId ? d.yourTurn : d.waitingTurn(nameOf(activeId))}</p>
       )}
@@ -599,9 +617,11 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
       {lastResult && (
         <section className="pk-result">
           <PokerHandSummary t={t} result={lastResult} nameOf={nameOf} animatedHand={animatedHand} />
-          {canShowMine && (
-            <button className="button secondary" type="button" disabled={pending} onClick={() => void run({ type: 'show-hand' })}>{d.showHand}</button>
-          )}
+          {showers.map((playerId) => (
+            <button key={playerId} className="button secondary" type="button" disabled={pending} onClick={() => void showHand(playerId)}>
+              {localPeople ? d.showHandOf(nameOf(playerId)) : d.showHand}
+            </button>
+          ))}
         </section>
       )}
 
@@ -647,7 +667,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </div>
       )}
       {!me && requested && <p className="room-status" role="status">{d.seatRequested}</p>}
-      {me?.status === 'busted' && !physical && <p className="room-status" role="status">{d.eliminated}</p>}
+      {me?.status === 'busted' && !physical && <p className="room-status" role="status">{localSource ? d.eliminatedLocal : d.eliminated}</p>}
       {me?.status === 'busted' && physical && (
         <div className="pk-spectator">
           <p>{rebuyRequested ? d.rebuyRequested : d.bustedPhysical}</p>
