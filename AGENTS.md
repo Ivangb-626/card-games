@@ -56,6 +56,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Nombre temporal Card Games.
 - Estética inspirada en referencias, pero sin copia.
 - Arquitectura escalable.
+- Temporizador de turno opcional (decisión del 2026-12-07, Fase 10): por defecto no hay; al crear la partida se puede elegir 30, 60 o 90 s en Chinchón y póker con reparto, y al agotarse juega la máquina ese turno.
 - Variantes configurables (decisión del 2026-12-07, Fase 7): reglas clásicas por defecto y variantes combinables al crear la partida, en todos los modos donde apliquen, con un panel plegable. Chinchón: chinchón con comodín a −50, sin comodines, cerrar solo con 0 y puntos de eliminación configurables. Egyptian Ratscrew: matrimonio (rey y reina), arriba y abajo, suma 10 y penalización de 2 cartas. Póker: enseñar todas las manos en el showdown, ciegas que suben cada X manos (sin premios), ante, pot-limit y fixed-limit, short deck (6+), Omaha y recompras en el digital. Las combinaciones se pueden guardar como predeterminada o favoritas solo con la sesión iniciada. Detalle en `TASKS.md`, Fase 7.
 
 ## Trabajo permitido

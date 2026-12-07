@@ -129,6 +129,7 @@ function readRoundGame(value: object, withHistory: boolean): PhysicalGame | null
     rejoins?: unknown
     ended?: unknown
     eliminationScore?: unknown
+    dealerId?: unknown
   }
   const players = readPlayers(stored.players)
   if (!players) return null
@@ -152,6 +153,7 @@ function readRoundGame(value: object, withHistory: boolean): PhysicalGame | null
   return {
     players, scores, round: stored.round as number, roundScores, roundClosed: stored.roundClosed, rounds, rejoins, ended,
     ...(eliminationScore && eliminationScore !== 101 ? { eliminationScore } : {}),
+    ...(typeof stored.dealerId === 'string' && players.some((player) => player.id === stored.dealerId) ? { dealerId: stored.dealerId } : {}),
   }
 }
 

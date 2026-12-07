@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_PERSONALIZATION, effectiveSettings, newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
+import { DEFAULT_PERSONALIZATION, DEFAULT_PLAY_SETTINGS, effectiveSettings, newestSettings, readSettings, type AppSettings } from '../domain/appSettings'
 import { loadSavedLanguage, saveLanguage } from '../infrastructure/storage/languageStorage'
 import { loadAnimationsPreference, saveAnimationsPreference } from '../infrastructure/storage/motionStorage'
 import { loadSavedSettings, saveSettings } from '../infrastructure/storage/settingsStorage'
 import { loadSettingsFromSupabase, saveSettingsInSupabase } from '../infrastructure/supabase/accountRepository'
 import { resolveInitialLanguage } from './language'
+import { setPlaySettings } from './playSettings'
 
 function initialSettings(): AppSettings {
   const fallback: AppSettings = {
     language: resolveInitialLanguage(loadSavedLanguage(), navigator.languages ?? [navigator.language]),
     // Sin elección guardada, se respeta la preferencia del sistema de reducir movimiento.
     animations: loadAnimationsPreference() ?? !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    play: DEFAULT_PLAY_SETTINGS,
     ...DEFAULT_PERSONALIZATION,
     updatedAt: 0,
   }
@@ -48,6 +50,7 @@ export function useAppSettings(userId: string | null, accountResolved: boolean) 
     root.dataset.cardBack = effective.cardBack
     root.dataset.cardFace = effective.cardFace
     root.classList.toggle('no-motion', !effective.animations)
+    setPlaySettings(effective.play)
   }, [effective])
 
   useEffect(() => {

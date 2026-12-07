@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import {
   gamesByDeck,
   MODES,
@@ -9,6 +9,7 @@ import {
   type DeckGroup,
   type GameId,
   type GameMode,
+  type PlaySettings,
 } from '../domain/appSettings'
 import { gameCopy } from './GameSelection'
 import type { Language } from './language'
@@ -23,6 +24,15 @@ const copy = {
     language: 'Idioma',
     animations: 'Animaciones',
     animationsHint: 'Movimiento de cartas y fichas, y avisos de la mesa.',
+    play: 'Durante la partida',
+    playSettings: {
+      vibrate: ['Vibrar cuando te toca', 'En móviles que lo permiten (en iPhone el navegador no vibra).'],
+      tabTitle: ['Avisar en la pestaña', 'La pestaña dice «▶ Te toca» mientras no juegas.'],
+      notify: ['Notificación si la app no está a la vista', 'El navegador pedirá permiso la primera vez.'],
+      sounds: ['Sonidos', 'Repartir, robar, fichas, golpes, tu turno y victoria.'],
+      keepAwake: ['Pantalla siempre encendida', 'Mientras haya una partida abierta, el móvil no se apaga.'],
+    },
+    notifyDenied: 'El navegador tiene bloqueadas las notificaciones de esta web: actívalas en sus ajustes.',
     home: 'Inicio',
     homeIntro: 'Ordena los modos con las flechas y elige cuáles se ven.',
     show: (name: string) => `Mostrar ${name} en el inicio`,
@@ -47,6 +57,15 @@ const copy = {
     language: 'Language',
     animations: 'Animations',
     animationsHint: 'Card and chip movement, and table cues.',
+    play: 'During the game',
+    playSettings: {
+      vibrate: ['Vibrate on your turn', 'On phones that allow it (browsers on iPhone do not vibrate).'],
+      tabTitle: ['Tab alert', 'The tab says “▶ Your turn” while you are not playing.'],
+      notify: ['Notification when the app is not visible', 'The browser will ask for permission the first time.'],
+      sounds: ['Sounds', 'Dealing, drawing, chips, slaps, your turn and winning.'],
+      keepAwake: ['Keep the screen on', 'While a game is open, the phone does not go to sleep.'],
+    },
+    notifyDenied: 'The browser blocks notifications from this site: allow them in its settings.',
     home: 'Home',
     homeIntro: 'Order the modes with the arrows and choose which ones show.',
     show: (name: string) => `Show ${name} on the home screen`,
@@ -113,6 +132,17 @@ type Props = {
  */
 export function SettingsPage({ language, settings, signedIn, linkProps, onLanguageChange, onChange }: Props) {
   const t = copy[language]
+  const [notifyDenied, setNotifyDenied] = useState(false)
+
+  /** Las notificaciones piden permiso al navegador al activarlas; si lo deniega, se quedan desactivadas. */
+  const changePlay = async (key: keyof PlaySettings, on: boolean) => {
+    if (key === 'notify' && on) {
+      const permission = typeof Notification === 'undefined' ? 'denied' : await Notification.requestPermission()
+      setNotifyDenied(permission !== 'granted')
+      if (permission !== 'granted') return
+    }
+    onChange({ play: { ...settings.play, [key]: on } })
+  }
   const games = gameCopy[language]
   const gameName = (game: GameId) => games.games[game].title
   const deckName = (deck: DeckGroup) => games.decks[deck].title
@@ -136,6 +166,21 @@ export function SettingsPage({ language, settings, signedIn, linkProps, onLangua
           <input type="checkbox" role="switch" checked={settings.animations} onChange={(event) => onChange({ animations: event.target.checked })} />
           <span className="settings-switch-track" aria-hidden="true" />
         </label>
+      </section>
+
+      <section className="settings-section" aria-labelledby="settings-play">
+        <h2 id="settings-play">{t.play}</h2>
+        {(Object.keys(t.playSettings) as (keyof PlaySettings)[]).map((key) => (
+          <label className="settings-switch" key={key}>
+            <span>
+              <strong>{t.playSettings[key][0]}</strong>
+              <small>{t.playSettings[key][1]}</small>
+            </span>
+            <input type="checkbox" role="switch" checked={settings.play[key]} onChange={(event) => void changePlay(key, event.target.checked)} />
+            <span className="settings-switch-track" aria-hidden="true" />
+          </label>
+        ))}
+        {notifyDenied && <p className="form-error" role="alert">{t.notifyDenied}</p>}
       </section>
 
       {!signedIn ? (

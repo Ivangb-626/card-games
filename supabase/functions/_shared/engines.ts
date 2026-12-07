@@ -8,6 +8,7 @@ import {
   privateHands,
   publicView,
   startDigitalGame,
+  variantsOf,
   type DigitalAction,
   type DigitalChinchonState,
   type DigitalError,
@@ -32,6 +33,7 @@ import {
   adjustRoundScore,
   closeRound,
   createPhysicalGame,
+  drawDealer,
   endGame,
   isGameFinished,
   isPlayerEliminated,
@@ -48,6 +50,7 @@ import {
 } from './physicalGame.ts'
 import {
   applyPokerAction,
+  pokerVariantsOf,
   POKER_MAX_PLAYERS,
   POKER_MIN_PLAYERS,
   startPokerGame,
@@ -72,6 +75,29 @@ import {
   type RatscrewState,
 } from './ratscrew.ts'
 
+// Temporizador de turno (Fase 10): el estado guarda cuándo empezó el turno en curso y, si se agota, la máquina juega por
+// quien no ha jugado. La clave del turno cambia con cada turno nuevo; mientras no cambia, el tiempo sigue corriendo.
+
+/** Marca el inicio del turno si la jugada ha pasado a otro turno (o al empezar). */
+function stampTurn<S extends { turnStartedAt?: number }>(before: S | null, after: S, turnKey: (state: S) => string | null, now: number): S {
+  const key = turnKey(after)
+  if (key === null) return after.turnStartedAt === undefined ? after : { ...after, turnStartedAt: undefined }
+  return before && turnKey(before) === key && after.turnStartedAt !== undefined ? after : { ...after, turnStartedAt: now }
+}
+
+/** Jugador cuyo turno se ha agotado, o `null` (sin temporizador, sin turno o con tiempo). */
+function expiredTurn(turn: string | null, startedAt: number | undefined, seconds: number, now: number): string | null {
+  if (!turn || !seconds || startedAt === undefined) return null
+  return now - startedAt >= seconds * 1000 ? turn : null
+}
+
+const chinchonTurnKey = (state: DigitalChinchonState) => state.phase === 'playing' ? `${state.scoreboard.round}-${state.activePlayerId}` : null
+
+const pokerTurnKey = (state: DigitalPokerState) => {
+  const hand = state.poker.hand
+  return state.poker.phase === 'betting' && hand?.activePlayerId ? `${hand.number}-${hand.street}-${hand.activePlayerId}-${hand.actions?.length ?? 0}` : null
+}
+
 // Chinchón
 
 export type ChinchonSetup = { hostId: string; variants?: ChinchonVariants }
@@ -80,8 +106,14 @@ export const chinchonEngine: GameEngine<DigitalChinchonState, DigitalAction, Dig
   game: 'chinchon',
   minPlayers: DIGITAL_MIN_PLAYERS,
   maxPlayers: DIGITAL_MAX_PLAYERS,
-  start: (seats, setup, context) => startDigitalGame(seats, setup.hostId, context.random, setup.variants ?? CLASSIC_CHINCHON),
-  apply: (state, actorId, action, context) => applyDigitalAction(state, actorId, action, context.random),
+  start: (seats, setup, context) => {
+    const started = startDigitalGame(seats, setup.hostId, context.random, setup.variants ?? CLASSIC_CHINCHON, true)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, chinchonTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyDigitalAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, chinchonTurnKey, context.now) } : result
+  },
   publicView,
   privateHands,
   summary: (state) => ({
@@ -97,8 +129,9 @@ export const chinchonEngine: GameEngine<DigitalChinchonState, DigitalAction, Dig
     })),
   }),
   waitsFor: (state) => state.phase === 'playing' || state.phase === 'laying-off' ? state.seats.map((seat) => seat.id) : [],
-  nextBotMove: (state, _context, autoPlay) => {
-    const move = nextChinchonBotAction(state, autoPlay)
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(chinchonTurnKey(state) && state.activePlayerId, state.turnStartedAt, variantsOf(state).turnTimer, context.now)
+    const move = nextChinchonBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
 }
@@ -127,16 +160,23 @@ export const pokerEngine: GameEngine<DigitalPokerState, DigitalPokerAction, Digi
   game: 'poker',
   minPlayers: POKER_MIN_PLAYERS,
   maxPlayers: POKER_MAX_PLAYERS,
-  start: (seats, setup, context) => startDigitalPoker(
-    seats.map((seat) => ({ id: seat.id, name: seat.name })),
-    setup.hostId,
-    setup.config,
-    context.random,
-    seats.filter((seat) => seat.bot).map((seat) => seat.id),
-    setup.physical === true,
-    setup.variants ?? CLASSIC_POKER,
-  ),
-  apply: (state, actorId, action, context) => applyDigitalPokerAction(state, actorId, action, context.now, context.random),
+  start: (seats, setup, context) => {
+    const started = startDigitalPoker(
+      seats.map((seat) => ({ id: seat.id, name: seat.name })),
+      setup.hostId,
+      setup.config,
+      context.random,
+      seats.filter((seat) => seat.bot).map((seat) => seat.id),
+      setup.physical === true,
+      setup.variants ?? CLASSIC_POKER,
+      true,
+    )
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, pokerTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyDigitalPokerAction(state, actorId, action, context.now, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, pokerTurnKey, context.now) } : result
+  },
   publicView: digitalPokerPublicView,
   privateHands: digitalPokerPrivateHands,
   summary: (state) => pokerSummary(state.poker, state.bots ?? []),
@@ -145,7 +185,10 @@ export const pokerEngine: GameEngine<DigitalPokerState, DigitalPokerAction, Digi
     : state.poker.players.filter((player) => player.status === 'playing').map((player) => player.id),
   // En el póker la máquina solo juega por sus bots, nunca por un ausente.
   nextBotMove: (state, context) => {
-    const move = nextPokerBotAction(state, context.random)
+    // Con cartas reales no hay temporizador: la máquina no puede jugar por nadie.
+    const timer = state.poker.mode === 'digital' ? pokerVariantsOf(state.poker).turnTimer : 0
+    const expired = expiredTurn(pokerTurnKey(state) && state.poker.hand?.activePlayerId || null, state.turnStartedAt, timer, context.now)
+    const move = nextPokerBotAction(state, context.random, expired ? [expired] : [])
     return move && { actorId: move.botId, action: move.action }
   },
 }
@@ -199,6 +242,7 @@ export type PhysicalChinchonAction =
   | { type: 'add-player'; player: PhysicalPlayer }
   | { type: 'rejoin'; playerId: string }
   | { type: 'end-game' }
+  | { type: 'draw-dealer' }
 
 function fromPhysicalResult(result: PhysicalGameResult): EngineResult<PhysicalGame, PhysicalGameError> {
   return result.ok ? { ok: true, state: result.game } : result
@@ -216,7 +260,7 @@ export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, Physical
     const created = createPhysicalGame(names, variants?.eliminationScore ?? CLASSIC_CHINCHON.eliminationScore)
     return created.ok ? { ok: true, state: created.game } : created
   },
-  apply: (game, _actorId, action) => {
+  apply: (game, _actorId, action, context) => {
     switch (action.type) {
       case 'set-score': return fromPhysicalResult(setRoundScore(game, action.playerId, action.points))
       case 'adjust-score': return fromPhysicalResult(adjustRoundScore(game, action.playerId, action.amount))
@@ -225,6 +269,7 @@ export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, Physical
       case 'add-player': return fromPhysicalResult(addPlayerBetweenRounds(game, action.player))
       case 'rejoin': return fromPhysicalResult(rejoinPlayer(game, action.playerId))
       case 'end-game': return fromPhysicalResult(endGame(game))
+      case 'draw-dealer': return { ok: true, state: drawDealer(game, context.random) }
     }
   },
   summary: (game) => ({

@@ -240,7 +240,7 @@ Decisiones confirmadas el 2026-12-04:
 - Avisos de la jugada (`set-hand-hints`), que el anfitrión activa o desactiva por separado y quedan en el registro: durante la mano, cada jugador ve qué jugada lleva con sus cartas y la mesa; al terminarla, se indica la jugada de cada mano enseñada. Si el segundo está desactivado, la vista común no incluye la jugada.
 - Se puede entrar en la sala en cualquier momento. Mientras tanto se ve la mesa como espectador, sin cartas ajenas. Para jugar se pide sitio y el anfitrión lo aprueba entre manos (`request-join` y `approve-join`), con el stack inicial y hasta 9 jugadores.
 - Quien se queda sin fichas queda eliminado; quien es expulsado, también. Ninguno puede volver a sentarse ni recibir fichas del administrador. Se quedan en la sala mirando.
-- Sin temporizador de turno: las ausencias usan la pausa general (30 s sin volver) y el anfitrión puede pasar o retirarse por el ausente.
+- Por defecto, sin temporizador de turno: las ausencias usan la pausa general (30 s sin volver) y el anfitrión puede pasar o retirarse por el ausente. Desde la Fase 10 se puede elegir un temporizador (ver «Experiencia en partida»).
 - Apuestas con la misma bandeja de fichas que la mesa física (`PokerBetControls`): un botón grande para pasar o igualar, las fichas para apostar o subir, retirarse y cambiar fichas. También se puede escribir la apuesta total, útil con stacks grandes; por encima del máximo es all-in.
 - Cada mano guarda sus jugadas de apuesta (`PokerHand.actions`): el asiento muestra la última de la calle («Sube a 40») y la mesa cuenta la última de todas, también las de los bots (2026-12-07).
 - `POKER_MAX_CHIPS` (10 millones) limita solo la configuración. Las apuestas, stacks y botes en la mesa pueden pasar de esa cifra, porque quien gana botes la supera.
@@ -299,6 +299,22 @@ Decisiones del 2026-12-07.
 - QR de invitación: `ShareRoomLink` genera con `qrcode` un SVG de la URL de la sala, solo al pulsar «Mostrar QR». La librería se carga entonces, aparte del resto.
 - Reacciones (`src/domain/reactions.ts`, `RoomReactions`): 6 emojis para todos y 6 más con la sesión iniciada. Viajan por un canal de difusión de Realtime (`reactions:<sala>`), sin base de datos. Cada persona tiene como mucho una reacción a la vista y puede enviar una cada 2 s. La burbuja dura 3 s sobre el asiento marcado con `data-reaction-seat`.
 - Compartir el resultado (`ShareResultButton`): dibuja la clasificación final en un lienzo cuadrado y la comparte con `navigator.share` si el navegador admite archivos; si no, la descarga. No se guarda.
+
+## Experiencia en partida (Fase 10)
+
+Decisiones del 2026-12-07.
+
+- Ajustes de «Durante la partida» (`AppSettings.play`): vibración, aviso en la pestaña, notificación del sistema (pide permiso al activarla), sonidos y pantalla encendida. Como el idioma y las animaciones, valen para todos, con o sin sesión. Las mesas los leen con `playSettings()`.
+- `src/ui/gameEffects.ts`:
+  - `playSound` sintetiza los sonidos con Web Audio, sin archivos: repartir, robar, descartar, fichas, golpe, turno y victoria.
+  - `useTurnAlert` avisa al empezar tu turno en las salas: sonido, vibración y, con la app oculta, título de la pestaña y notificación.
+  - `useKeepAwake` pide `wakeLock` mientras hay una partida abierta.
+- Dificultad de los bots (`botLevel` en las variantes de los tres juegos, en el panel de reglas):
+  - Chinchón: el fácil no coge del descarte y a veces tira una de las tres mejores; el difícil, entre descartes casi iguales, tira un número que ya está en el descarte.
+  - Póker (`BOT_STYLE`): el fácil simula menos, se equivoca al valorar y juega pasivo; el difícil simula más, apuesta antes y a veces va de farol.
+  - Ratscrew (`BOT_REFLEXES`): el fácil golpea tarde y a veces no ve el golpe; el difícil, mucho antes.
+- ⚠️ Temporizador de turno (`turnTimer`: 30, 60 o 90 s; Chinchón y póker con reparto, no el Ratscrew). Los adaptadores de `engines.ts` guardan `turnStartedAt` al cambiar de turno (`stampTurn`). Si el turno se agota, `nextBotMove` juega por esa persona como el bot normal. La mesa muestra la cuenta atrás (`useTurnCountdown`) y, al llegar a cero, cualquiera de la sala pide `bot-step`. El servidor decide con su propio reloj.
+- Sorteo de quién empieza: en el Chinchón, `drawForStarter` (empieza la carta más alta, sin comodines). En el póker, `drawForButton` (la carta más alta se queda el botón). `StartDrawReveal` lo enseña una vez al empezar. En Contadores, el marcador del Chinchón tiene «Sortear quién reparte» (`drawDealer`) y el repartidor rota a la izquierda en cada ronda (`nextDealer`).
 
 ## Combinaciones elegidas por el jugador (Chinchón online)
 

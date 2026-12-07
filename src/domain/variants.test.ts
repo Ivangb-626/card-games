@@ -95,3 +95,25 @@ describe('saved variant combinations', () => {
     expect(withDefaultVariants({}, 'chinchon', CLASSIC_CHINCHON).chinchon?.default).toBeNull()
   })
 })
+
+describe('dealer on the scoreboard (Fase 10)', () => {
+  it('draws a dealer and passes the deal to the next player still in the game each round', async () => {
+    const { closeRound, drawDealer, setRoundScore, startNextRound } = await import('./physicalGame')
+    const created = createPhysicalGame(['Ana', 'Beto', 'Carla'])
+    if (!created.ok) throw new Error(created.error)
+    let game = drawDealer(created.game, () => 0)
+    expect(game.dealerId).toBe('player-1')
+    for (const id of ['player-1', 'player-2', 'player-3']) {
+      const scored = setRoundScore(game, id, id === 'player-2' ? 70 : 5)
+      if (!scored.ok) throw new Error(scored.error)
+      game = scored.game
+    }
+    game = { ...game, scores: { ...game.scores, 'player-2': 40 } }
+    const closed = closeRound(game)
+    if (!closed.ok) throw new Error(closed.error)
+    // Beto llega a 110 y queda fuera: reparte Carla.
+    const next = startNextRound(closed.game)
+    if (!next.ok) throw new Error(next.error)
+    expect(next.game.dealerId).toBe('player-3')
+  })
+})

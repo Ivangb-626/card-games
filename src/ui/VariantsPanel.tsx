@@ -1,11 +1,14 @@
 import { useId, useState } from 'react'
 import {
   CLASSIC_VARIANTS,
+  BOT_LEVELS,
   ELIMINATION_SCORES,
   isClassic,
   POKER_ANTES,
   POKER_BLIND_INTERVALS,
   POKER_LIMITS,
+  TURN_TIMERS,
+  type BotLevel,
   MAX_FAVORITE_VARIANTS,
   MAX_VARIANT_NAME_LENGTH,
   sameVariants,
@@ -39,6 +42,18 @@ const copy = {
     signInToSave: 'Inicia sesión para guardar combinaciones y elegir tus reglas predeterminadas.',
     full: `Como mucho ${MAX_FAVORITE_VARIANTS} favoritas: borra alguna para guardar otra.`,
     hostChooses: 'Las elige el anfitrión y aquí verás cada cambio.',
+    bots: 'Bots',
+    botLevels: { easy: 'Fáciles', normal: 'Normales', hard: 'Difíciles' },
+    botHints: {
+      easy: 'Se equivocan a menudo y tardan en reaccionar: para aprender o jugar tranquilo.',
+      normal: 'Juegan con sentido, sin trucos.',
+      hard: 'Juegan mejor, reaccionan antes y, en el póker, a veces van de farol.',
+    },
+    botShort: { easy: 'Bots fáciles', normal: '', hard: 'Bots difíciles' },
+    timer: 'Tiempo por turno',
+    timerOptions: (seconds: number) => seconds === 0 ? 'Sin límite' : `${seconds} s`,
+    timerHint: (seconds: number) => seconds === 0 ? 'Cada uno se toma el tiempo que quiera.' : `Si en ${seconds} segundos no juegas, la máquina juega ese turno por ti.`,
+    timerShort: (seconds: number) => `${seconds} s por turno`,
     chinchon: {
       jokerChinchon: 'Chinchón con comodín vale −50',
       jokerChinchonHint: 'En las clásicas, un chinchón con comodín cuenta como cerrar a −10.',
@@ -113,6 +128,18 @@ const copy = {
     signInToSave: 'Sign in to save combinations and choose your default rules.',
     full: `Up to ${MAX_FAVORITE_VARIANTS} favourites: delete one to save another.`,
     hostChooses: 'The host picks them and you will see every change here.',
+    bots: 'Bots',
+    botLevels: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+    botHints: {
+      easy: 'They make mistakes and react slowly: to learn or play relaxed.',
+      normal: 'They play sensibly, no tricks.',
+      hard: 'They play better, react faster and, in poker, sometimes bluff.',
+    },
+    botShort: { easy: 'Easy bots', normal: '', hard: 'Hard bots' },
+    timer: 'Time per turn',
+    timerOptions: (seconds: number) => seconds === 0 ? 'No limit' : `${seconds} s`,
+    timerHint: (seconds: number) => seconds === 0 ? 'Everyone takes as long as they like.' : `If you do not play within ${seconds} seconds, the machine plays that turn for you.`,
+    timerShort: (seconds: number) => `${seconds} s per turn`,
     chinchon: {
       jokerChinchon: 'Chinchón with a joker is worth −50',
       jokerChinchonHint: 'In the classic rules, a chinchón with a joker counts as closing at −10.',
@@ -192,6 +219,15 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
 export function describeVariants<G extends VariantGame>(game: G, variants: GameVariants[G], language: Language): string {
   const t = copy[language]
   if (isClassic(game, variants)) return t.classic
+  // Lo común a todos los juegos (bots y tiempo) va al final.
+  const common = variants as { botLevel: BotLevel; turnTimer?: number }
+  const extra = [common.botLevel !== 'normal' && t.botShort[common.botLevel], common.turnTimer && t.timerShort(common.turnTimer)].filter(Boolean)
+  const own = describeOwn(game, variants, language)
+  return [own, ...extra].filter(Boolean).join(' · ') || t.classic
+}
+
+function describeOwn<G extends VariantGame>(game: G, variants: GameVariants[G], language: Language): string {
+  const t = copy[language]
   if (game === 'poker') {
     const k = t.poker
     const v = variants as PokerVariants
@@ -394,6 +430,33 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   <span>{t.ratscrew[key]}<small>{t.ratscrew[`${key}Hint`]}</small></span>
                 </label>
               ))}
+            </div>
+          )}
+
+          {!scoreboardOnly && (
+            <div className="variants-options">
+              <fieldset className="variants-choice">
+                <legend>{t.bots}</legend>
+                {BOT_LEVELS.map((level) => (
+                  <label key={level} className="variants-chip">
+                    <input type="radio" name={`${id}-bots`} checked={(value as { botLevel: BotLevel }).botLevel === level} onChange={() => onChange({ ...value, botLevel: level } as GameVariants[G])} />
+                    <span>{t.botLevels[level]}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.botHints[(value as { botLevel: BotLevel }).botLevel]}</small>
+              </fieldset>
+              {game !== 'ratscrew' && (
+                <fieldset className="variants-choice">
+                  <legend>{t.timer}</legend>
+                  {TURN_TIMERS.map((seconds) => (
+                    <label key={seconds} className="variants-chip">
+                      <input type="radio" name={`${id}-timer`} checked={(value as { turnTimer: number }).turnTimer === seconds} onChange={() => onChange({ ...value, turnTimer: seconds } as GameVariants[G])} />
+                      <span>{t.timerOptions(seconds)}</span>
+                    </label>
+                  ))}
+                  <small className="variants-note variants-choice-hint">{t.timerHint((value as { turnTimer: number }).turnTimer)}</small>
+                </fieldset>
+              )}
             </div>
           )}
 

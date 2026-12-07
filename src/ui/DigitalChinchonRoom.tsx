@@ -19,7 +19,7 @@ import {
   type MeldSlot,
   type SpanishSuit,
 } from '../domain/chinchon'
-import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, type DigitalPublicView, type DigitalRevealedHand } from '../domain/digitalChinchon'
+import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, startDrawWinner, type DigitalPublicView, type DigitalRevealedHand } from '../domain/digitalChinchon'
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
@@ -36,6 +36,9 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
+import { StartDrawReveal } from './StartDrawReveal'
+import { TurnCountdown, useTurnCountdown } from './TurnCountdown'
+import { playSound, turnNotice, useKeepAwake, useSoundOnChange, useTurnAlert } from './gameEffects'
 import { RoomReactions } from './RoomReactions'
 import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
@@ -542,6 +545,21 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   }
 
   const view = snapshot?.view ?? null
+  // Efectos de juego: pantalla encendida, aviso de turno (en las salas) y sonidos de la mesa.
+  useKeepAwake(view !== null && view.phase !== 'finished')
+  const myTurnKey = !localSource && view?.phase === 'playing' && view.activePlayerId === memberId
+    ? `${view.scoreboard.round}-${view.discardTop?.id ?? ''}-${view.turnOrder.length}`
+    : null
+  useTurnAlert(myTurnKey, language, turnNotice(language, tableLabel ?? `Chinchón · ${room.code}`))
+  useSoundOnChange(view ? `${view.scoreboard.round}-${view.phase === 'playing'}` : null, view?.phase === 'playing' ? 'deal' : null)
+  useSoundOnChange(view?.discardTop?.id ?? null, 'discard')
+  useSoundOnChange(view?.phase === 'finished' ? 'finished' : null, 'win')
+  // Temporizador de turno: al agotarse, se pide al servidor que juegue la máquina ese turno.
+  const turnLeft = useTurnCountdown(
+    view?.phase === 'playing' ? view.turnStartedAt : null,
+    view?.variants.turnTimer ?? 0,
+    () => { void source.send({ type: 'bot-step' }).then(() => reload()) },
+  )
   const p = presenceCopy[language]
   const setAutoPlay = (targetId: string, on: boolean) => void changeBots(() => setMemberAutoPlayInSupabase(room.id, targetId, on))
 
@@ -551,7 +569,9 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   useEffect(() => { previousView.current = view })
   const [lastDraw, setLastDraw] = useState<(DrawEvent & { key: number }) | null>(null)
   useEffect(() => {
-    if (draw) setLastDraw({ ...draw, key: Date.now() })
+    if (!draw) return
+    setLastDraw({ ...draw, key: Date.now() })
+    playSound('draw')
   }, [snapshot?.version])
   // El aviso se borra a su tiempo aunque llegue otra jugada antes: si el temporizador dependiera de la versión, una
   // jugada rápida lo cancelaba y el aviso y la carta voladora se quedaban montados y se repetían.
@@ -975,6 +995,17 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
 
   return (
     <div className="digital-room-panel dc-table" aria-busy={pending} ref={tableRef}>
+      {view.startDraw && view.scoreboard.round === 1 && (
+        <StartDrawReveal
+          showKey={`${room.id}-${view.startDraw.map((item) => item.card.id).join('')}`}
+          kind="starter"
+          draw={view.startDraw}
+          winnerId={startDrawWinner(view.startDraw)}
+          nameOf={nameOf}
+          renderCard={(card) => <SpanishCardFace card={card} />}
+          language={language}
+        />
+      )}
       <div className="dc-heading">
         <div>
           <p className="eyebrow">Chinchón · {tableLabel ?? t.room(room.code)}</p>
@@ -1039,6 +1070,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         <p className={`dc-status${isMyTurn || layingOff ? ' is-my-turn' : ''}`} role="status" key={statusText}>
           {(isMyTurn || layingOff) && <span className="dc-status-icon" aria-hidden="true">▶</span>}
           {statusText}
+          <TurnCountdown left={turnLeft} language={language} />
         </p>
       )}
 

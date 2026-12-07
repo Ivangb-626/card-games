@@ -39,6 +39,7 @@ import { PokerHandSummary } from './PokerHandSummary'
 import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { PokerManualSettlement } from './PokerManualSettlement'
 import { PokerModal } from './PokerModal'
+import { useKeepAwake } from './gameEffects'
 import { ShareResultButton } from './ShareResultButton'
 import { scoreboardPart, VariantsPanel } from './VariantsPanel'
 
@@ -76,6 +77,8 @@ type Props = {
 export function PhysicalPokerTable({ language, defaultName, variantPresets, onVariantPresetsChange }: Props) {
   const t = pokerCopy[language]
   const [game, setGame] = useState<PokerState | null>(null)
+  // Con una partida abierta, la pantalla no se apaga.
+  useKeepAwake(game !== null && game.phase !== 'finished')
   // Con cartas reales solo cuentan el ante y las ciegas que suben.
   const presetDefault = scoreboardPart('poker', defaultVariants('poker', variantPresets ?? {}))
   const [variants, setVariants] = useState<PokerVariants>(presetDefault)

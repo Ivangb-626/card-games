@@ -13,6 +13,7 @@ import {
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+import { useKeepAwake, useSoundOnChange } from './gameEffects'
 import { ShareResultButton } from './ShareResultButton'
 import { VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -135,6 +136,12 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
     const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
     return () => window.clearTimeout(timer)
   }, [notice])
+
+  // Efectos de juego: pantalla encendida y sonidos de la mesa.
+  useKeepAwake(state !== null && state.phase !== 'finished')
+  const lastEvent = state?.lastEvent ?? null
+  useSoundOnChange(state?.moves ?? null, !lastEvent ? null : lastEvent.type === 'play' ? 'discard' : lastEvent.type === 'slap' ? (lastEvent.valid ? 'slap' : null) : 'chips')
+  useSoundOnChange(state?.phase === 'finished' ? 'finished' : null, 'win')
 
   const humans = state?.players.filter((player) => !player.bot) ?? []
   const slapFor = (id: string) => () => state && act(id, { type: 'slap', moves: state.moves })

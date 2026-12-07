@@ -16,6 +16,7 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { claimWaitMs, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { RoomReactions } from './RoomReactions'
+import { useKeepAwake, useSoundOnChange } from './gameEffects'
 import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
@@ -155,6 +156,11 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
   }
 
   const view = snapshot?.view ?? null
+  // Efectos de juego: pantalla encendida y sonidos de la mesa (sin aviso de turno: va por reflejos).
+  useKeepAwake(view !== null && view.phase !== 'finished')
+  const event = view?.lastEvent ?? null
+  useSoundOnChange(view?.moves ?? null, !event ? null : event.type === 'play' ? 'discard' : event.type === 'slap' ? (event.valid ? 'slap' : null) : 'chips')
+  useSoundOnChange(view?.phase === 'finished' ? 'finished' : null, 'win')
   const inGame = view !== null && view.phase !== 'finished'
   const absent = inGame ? absentPlayers(room.members, view.players.filter((player) => !view.eliminated.includes(player.id)).map((player) => player.id), memberId) : []
   const autoPlayed = room.members.filter((member) => member.autoPlay && !member.expelled && view?.players.some((player) => player.id === member.id))

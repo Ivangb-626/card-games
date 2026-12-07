@@ -12,13 +12,14 @@ import {
   POKER_MAX_REASON_LENGTH,
   POKER_MIN_PLAYERS,
   POKER_UNDO_WINDOW_MS,
+  pokerVariantsOf,
   rebuysAllowed,
   type PokerPlayer,
   type PokerState,
 } from '../domain/poker'
 import type { PokerCard } from '../domain/pokerCards'
 import { playerHandValue } from '../domain/pokerHands'
-import { holeCardCount, pokerHandRulesOf } from '../domain/digitalPoker'
+import { buttonDrawWinner, holeCardCount, pokerHandRulesOf } from '../domain/digitalPoker'
 import type { ChipCounts } from '../domain/pokerChips'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
@@ -39,6 +40,9 @@ import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink
 import { PokerAdminLog } from './PokerAdminLog'
 import { blindsLine, PokerLastAction, streetActionBadge } from './PokerLastAction'
 import { RoomReactions } from './RoomReactions'
+import { turnNotice, useKeepAwake, useSoundOnChange, useTurnAlert } from './gameEffects'
+import { StartDrawReveal } from './StartDrawReveal'
+import { TurnCountdown, useTurnCountdown } from './TurnCountdown'
 import { ShareResultButton } from './ShareResultButton'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, scoreboardPart, VariantsPanel, VariantsSummary } from './VariantsPanel'
@@ -140,6 +144,22 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
   const view = snapshot?.view ?? null
   const poker = view?.poker ?? null
   const hand = poker?.hand ?? null
+  // Efectos de juego: pantalla encendida, aviso de turno (en las salas) y sonidos de la mesa.
+  useKeepAwake(poker !== null && poker.phase !== 'finished')
+  const lastBet = hand?.actions?.[hand.actions.length - 1]
+  const myPokerTurn = !localSource && poker?.phase === 'betting' && !poker.paused && hand?.activePlayerId === memberId
+    ? `${hand.number}-${hand.street}-${hand.actions?.length ?? 0}`
+    : null
+  useTurnAlert(myPokerTurn, language, turnNotice(language, tableLabel ?? `Póker · ${room.code}`))
+  useSoundOnChange(hand?.number ?? null, 'deal')
+  useSoundOnChange(hand ? `${hand.number}-${hand.actions?.length ?? 0}` : null, lastBet && lastBet.type !== 'fold' && lastBet.type !== 'check' ? 'chips' : null)
+  useSoundOnChange(poker?.phase === 'finished' ? 'finished' : null, 'win')
+  // Temporizador de turno (solo con reparto): al agotarse, se pide al servidor que juegue la máquina ese turno.
+  const turnLeft = useTurnCountdown(
+    poker?.phase === 'betting' && !poker.paused && poker.mode === 'digital' ? view?.turnStartedAt ?? null : null,
+    poker ? pokerVariantsOf(poker).turnTimer : 0,
+    () => { void source.send({ type: 'bot-step' }).then(() => reload()) },
+  )
 
   // El plazo para deshacer lo mide el servidor; aquí se cuenta desde que llega la jugada, para no depender del reloj del dispositivo.
   const undo = poker?.undo ?? null
@@ -560,6 +580,17 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
 
   return (
     <div className="physical-panel poker-panel pk-room">
+      {view.startDraw && poker.handNumber === 1 && (
+        <StartDrawReveal
+          showKey={`${room.id}-${view.startDraw.map((item) => item.card.id).join('')}`}
+          kind="button"
+          draw={view.startDraw}
+          winnerId={buttonDrawWinner(view.startDraw)}
+          nameOf={(id) => nameOf(id)}
+          renderCard={(card) => <AmericanCardFace card={card} />}
+          language={language}
+        />
+      )}
       <header className="poker-header">
         <div className="poker-title">
           <p className="eyebrow">{tableLabel ?? `${d.eyebrow} · ${d.room(room.code)}`}</p>
@@ -619,7 +650,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
 
       <PokerLastAction t={t} hand={hand} nameOf={nameOf} />
       {activeId && !poker.paused && (
-        <p className="pk-turn" role="status" aria-live="polite">{activeId === memberId ? d.yourTurn : d.waitingTurn(nameOf(activeId))}</p>
+        <p className="pk-turn" role="status" aria-live="polite">{activeId === memberId ? d.yourTurn : d.waitingTurn(nameOf(activeId))}<TurnCountdown left={turnLeft} language={language} /></p>
       )}
 
       {available && me && hand && (

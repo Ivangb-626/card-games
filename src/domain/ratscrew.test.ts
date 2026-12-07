@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLASSIC_RATSCREW } from './variants'
 import { pokerCard, type PokerRank } from './pokerCards'
 import {
   applyRatscrewAction,
@@ -226,7 +227,7 @@ describe('Egyptian Ratscrew full games', () => {
 })
 
 describe('Egyptian Ratscrew variants', () => {
-  const all = { marriage: true, topBottom: true, sumTen: true, doublePenalty: false }
+  const all = { ...CLASSIC_RATSCREW, marriage: true, topBottom: true, sumTen: true }
 
   it('recognises the extra slaps only when they are chosen', () => {
     expect(slapReason([c(12), c(13)])).toBeNull()
@@ -245,7 +246,7 @@ describe('Egyptian Ratscrew variants', () => {
   })
 
   it('takes two penalty cards with the double penalty, or the only one left', () => {
-    const variants = { marriage: false, topBottom: false, sumTen: false, doublePenalty: true }
+    const variants = { ...CLASSIC_RATSCREW, doublePenalty: true }
     const state = table({ ana: [c(2), c(3), c(4)], beto: [c(5)], carla: [c(6)] }, { pile: [c(9)], variants })
     const slapped = act(state, 'ana', { type: 'slap', moves: state.moves })
     expect(slapped.stacks.ana).toHaveLength(1)

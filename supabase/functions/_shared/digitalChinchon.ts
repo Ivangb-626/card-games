@@ -105,6 +105,10 @@ export type DigitalChinchonState = {
   undo?: DigitalUndoEntry[]
   /** Variantes elegidas al crear la partida; las partidas sin ellas juegan con las clásicas. */
   variants?: ChinchonVariants
+  /** Cuándo empezó el turno en curso (ms), para el temporizador de turno. */
+  turnStartedAt?: number
+  /** Sorteo de quién empieza: la carta que sacó cada uno (gana la más alta). Las partidas sin sorteo no lo tienen. */
+  startDraw?: { playerId: string; card: ChinchonCard }[]
 }
 
 /** Estado antes de una jugada, para deshacerla. */
@@ -195,6 +199,10 @@ export type DigitalPublicView = {
   undo: { playerId: string; action: DigitalAction['type'] } | null
   /** Reglas de la partida, para que todos sepan con qué se juega. */
   variants: ChinchonVariants
+  /** Cuándo empezó el turno en curso (ms), para la cuenta atrás del temporizador. */
+  turnStartedAt: number | null
+  /** Sorteo de quién empieza, para enseñarlo al empezar. */
+  startDraw: { playerId: string; card: ChinchonCard }[] | null
 }
 
 function fail(error: DigitalError): DigitalResult {
@@ -247,14 +255,34 @@ export function variantsOf(state: Pick<DigitalChinchonState, 'variants'>): Chinc
   return state.variants ?? CLASSIC_CHINCHON
 }
 
+/** Orden de los palos para desempatar el sorteo: oros, copas, espadas y bastos. */
+const DRAW_SUIT_ORDER: SpanishSuit[] = ['bastos', 'espadas', 'copas', 'oros']
+
+/** Sorteo: cada jugador saca una carta (sin comodines) y empieza la más alta; a igual número, gana el palo. */
+export function drawForStarter(seats: DigitalSeat[], random: Random): { draw: { playerId: string; card: ChinchonCard }[]; starterId: string } {
+  const deck = shuffleCards(createSpanishDeck(false), random)
+  const draw = seats.map((seat, index) => ({ playerId: seat.id, card: deck[index] }))
+  return { draw, starterId: startDrawWinner(draw) }
+}
+
+/** Quién gana el sorteo: la carta más alta y, a igual número, el palo. */
+export function startDrawWinner(draw: { playerId: string; card: ChinchonCard }[]): string {
+  const value = (card: ChinchonCard) => card.rank * 10 + DRAW_SUIT_ORDER.indexOf(card.suit as SpanishSuit)
+  return draw.reduce((best, item) => value(item.card) > value(best.card) ? item : best).playerId
+}
+
+/** `drawStarter`: sortea quién empieza (Fase 10); sin él, empieza el primer asiento. */
 export function startDigitalGame(
   seats: DigitalSeat[],
   hostId: string,
   random: Random = Math.random,
   variants: ChinchonVariants = CLASSIC_CHINCHON,
+  drawStarter = false,
 ): DigitalResult {
   if (seats.length < DIGITAL_MIN_PLAYERS || seats.length > DIGITAL_MAX_PLAYERS) return fail('player-count')
   if (!seats.some((seat) => seat.id === hostId)) return fail('not-a-player')
+  const sorted = drawStarter ? drawForStarter(seats, random) : null
+  const starterId = sorted?.starterId ?? seats[0].id
 
   const initial: DigitalChinchonState = {
     seats,
@@ -265,15 +293,16 @@ export function startDigitalGame(
     discard: [],
     hands: {},
     turnOrder: [],
-    starterId: seats[0].id,
-    activePlayerId: seats[0].id,
+    starterId,
+    activePlayerId: starterId,
     hasDrawn: false,
     closing: null,
     revealed: null,
     nextRoundReady: [],
     ...(isClassicChinchon(variants) ? {} : { variants: readChinchonVariants(variants) }),
+    ...(sorted ? { startDraw: sorted.draw } : {}),
   }
-  return { ok: true, state: dealRound(initial, seats[0].id, random) }
+  return { ok: true, state: dealRound(initial, starterId, random) }
 }
 
 function withHand(state: DigitalChinchonState, playerId: string, hand: ChinchonCard[]): Record<string, ChinchonCard[]> {
@@ -679,6 +708,8 @@ export function publicView(state: DigitalChinchonState): DigitalPublicView {
       return owner && last ? { playerId: owner, action: last.action } : null
     })(),
     variants: variantsOf(state),
+    turnStartedAt: state.turnStartedAt ?? null,
+    startDraw: state.startDraw ?? null,
   }
 }
 

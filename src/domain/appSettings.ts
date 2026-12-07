@@ -43,12 +43,40 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
 ]
 
 /**
+ * Ajustes de juego (Fase 10): avisos de turno, sonidos y pantalla encendida. Como el idioma y las animaciones, son
+ * para todos, con o sin sesión: no son personalización.
+ */
+export type PlaySettings = {
+  /** Vibración corta cuando te toca. */
+  vibrate: boolean
+  /** La pestaña dice «▶ Te toca» mientras no juegas. */
+  tabTitle: boolean
+  /** Notificación del sistema si la app está en segundo plano (pide permiso al activarla). */
+  notify: boolean
+  /** Sonidos sintetizados de la mesa. */
+  sounds: boolean
+  /** La pantalla no se apaga con una partida abierta. */
+  keepAwake: boolean
+}
+
+export const DEFAULT_PLAY_SETTINGS: PlaySettings = { vibrate: true, tabTitle: true, notify: false, sounds: true, keepAwake: true }
+
+/** Ajustes de juego guardados; lo que falte o no sea válido toma el valor por defecto. */
+export function readPlaySettings(value: unknown): PlaySettings {
+  if (!value || typeof value !== 'object') return DEFAULT_PLAY_SETTINGS
+  const saved = value as Partial<Record<keyof PlaySettings, unknown>>
+  const flag = (key: keyof PlaySettings) => typeof saved[key] === 'boolean' ? saved[key] as boolean : DEFAULT_PLAY_SETTINGS[key]
+  return { vibrate: flag('vibrate'), tabTitle: flag('tabTitle'), notify: flag('notify'), sounds: flag('sounds'), keepAwake: flag('keepAwake') }
+}
+
+/**
  * Ajustes de la aplicación. El idioma y las animaciones son para todos; el resto (apariencia, orden y favoritos)
  * solo con la sesión iniciada, y entonces se sincronizan con la cuenta. `updatedAt` decide qué copia es la más reciente.
  */
 export type AppSettings = {
   language: Language
   animations: boolean
+  play: PlaySettings
   theme: Theme
   felt: Felt
   cardBack: CardBackStyle
@@ -80,7 +108,7 @@ export const DEFAULT_PERSONALIZATION = {
   gameOrder: [...GAMES],
   favorites: [],
   variantPresets: {},
-} satisfies Omit<AppSettings, 'language' | 'animations' | 'updatedAt'>
+} satisfies Omit<AppSettings, 'language' | 'animations' | 'play' | 'updatedAt'>
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value)
 
@@ -101,6 +129,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
   return {
     language: saved.language === 'es' || saved.language === 'en' ? saved.language : fallback.language,
     animations: typeof saved.animations === 'boolean' ? saved.animations : fallback.animations,
+    play: saved.play !== undefined ? readPlaySettings(saved.play) : fallback.play,
     theme: isOneOf(THEMES, saved.theme) ? saved.theme : fallback.theme,
     felt: isOneOf(FELTS, saved.felt) ? saved.felt : fallback.felt,
     cardBack: isOneOf(CARD_BACKS, saved.cardBack) ? saved.cardBack : fallback.cardBack,

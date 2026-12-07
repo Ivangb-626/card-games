@@ -707,6 +707,7 @@ export function startPokerGame(
   config: PokerConfig = DEFAULT_POKER_CONFIG,
   mode: PokerMode = 'physical',
   variants: PokerVariants = CLASSIC_POKER,
+  firstButtonId: string | null = null,
 ): PokerResult {
   if (seats.length < POKER_MIN_PLAYERS || seats.length > pokerMaxPlayers({ mode, variants })) return fail('player-count')
   if (new Set(seats.map((seat) => seat.id)).size !== seats.length || !seats.some((seat) => seat.id === hostId)) {
@@ -730,6 +731,9 @@ export function startPokerGame(
     log: [],
     lastResult: null,
   }
+  // El botón de la primera mano (por ejemplo, quien gana el sorteo): se parte del asiento anterior al suyo.
+  const firstIndex = firstButtonId ? seats.findIndex((seat) => seat.id === firstButtonId) : -1
+  if (firstIndex >= 0) state.buttonId = seats[(firstIndex - 1 + seats.length) % seats.length].id
   startHand(state)
   return { ok: true, state }
 }

@@ -8,6 +8,8 @@ import {
 } from './engines'
 import type { EngineContext, EngineResult, MatchSeat } from './gameEngine'
 import { DEFAULT_POKER_CONFIG } from './poker'
+import type { RatscrewState } from './ratscrew'
+import { CLASSIC_CHINCHON, CLASSIC_POKER, CLASSIC_RATSCREW } from './variants'
 
 function seeded(seed = 7): () => number {
   let value = seed
@@ -183,5 +185,71 @@ describe('physicalPokerScoreboard', () => {
     const state = unwrap(physicalPokerScoreboard.start({ seats: seatsAtTable, hostId: 'ana' }))
     const waiting = state.hand?.activePlayerId === 'ana' ? 'beto' : 'ana'
     expect(physicalPokerScoreboard.apply(state, waiting, { type: 'call' }, context()).ok).toBe(false)
+  })
+})
+
+describe('turn timer and bot levels (Fase 10)', () => {
+  const people: MatchSeat[] = [{ id: 'ana', name: 'Ana' }, { id: 'beto', name: 'Beto' }]
+
+  it('lets the machine play a Chinchón turn once the time is up, and not before', () => {
+    const variants = { ...CLASSIC_CHINCHON, turnTimer: 30 as const }
+    const state = unwrap(chinchonEngine.start(people, { hostId: 'ana', variants }, context(1000)))
+    expect(state.turnStartedAt).toBe(1000)
+    expect(chinchonEngine.nextBotMove(state, context(1000 + 29_000), [])).toBeNull()
+    const move = chinchonEngine.nextBotMove(state, context(1000 + 30_000), [])
+    expect(move).toMatchObject({ actorId: state.activePlayerId })
+  })
+
+  it('keeps the same turn start while the player draws and restarts it on the next turn', () => {
+    const variants = { ...CLASSIC_CHINCHON, turnTimer: 60 as const }
+    let state = unwrap(chinchonEngine.start(people, { hostId: 'ana', variants }, context(0)))
+    const first = state.activePlayerId
+    state = unwrap(chinchonEngine.apply(state, first, { type: 'draw-deck' }, context(5000)))
+    expect(state.turnStartedAt).toBe(0)
+    const discard = state.hands[first][0].id
+    state = unwrap(chinchonEngine.apply(state, first, { type: 'discard', cardId: discard }, context(9000)))
+    expect(state.turnStartedAt).toBe(9000)
+  })
+
+  it('plays an expired poker turn but never without a timer', () => {
+    const withTimer = unwrap(pokerEngine.start(people, { hostId: 'ana', config: DEFAULT_POKER_CONFIG, variants: { ...CLASSIC_POKER, turnTimer: 30 } }, context(0)))
+    expect(pokerEngine.nextBotMove(withTimer, context(31_000), [])).toMatchObject({ actorId: withTimer.poker.hand!.activePlayerId })
+    const without = unwrap(pokerEngine.start(people, { hostId: 'ana', config: DEFAULT_POKER_CONFIG }, context(0)))
+    expect(pokerEngine.nextBotMove(without, context(999_000), [])).toBeNull()
+  })
+
+  it('gives the easy Ratscrew bot slower reflexes than the hard one', () => {
+    const slapAt = (botLevel: 'easy' | 'hard') => {
+      const state = unwrap(ratscrewEngine.start(seats, { variants: { ...CLASSIC_RATSCREW, botLevel } }, context(0)))
+      const pile = [{ id: '7s', rank: 7, suit: 'spades' }, { id: '7h', rank: 7, suit: 'hearts' }] as RatscrewState['pile']
+      const played = unwrap(ratscrewEngine.apply({ ...state, pile: pile.slice(0, 1), activePlayerId: 'ana', stacks: { ...state.stacks, ana: [pile[1], ...state.stacks.ana] } }, 'ana', { type: 'play' }, { now: 0, random: () => 0.5 }))
+      return played.botSlapAt
+    }
+    expect(slapAt('hard')!).toBeLessThan(1000)
+    expect(slapAt('easy')!).toBeGreaterThan(1300)
+  })
+})
+
+describe('start draw (Fase 10)', () => {
+  const people: MatchSeat[] = [{ id: 'ana', name: 'Ana' }, { id: 'beto', name: 'Beto' }, { id: 'carla', name: 'Carla' }]
+
+  it('lets the highest card start a Chinchón game', () => {
+    for (let seed = 1; seed < 8; seed += 1) {
+      const state = unwrap(chinchonEngine.start(people, { hostId: 'ana' }, { now: 0, random: seeded(seed) }))
+      const draw = state.startDraw!
+      expect(draw).toHaveLength(3)
+      const best = Math.max(...draw.map((item) => item.card.rank))
+      const starter = draw.find((item) => item.playerId === state.activePlayerId)!
+      expect(starter.card.rank).toBe(best)
+      expect(draw.every((item) => item.card.suit !== 'comodin')).toBe(true)
+    }
+  })
+
+  it('gives the poker button to the highest card', () => {
+    for (let seed = 1; seed < 8; seed += 1) {
+      const state = unwrap(pokerEngine.start(people, { hostId: 'ana', config: DEFAULT_POKER_CONFIG }, { now: 0, random: seeded(seed) }))
+      const best = Math.max(...state.startDraw!.map((item) => item.card.rank))
+      expect(state.startDraw!.find((item) => item.playerId === state.poker.hand!.buttonId)!.card.rank).toBe(best)
+    }
   })
 })

@@ -1232,3 +1232,24 @@ a.button.primary { color: #17191f; }
 @keyframes reaction-pop { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -85%) scale(1.1); } 20% { transform: translate(-50%, -85%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -120%); } }
 .no-motion .reaction-bubble, .no-motion .room-reactions-bar { animation: none; }
 .share-result-status { align-self: center; color: var(--muted); font-size: 13px; }
+
+/* Temporizador de turno (Fase 10) */
+.turn-countdown { display: inline-block; margin-left: 8px; padding: 2px 10px; color: var(--ink); background: rgba(247,244,236,.08); border: 1px solid var(--line); border-radius: 999px; font: 600 13px 'DM Mono', monospace; vertical-align: middle; }
+.turn-countdown.is-urgent { color: #17191f; background: var(--coral); border-color: var(--coral); animation: dc-pop .5s ease-out; }
+.no-motion .turn-countdown { animation: none; }
+
+/* Sorteo de quién empieza (Fase 10) */
+.start-draw-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.start-draw-cards li { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 13px; animation: start-draw-in .5s cubic-bezier(.22,1,.36,1) both; animation-delay: var(--draw-delay); }
+.start-draw-card { display: block; width: 60px; height: 86px; }
+.start-draw-card .card-svg, .start-draw-card svg { width: 100%; height: 100%; }
+.start-draw-cards li.is-winner { color: var(--yellow); font-weight: 700; }
+.start-draw-cards li.is-winner .start-draw-card { border-radius: 8px; box-shadow: 0 0 0 3px var(--yellow), 0 10px 24px rgba(241,189,66,.35); }
+.start-draw-result { color: var(--ink) !important; font-size: 20px; font-weight: 700; animation: dc-fade-in .5s ease both; animation-delay: var(--draw-delay); }
+@keyframes start-draw-in { from { opacity: 0; transform: translateY(-16px) rotateY(90deg) scale(.9); } }
+.no-motion .start-draw-cards li, .no-motion .start-draw-result { animation: none; }
+
+/* Quién reparte en el marcador (Fase 10) */
+.dealer-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -4px 0 10px; color: var(--muted); font-size: 14px; }
+.dealer-line p { margin: 0; color: var(--ink); font-weight: 600; }
+.score-badge.dealer { color: #17191f; background: var(--yellow); border-color: var(--yellow); }

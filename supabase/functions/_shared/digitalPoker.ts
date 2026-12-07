@@ -63,6 +63,10 @@ export type DigitalPokerState = {
   bots?: string[]
   /** Configuración con la que empezó la partida, para la revancha (las ciegas pueden haber cambiado). */
   startConfig?: PokerConfig
+  /** Cuándo empezó el turno en curso (ms), para el temporizador de turno. */
+  turnStartedAt?: number
+  /** Sorteo del botón: la carta que sacó cada uno (gana la más alta). Las partidas sin sorteo no lo tienen. */
+  startDraw?: { playerId: string; card: PokerCard }[]
 }
 
 export type DigitalPokerAction =
@@ -87,6 +91,25 @@ export type DigitalPokerPublicView = {
   lastDeal: { handNumber: number; players: string[] } | null
   shown: Record<string, DigitalPokerShownHand>
   showdown: { handNumber: number; contenders: string[] } | null
+  /** Cuándo empezó el turno en curso (ms), para la cuenta atrás del temporizador. */
+  turnStartedAt: number | null
+  /** Sorteo del botón, para enseñarlo al empezar. */
+  startDraw: { playerId: string; card: PokerCard }[] | null
+}
+
+const DRAW_SUIT_ORDER = ['clubs', 'diamonds', 'hearts', 'spades']
+
+/** Sorteo del botón: una carta para cada uno; gana la más alta y, a igual número, el palo (picas, corazones…). */
+export function drawForButton(seats: PokerSeat[], random: Random): { draw: { playerId: string; card: PokerCard }[]; buttonId: string } {
+  const deck = shufflePokerCards(createAmericanDeck(), random)
+  const draw = seats.map((seat, index) => ({ playerId: seat.id, card: deck[index] }))
+  return { draw, buttonId: buttonDrawWinner(draw) }
+}
+
+/** Quién gana el sorteo del botón: la carta más alta y, a igual número, el palo. */
+export function buttonDrawWinner(draw: { playerId: string; card: PokerCard }[]): string {
+  const value = (card: PokerCard) => card.rank * 10 + DRAW_SUIT_ORDER.indexOf(card.suit)
+  return draw.reduce((best, item) => value(item.card) > value(best.card) ? item : best).playerId
 }
 
 /** Reglas de valoración de manos de la partida: short deck y Omaha. */
@@ -184,8 +207,11 @@ export function startDigitalPoker(
   bots: string[] = [],
   physical = false,
   variants: PokerVariants = CLASSIC_POKER,
+  drawButton = false,
 ): DigitalPokerResult {
-  const started = startPokerGame(seats, hostId, config, physical ? 'physical' : 'digital', variants)
+  // Sorteo del botón (Fase 10): cada uno saca una carta y la más alta se queda el botón; a igual número, el palo.
+  const sorted = drawButton ? drawForButton(seats, random) : null
+  const started = startPokerGame(seats, hostId, config, physical ? 'physical' : 'digital', variants, sorted?.buttonId ?? null)
   if (!started.ok) return started
   const initial: DigitalPokerState = {
     poker: started.state,
@@ -194,6 +220,7 @@ export function startDigitalPoker(
     hints: DEFAULT_POKER_HINTS,
     bots: physical ? [] : bots.filter((id) => seats.some((seat) => seat.id === id) && id !== hostId),
     startConfig: started.state.config,
+    ...(sorted ? { startDraw: sorted.draw } : {}),
   }
   return { ok: true, state: syncCards(initial, random) }
 }
@@ -241,15 +268,26 @@ export function digitalPokerPublicView(state: DigitalPokerState): DigitalPokerPu
       ? Object.fromEntries((deal.shown ?? []).map((id) => [id, { cards: deal.holes[id], value: hints.end ? shownValue(state, deal, id) : null }]))
       : {},
     showdown: showdown && { handNumber: showdown.handNumber, contenders: showdown.contenders },
+    turnStartedAt: state.turnStartedAt ?? null,
+    startDraw: state.startDraw ?? null,
   }
 }
 
 /** Siguiente jugada de un bot, o `null` si no le toca a ninguno. El bot solo decide en su turno de apuestas. */
-export function nextPokerBotAction(state: DigitalPokerState, random: Random = Math.random): { botId: string; action: DigitalPokerAction } | null {
+/**
+ * `timedOut`: jugadores a los que se les ha acabado el tiempo del turno; la máquina juega por ellos como el bot normal.
+ */
+export function nextPokerBotAction(
+  state: DigitalPokerState,
+  random: Random = Math.random,
+  timedOut: string[] = [],
+): { botId: string; action: DigitalPokerAction } | null {
   const { poker, deal } = state
   const botId = poker.hand?.activePlayerId
-  if (poker.phase !== 'betting' || poker.paused || !botId || !deal || !(state.bots ?? []).includes(botId)) return null
-  const action = choosePokerBotAction(poker, botId, deal.holes[botId], deal.board, random)
+  const isBot = botId !== null && botId !== undefined && (state.bots ?? []).includes(botId)
+  if (poker.phase !== 'betting' || poker.paused || !botId || !deal || (!isBot && !timedOut.includes(botId))) return null
+  const level = isBot ? pokerVariantsOf(poker).botLevel : 'normal'
+  const action = choosePokerBotAction(poker, botId, deal.holes[botId], deal.board, random, level)
   return action ? { botId, action } : null
 }
 

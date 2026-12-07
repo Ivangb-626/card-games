@@ -1,7 +1,7 @@
 // Egyptian Ratscrew. Sin dependencias salvo la baraja americana: se comparte tal cual con la Edge Function.
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
 import type { EngineResult, Random } from './gameEngine.ts'
-import { CLASSIC_RATSCREW, isClassic, readRatscrewVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_RATSCREW, isClassic, readRatscrewVariants, type BotLevel, type RatscrewVariants } from './variants.ts'
 
 export type RatscrewCard = PokerCard
 
@@ -186,12 +186,22 @@ export function isMachinePlayer(state: Pick<RatscrewState, 'players' | 'autoPlay
   return state.players.some((player) => player.id === playerId && player.bot) || (state.autoPlay ?? []).includes(playerId)
 }
 
+/** Reflejos de los bots según la dificultad: espera mínima y máxima (ms) y probabilidad de no ver el golpe. */
+const BOT_REFLEXES: Record<BotLevel, { min: number; max: number; miss: number }> = {
+  easy: { min: 1300, max: 2400, miss: 0.3 },
+  normal: { min: BOT_SLAP_MIN_MS, max: BOT_SLAP_MAX_MS, miss: 0 },
+  hard: { min: 450, max: 900, miss: 0 },
+}
+
 /** Programa el golpe de un bot si el montón se puede golpear; si no, lo quita. */
 function withBotSlap(state: RatscrewState, random: Random, now: number): RatscrewState {
   const bots = state.players.filter((player) => isMachinePlayer(state, player.id) && !state.eliminated.includes(player.id))
   if (state.phase === 'finished' || bots.length === 0 || !slapReason(state.pile, variantsOf(state))) return { ...state, botSlapAt: null, botSlapperId: null }
+  const reflexes = BOT_REFLEXES[variantsOf(state).botLevel]
+  // El bot fácil a veces no se da cuenta.
+  if (random() < reflexes.miss) return { ...state, botSlapAt: null, botSlapperId: null }
   const slapper = bots[Math.floor(random() * bots.length)]
-  const delay = BOT_SLAP_MIN_MS + random() * (BOT_SLAP_MAX_MS - BOT_SLAP_MIN_MS)
+  const delay = reflexes.min + random() * (reflexes.max - reflexes.min)
   return { ...state, botSlapAt: now + Math.round(delay), botSlapperId: slapper.id }
 }
 

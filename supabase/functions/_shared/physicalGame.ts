@@ -37,6 +37,8 @@ export type PhysicalGame = {
   ended: boolean
   /** Puntos a los que se queda fuera (variante); las partidas sin él usan 101. */
   eliminationScore?: number
+  /** Quién reparte esta ronda (sorteado en Contadores); rota a la izquierda en cada ronda. Sin sorteo, nadie. */
+  dealerId?: string
 }
 
 export type SetupError = 'player-count' | 'empty-name' | 'duplicate-name'
@@ -259,8 +261,27 @@ export function startNextRound(game: PhysicalGame): PhysicalGameResult {
       round: game.round + 1,
       roundScores: emptyRoundScores(game.players),
       roundClosed: false,
+      ...(game.dealerId ? { dealerId: nextDealer(game, game.dealerId) } : {}),
     },
   }
+}
+
+/** Siguiente en repartir: el siguiente jugador en juego después de `dealerId`, en el orden de la mesa. */
+export function nextDealer(game: PhysicalGame, dealerId: string): string {
+  const active = getActivePlayers(game).map((player) => player.id)
+  const start = game.players.findIndex((player) => player.id === dealerId)
+  for (let step = 1; step <= game.players.length; step += 1) {
+    const candidate = game.players[(start + step) % game.players.length].id
+    if (active.includes(candidate)) return candidate
+  }
+  return dealerId
+}
+
+/** Sortea quién reparte entre los jugadores en juego (Fase 10). */
+export function drawDealer(game: PhysicalGame, random: () => number = Math.random): PhysicalGame {
+  const active = getActivePlayers(game)
+  if (active.length === 0) return game
+  return { ...game, dealerId: active[Math.floor(random() * active.length)].id }
 }
 
 /**

@@ -3,6 +3,22 @@
 
 export type VariantGame = 'chinchon' | 'ratscrew' | 'poker'
 
+/** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
+export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
+export type BotLevel = (typeof BOT_LEVELS)[number]
+
+function readBotLevel(value: unknown): BotLevel {
+  return BOT_LEVELS.find((level) => level === value) ?? 'normal'
+}
+
+/** Segundos por turno (Fase 10); 0, sin temporizador. Al acabarse, la máquina juega por quien no ha jugado. */
+export const TURN_TIMERS = [0, 30, 60, 90] as const
+export type TurnTimer = (typeof TURN_TIMERS)[number]
+
+function readTurnTimer(value: unknown): TurnTimer {
+  return TURN_TIMERS.find((seconds) => seconds === value) ?? 0
+}
+
 /** Puntos a los que se queda fuera un jugador en el Chinchón. */
 export const ELIMINATION_SCORES = [51, 101, 151] as const
 export type EliminationScore = (typeof ELIMINATION_SCORES)[number]
@@ -15,6 +31,8 @@ export type ChinchonVariants = {
   /** Solo se cierra sin cartas sueltas (−10 o chinchón). */
   closeOnlyAtZero: boolean
   eliminationScore: EliminationScore
+  botLevel: BotLevel
+  turnTimer: TurnTimer
 }
 
 export const CLASSIC_CHINCHON: ChinchonVariants = {
@@ -22,6 +40,8 @@ export const CLASSIC_CHINCHON: ChinchonVariants = {
   noJokers: false,
   closeOnlyAtZero: false,
   eliminationScore: 101,
+  botLevel: 'normal',
+  turnTimer: 0,
 }
 
 /** Egyptian Ratscrew: golpes válidos además de dobles y sándwich, y penalización por golpe sin motivo. */
@@ -34,6 +54,7 @@ export type RatscrewVariants = {
   sumTen: boolean
   /** Un golpe sin motivo cuesta 2 cartas en lugar de 1. */
   doublePenalty: boolean
+  botLevel: BotLevel
 }
 
 export const CLASSIC_RATSCREW: RatscrewVariants = {
@@ -41,6 +62,7 @@ export const CLASSIC_RATSCREW: RatscrewVariants = {
   topBottom: false,
   sumTen: false,
   doublePenalty: false,
+  botLevel: 'normal',
 }
 
 /** Ante de cada jugador en cada mano: nada, media ciega pequeña o una ciega pequeña (sube con las ciegas). */
@@ -68,6 +90,9 @@ export type PokerVariants = {
   omaha: boolean
   /** Con Omaha, medio bote para la mano más baja de 8 o menos. */
   hiLo: boolean
+  botLevel: BotLevel
+  /** Solo con reparto. */
+  turnTimer: TurnTimer
 }
 
 export const CLASSIC_POKER: PokerVariants = {
@@ -79,6 +104,8 @@ export const CLASSIC_POKER: PokerVariants = {
   shortDeck: false,
   omaha: false,
   hiLo: false,
+  botLevel: 'normal',
+  turnTimer: 0,
 }
 
 export type GameVariants = {
@@ -111,13 +138,15 @@ export function readChinchonVariants(value: unknown): ChinchonVariants {
     noJokers,
     closeOnlyAtZero: flag('closeOnlyAtZero'),
     eliminationScore: elimination,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
   }
 }
 
 export function readRatscrewVariants(value: unknown): RatscrewVariants {
   if (!isRecord(value)) return CLASSIC_RATSCREW
-  const flag = (key: keyof RatscrewVariants) => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_RATSCREW[key]
-  return { marriage: flag('marriage'), topBottom: flag('topBottom'), sumTen: flag('sumTen'), doublePenalty: flag('doublePenalty') }
+  const flag = (key: 'marriage' | 'topBottom' | 'sumTen' | 'doublePenalty') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_RATSCREW[key]
+  return { marriage: flag('marriage'), topBottom: flag('topBottom'), sumTen: flag('sumTen'), doublePenalty: flag('doublePenalty'), botLevel: readBotLevel(value.botLevel) }
 }
 
 export function readPokerVariants(value: unknown): PokerVariants {
@@ -134,6 +163,8 @@ export function readPokerVariants(value: unknown): PokerVariants {
     omaha,
     // Hi-Lo solo existe con Omaha.
     hiLo: omaha && flag('hiLo'),
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
   }
 }
 

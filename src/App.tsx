@@ -23,6 +23,7 @@ import { physicalChinchonScoreboard, type PhysicalChinchonAction } from './domai
 import { defaultVariants, type ChinchonVariants } from './domain/variants'
 import { VariantsPanel } from './ui/VariantsPanel'
 import { ShareResultButton } from './ui/ShareResultButton'
+import { useKeepAwake } from './ui/gameEffects'
 import { clearPhysicalGame, loadPhysicalGame, savePhysicalGame } from './infrastructure/storage/physicalGameStorage'
 import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
@@ -225,6 +226,10 @@ const copy = {
     lowestBadge: 'Menos puntos',
     endGameConfirm: 'Sí, acabar',
     roundLabel: (round: number) => `Ronda ${round}`,
+    drawDealer: 'Sortear quién reparte',
+    redrawDealer: 'Volver a sortear',
+    dealerIs: (name: string) => `Reparte ${name}`,
+    dealerBadge: 'Reparte',
     totalLabel: 'Total',
     roundPointsLabel: (name: string) => `Puntos de ${name} en esta ronda`,
     roundPointsShort: 'Esta ronda',
@@ -404,6 +409,10 @@ const copy = {
     lowestBadge: 'Fewest points',
     endGameConfirm: 'Yes, end it',
     roundLabel: (round: number) => `Round ${round}`,
+    drawDealer: 'Draw who deals',
+    redrawDealer: 'Draw again',
+    dealerIs: (name: string) => `${name} deals`,
+    dealerBadge: 'Deals',
     totalLabel: 'Total',
     roundPointsLabel: (name: string) => `${name}'s points this round`,
     roundPointsShort: 'This round',
@@ -984,6 +993,8 @@ function App() {
   const rejoinScore = physicalGame ? getRejoinScore(physicalGame) : null
   const missingRoundScores = physicalGame ? getMissingRoundScores(physicalGame).length : 0
   const formatRoundPoints = (points: number | null) => points === null ? '—' : points > 0 ? `+${points}` : String(points)
+  // Con el marcador abierto, la pantalla no se apaga.
+  useKeepAwake(view === 'physical' && physicalGame !== null && !gameFinished)
 
   return (
     <div className={`${view === 'home' ? 'app-shell mode-picker-shell' : 'app-shell'}${view === 'physical' && physicalGame && !gameFinished ? ' scorekeeper-shell' : ''}`}>
@@ -1303,6 +1314,17 @@ function App() {
                         <div><p className="eyebrow">{t.physical} · Chinchón</p><h1>{t.scoresTitle}</h1></div>
                         <p className="round-indicator" aria-live="polite">{t.roundLabel(physicalGame.round)}</p>
                       </div>
+                      {/* Quién reparte: se sortea al principio y rota a la izquierda en cada ronda. */}
+                      <div className="dealer-line">
+                        {physicalGame.dealerId && (
+                          <p aria-live="polite"><span aria-hidden="true">🂠</span> {t.dealerIs(physicalGame.players.find((player) => player.id === physicalGame.dealerId)?.name ?? '')}</p>
+                        )}
+                        {(!physicalGame.dealerId || physicalGame.round === 1) && (
+                          <button className="text-button" type="button" onClick={() => applyGameAction(physicalGame, { type: 'draw-dealer' })}>
+                            {physicalGame.dealerId ? t.redrawDealer : t.drawDealer}
+                          </button>
+                        )}
+                      </div>
                       <section className="scoreboard" aria-label={t.scoresTitle}>
                         <div className={`score-counter-grid players-${physicalGame.players.length}`}>
                           {physicalGame.players.map((player) => {
@@ -1336,6 +1358,7 @@ function App() {
                                 <div className="score-counter-header">
                                   <h2 className="score-player-name">{player.name}</h2>
                                   {eliminated && <span className="score-badge out">{t.eliminatedBadge}</span>}
+                                  {physicalGame.dealerId === player.id && <span className="score-badge dealer">{t.dealerBadge}</span>}
                                   {physicalGame.roundClosed && (
                                     <span className="score-badge rejoins">{t.rejoinCount(physicalGame.rejoins[player.id] ?? 0)}</span>
                                   )}

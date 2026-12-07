@@ -9,7 +9,8 @@ import {
   type ChinchonCard,
   type ClosingRules,
 } from './chinchon.ts'
-import { CLASSIC_CHINCHON } from './variants.ts'
+import { CLASSIC_CHINCHON, type BotLevel } from './variants.ts'
+import type { Random } from './gameEngine.ts'
 import { canRejoin } from './physicalGame.ts'
 import { closingMelds, inFirstLap, variantsOf, type DigitalAction, type DigitalChinchonState, type DigitalSeat } from './digitalChinchon.ts'
 
@@ -31,18 +32,36 @@ type Discard = { cardId: string; close: boolean; score: number }
  * descartar la carta que deja menos puntos sueltos. A igualdad, se descarta la que más vale.
  */
 export function bestDiscard(hand: ChinchonCard[], canClose = true, rules: ClosingRules = CLASSIC_CHINCHON): Discard {
-  let best: Discard | null = null
-  for (const card of hand) {
+  return rankDiscards(hand, canClose, rules)[0]
+}
+
+/** Todas las formas de deshacerse de una carta, de la mejor a la peor (el mismo criterio que `bestDiscard`). */
+export function rankDiscards(hand: ChinchonCard[], canClose = true, rules: ClosingRules = CLASSIC_CHINCHON): Discard[] {
+  const options = hand.map((card): Discard => {
     const rest = withoutCard(hand, card.id)
     const closing = canClose ? closingArrangement(rest, {}, rules) : null
-    const option: Discard = closing
+    return closing
       ? { cardId: card.id, close: true, score: closingPoints(rest, closing, rules) - CLOSE_VALUE }
       : { cardId: card.id, close: false, score: bestArrangement(rest).points }
-    const better = !best || option.score < best.score
-      || (option.score === best.score && cardValue(hand, card.id) > cardValue(hand, best.cardId))
-    if (better) best = option
+  })
+  return options.sort((first, second) => first.score - second.score || cardValue(hand, second.cardId) - cardValue(hand, first.cardId))
+}
+
+/**
+ * Descarte según la dificultad. Fácil: a veces tira una de las tres mejores al azar, aunque no sea la mejor. Difícil:
+ * entre las que dejan casi lo mismo (1 punto), tira la de un número que ya está en el descarte, que a los demás les
+ * sirve menos.
+ */
+function levelDiscard(hand: ChinchonCard[], canClose: boolean, state: DigitalChinchonState, level: BotLevel, random: Random): Discard {
+  const ranked = rankDiscards(hand, canClose, variantsOf(state))
+  if (ranked[0].close) return ranked[0]
+  if (level === 'easy') return random() < 0.5 ? ranked[Math.floor(random() * Math.min(3, ranked.length))] : ranked[0]
+  if (level === 'hard') {
+    const seen = new Set(state.discard.map((card) => card.rank))
+    const near = ranked.filter((option) => !option.close && option.score <= ranked[0].score + 1)
+    return near.find((option) => seen.has(hand.find((card) => card.id === option.cardId)!.rank)) ?? ranked[0]
   }
-  return best!
+  return ranked[0]
 }
 
 function cardValue(hand: ChinchonCard[], cardId: string): number {
@@ -97,13 +116,20 @@ function chooseLayOff(state: DigitalChinchonState, botId: string): DigitalAction
  * la mesa muestre cada paso: robar, descartar o cerrar, ligar una carta, darse por listo o reengancharse.
  * `autoPlayIds`: jugadores ausentes por los que el anfitrión ha pedido que juegue el bot (no se reenganchan solos).
  */
-export function nextChinchonBotAction(state: DigitalChinchonState, autoPlayIds: string[] = []): { botId: string; action: DigitalAction } | null {
+export function nextChinchonBotAction(
+  state: DigitalChinchonState,
+  autoPlayIds: string[] = [],
+  random: Random = Math.random,
+): { botId: string; action: DigitalAction } | null {
   const bot = (id: string) => isBotSeat(state.seats.find((seat) => seat.id === id)) || autoPlayIds.includes(id)
 
   if (state.phase === 'playing' && bot(state.activePlayerId)) {
     const botId = state.activePlayerId
-    if (!state.hasDrawn) return { botId, action: chooseDraw(state, botId) }
-    const choice = bestDiscard(state.hands[botId], !inFirstLap(state), variantsOf(state))
+    // La dificultad es la de los bots; por un ausente (o un turno agotado) juega como siempre.
+    const level = isBotSeat(state.seats.find((seat) => seat.id === botId)) ? variantsOf(state).botLevel : 'normal'
+    // El bot fácil nunca coge del descarte.
+    if (!state.hasDrawn) return { botId, action: level === 'easy' ? { type: 'draw-deck' } : chooseDraw(state, botId) }
+    const choice = levelDiscard(state.hands[botId], !inFirstLap(state), state, level, random)
     return { botId, action: choice.close ? { type: 'close', cardId: choice.cardId } : { type: 'discard', cardId: choice.cardId } }
   }
 

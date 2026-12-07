@@ -4,6 +4,7 @@ import { pokerAvailableActions, pokerVariantsOf, type PokerBettingAction, type P
 import { createAmericanDeck, type PokerCard } from './pokerCards.ts'
 import { playerHandScore, type PokerHandRules } from './pokerHands.ts'
 import type { Random } from './gameEngine.ts'
+import type { BotLevel } from './variants.ts'
 
 /** Manos simuladas para estimar la probabilidad de ganar. */
 export const POKER_BOT_SIMULATIONS = 400
@@ -53,14 +54,38 @@ export function pokerEquity(
  * siguen en la mano): apuesta o sube con manos claramente mejores, iguala si la probabilidad de ganar compensa lo
  * que cuesta (las «pot odds») y si no, pasa o se retira.
  */
-export function choosePokerBotAction(state: PokerState, botId: string, hole: PokerCard[], board: PokerCard[], random: Random): PokerBettingAction | null {
+/**
+ * Cómo juega cada dificultad: cuántas manos simula, cuánto se equivoca al estimar, desde qué fuerza apuesta o sube y si
+ * a veces apuesta de farol. `normal` es el bot de siempre.
+ */
+const BOT_STYLE: Record<BotLevel, { simulations: number; noise: number; bet: [number, number]; raise: [number, number]; bluff: number }> = {
+  easy: { simulations: 0.4, noise: 0.18, bet: [2.0, 1.6], raise: [2.2, 1.8], bluff: 0 },
+  normal: { simulations: 1, noise: 0, bet: [1.6, 1.25], raise: [1.8, 1.4], bluff: 0 },
+  hard: { simulations: 1.5, noise: 0, bet: [1.45, 1.15], raise: [1.6, 1.3], bluff: 0.12 },
+}
+
+/**
+ * `level`: la dificultad del bot; por un jugador al que se le acabó el tiempo juega como el normal.
+ */
+export function choosePokerBotAction(
+  state: PokerState,
+  botId: string,
+  hole: PokerCard[],
+  board: PokerCard[],
+  random: Random,
+  level: BotLevel = 'normal',
+): PokerBettingAction | null {
   const hand = state.hand
   const available = pokerAvailableActions(state, botId)
   if (!hand || !available) return null
   const opponents = hand.order.filter((id) => id !== botId && !hand.seats[id].folded).length
   const variants = pokerVariantsOf(state)
+  const style = BOT_STYLE[level]
   // Omaha valora 60 combinaciones por mano: con menos simulaciones basta para decidir.
-  const equity = pokerEquity(hole, board, opponents, random, variants.omaha ? POKER_BOT_SIMULATIONS / 2 : POKER_BOT_SIMULATIONS, { shortDeck: variants.shortDeck, omaha: variants.omaha })
+  const simulations = Math.round((variants.omaha ? POKER_BOT_SIMULATIONS / 2 : POKER_BOT_SIMULATIONS) * style.simulations)
+  const estimated = pokerEquity(hole, board, opponents, random, simulations, { shortDeck: variants.shortDeck, omaha: variants.omaha })
+  // El bot fácil se equivoca al valorar su mano.
+  const equity = Math.min(1, Math.max(0, estimated + (random() * 2 - 1) * style.noise))
   const strength = equity * (opponents + 1)
   const pot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
   const toCall = available.callAmount
@@ -76,15 +101,16 @@ export function choosePokerBotAction(state: PokerState, botId: string, hole: Pok
   }
 
   if (toCall === 0) {
-    // Nadie ha apostado: apuesta con una mano fuerte, y más cuanto más fuerte.
-    if (strength >= 1.6) return raiseTo(0.8) ?? { type: 'check' }
-    if (strength >= 1.25) return raiseTo(0.5) ?? { type: 'check' }
+    // Nadie ha apostado: apuesta con una mano fuerte, y más cuanto más fuerte. El difícil a veces va de farol.
+    if (strength >= style.bet[0]) return raiseTo(0.8) ?? { type: 'check' }
+    if (strength >= style.bet[1]) return raiseTo(0.5) ?? { type: 'check' }
+    if (opponents <= 2 && random() < style.bluff) return raiseTo(0.5) ?? { type: 'check' }
     return { type: 'check' }
   }
 
   const potOdds = toCall / (pot + toCall)
-  if (strength >= 1.8 || equity >= 0.85) return raiseTo(0.9) ?? { type: 'call' }
-  if (strength >= 1.4 && equity >= potOdds * 1.5) return raiseTo(0.6) ?? { type: 'call' }
+  if (strength >= style.raise[0] || equity >= 0.85) return raiseTo(0.9) ?? { type: 'call' }
+  if (strength >= style.raise[1] && equity >= potOdds * 1.5) return raiseTo(0.6) ?? { type: 'call' }
   if (equity >= potOdds) return { type: 'call' }
   return available.canCheck ? { type: 'check' } : { type: 'fold' }
 }

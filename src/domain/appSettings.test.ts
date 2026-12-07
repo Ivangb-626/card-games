@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PERSONALIZATION,
+  DEFAULT_PLAY_SETTINGS,
   effectiveSettings,
   gamesByDeck,
   moveGame,
@@ -11,7 +12,7 @@ import {
   type AppSettings,
 } from './appSettings'
 
-const base: AppSettings = { language: 'es', animations: true, ...DEFAULT_PERSONALIZATION, updatedAt: 10 }
+const base: AppSettings = { language: 'es', animations: true, play: DEFAULT_PLAY_SETTINGS, ...DEFAULT_PERSONALIZATION, updatedAt: 10 }
 
 describe('app settings', () => {
   it('keeps valid saved values and falls back on the rest', () => {
@@ -75,5 +76,13 @@ describe('ordering', () => {
       { deck: 'spanish', games: ['chinchon-local'] },
       { deck: 'english', games: ['poker-local', 'ratscrew-local'] },
     ])
+  })
+})
+
+describe('play settings', () => {
+  it('are kept for guests and read safely', () => {
+    const custom = { ...base, play: { ...DEFAULT_PLAY_SETTINGS, sounds: false } }
+    expect(effectiveSettings(custom, false).play.sounds).toBe(false)
+    expect(readSettings({ play: { sounds: 'no', vibrate: false } }, base).play).toEqual({ ...DEFAULT_PLAY_SETTINGS, vibrate: false })
   })
 })
