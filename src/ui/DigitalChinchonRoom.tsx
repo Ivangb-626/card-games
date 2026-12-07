@@ -22,6 +22,7 @@ import {
 import { DIGITAL_MAX_PLAYERS, requiredNextRoundReady, type DigitalPublicView, type DigitalRevealedHand } from '../domain/digitalChinchon'
 import { canRejoin, getLowestScorePlayers, getRejoinScore, getWinners, isPlayerEliminated } from '../domain/physicalGame'
 import type { DigitalRoom } from '../domain/room'
+import { defaultVariants, type ChinchonVariants, type VariantPresets } from '../domain/variants'
 import {
   supabaseChinchonSource,
   type GameAction,
@@ -35,6 +36,7 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
+import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
 const GAME_REFRESH_MS = 4000
 /** Píxeles que hay que mover el comodín para que cuente como arrastre y no como clic. */
@@ -361,6 +363,9 @@ type Props = {
   source?: GameSource<GameAction, GameSnapshot>
   /** Título en lugar de «Sala CÓDIGO» (modo de un solo dispositivo). */
   tableLabel?: string
+  /** Combinaciones de reglas guardadas del anfitrión; `null` sin la sesión iniciada. */
+  variantPresets?: VariantPresets | null
+  onVariantPresetsChange?: (presets: VariantPresets) => void
 }
 
 /** Robo que acaba de hacer un jugador: de dónde y, si era del descarte, qué carta (que todos veían). */
@@ -424,7 +429,7 @@ function botPending(view: DigitalPublicView, autoPlayIds: string[]): boolean {
   return false
 }
 
-export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel }: Props) {
+export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHome, onRoomChange, source: localSource, tableLabel, variantPresets = null, onVariantPresetsChange }: Props) {
   const source = useMemo(() => localSource ?? supabaseChinchonSource(room.id), [localSource, room.id])
   const t = copy[language]
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
@@ -553,6 +558,11 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const membersById = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member])), [room.members])
   const nameOf = (id: string) => names[id] ?? view?.seats.find((seat) => seat.id === id)?.name ?? '?'
   const isHost = memberId !== null && memberId === room.hostMemberId
+  // Reglas que elige el anfitrión antes de empezar: sus predeterminadas o las clásicas.
+  const presetDefault = defaultVariants('chinchon', variantPresets ?? {})
+  const [variants, setVariants] = useState<ChinchonVariants>(presetDefault)
+  const presetKey = JSON.stringify(presetDefault)
+  useEffect(() => setVariants(presetDefault), [presetKey])
 
   const lobby = (
     <>
@@ -595,13 +605,17 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       )}
       {isHost ? (
         <>
+          <VariantsPanel game="chinchon" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
           {room.members.length < 2 && <p className="dc-hint">{t.needPlayers}</p>}
-          <button className="button primary" type="button" onClick={() => void run({ type: 'start-game' })} disabled={pending || room.members.length < 2}>
+          <button className="button primary" type="button" onClick={() => void run({ type: 'start-game', variants })} disabled={pending || room.members.length < 2}>
             {t.startGame}
           </button>
         </>
       ) : (
-        <p className="room-status" role="status">{t.waitingHost}</p>
+        <>
+          <HostChoosesRules language={language} />
+          <p className="room-status" role="status">{t.waitingHost}</p>
+        </>
       )}
     </>
   )
@@ -631,7 +645,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const canDraw = isMyTurn && !view.hasDrawn && !pending
   const canPlayCard = isMyTurn && view.hasDrawn && !pending
   const selectedClosing = canPlayCard && selectedCard !== null
-    ? preferredClosingArrangement(availableHand.filter((card) => card.id !== selectedCard.id), fixedMelds, jokerPins)
+    ? preferredClosingArrangement(availableHand.filter((card) => card.id !== selectedCard.id), fixedMelds, jokerPins, view.variants)
     : null
   // En la primera vuelta de la ronda nadie puede cerrar.
   const canCloseSelected = selectedClosing !== null && !view.firstLap
@@ -941,6 +955,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         <div>
           <p className="eyebrow">Chinchón · {tableLabel ?? t.room(room.code)}</p>
           <h1>{t.round(view.scoreboard.round)}</h1>
+          {view.variants && <VariantsSummary game="chinchon" variants={view.variants} language={language} />}
         </div>
         <button className="button secondary" type="button" onClick={onLeave}>{localSource ? t.leaveLocal : t.leave}</button>
       </div>

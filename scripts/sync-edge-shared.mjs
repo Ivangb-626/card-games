@@ -17,6 +17,7 @@ export const SHARED_DOMAIN_FILES = [
   'ratscrew.ts',
   'gameEngine.ts',
   'engines.ts',
+  'variants.ts',
 ]
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')

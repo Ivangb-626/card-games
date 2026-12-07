@@ -3,10 +3,12 @@ import { DIGITAL_MAX_PLAYERS, DIGITAL_MIN_PLAYERS, type DigitalAction, type Digi
 import { chinchonEngine } from '../domain/engines'
 import type { MatchSeat } from '../domain/gameEngine'
 import type { Profile } from '../domain/profile'
+import { defaultVariants, type ChinchonVariants, type VariantPresets } from '../domain/variants'
 import type { GameAction, GameSnapshot, GameSource } from '../infrastructure/supabase/gameRepository'
 import { cardName, DigitalChinchonRoom } from './DigitalChinchonRoom'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
+import { VariantsPanel } from './VariantsPanel'
 import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
 
 const copy = {
@@ -72,12 +74,20 @@ type Props = {
   language: Language
   /** Con la sesión iniciada, la persona 1 es el perfil (nombre, avatar y foto). */
   profile: Profile | null
+  /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
+  variantPresets: VariantPresets | null
+  onVariantPresetsChange: (presets: VariantPresets) => void
 }
 
-export function LocalChinchon({ language, profile }: Props) {
+export function LocalChinchon({ language, profile, variantPresets, onVariantPresetsChange }: Props) {
   const t = copy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(1)
+  // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
+  const presetDefault = defaultVariants('chinchon', variantPresets ?? {})
+  const [variants, setVariants] = useState<ChinchonVariants>(presetDefault)
+  const presetKey = JSON.stringify(presetDefault)
+  useEffect(() => setVariants(presetDefault), [presetKey])
   const [game, setGame] = useState<Game | null>(null)
   const [viewer, setViewer] = useState('')
   const [revealed, setRevealed] = useState('')
@@ -145,7 +155,7 @@ export function LocalChinchon({ language, profile }: Props) {
     const machines: LocalSeat[] = Array.from({ length: bots }, (_, index) => ({ id: `bot-${index + 1}`, name: t.botName(index + 1), bot: true }))
     const seats = [...humans, ...machines]
     const matchSeats: MatchSeat[] = seats.map((seat) => seat.bot ? { id: seat.id, name: seat.name, bot: true } : { id: seat.id, name: seat.name })
-    const started = chinchonEngine.start(matchSeats, { hostId: humans[0].id }, { now: Date.now(), random: Math.random })
+    const started = chinchonEngine.start(matchSeats, { hostId: humans[0].id, variants }, { now: Date.now(), random: Math.random })
     if (!started.ok) return
     recap.reset()
     setGame({ store: createLocalStore(started.state), seats, humans: humans.map((seat) => seat.id) })
@@ -186,6 +196,7 @@ export function LocalChinchon({ language, profile }: Props) {
           </div>
           <small>{t.total(total)}</small>
         </div>
+        <VariantsPanel game="chinchon" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
         <button className="button primary rs-start" type="button" disabled={total < DIGITAL_MIN_PLAYERS || total > DIGITAL_MAX_PLAYERS} onClick={start}>{t.start}</button>
       </div>
     )

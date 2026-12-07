@@ -1,0 +1,134 @@
+// Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
+// clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
+
+export type VariantGame = 'chinchon'
+
+/** Puntos a los que se queda fuera un jugador en el Chinchón. */
+export const ELIMINATION_SCORES = [51, 101, 151] as const
+export type EliminationScore = (typeof ELIMINATION_SCORES)[number]
+
+export type ChinchonVariants = {
+  /** Un chinchón con comodín vale −50, como el natural (en las clásicas, −10). */
+  jokerChinchon: boolean
+  /** Baraja de 40 cartas, sin los dos comodines. */
+  noJokers: boolean
+  /** Solo se cierra sin cartas sueltas (−10 o chinchón). */
+  closeOnlyAtZero: boolean
+  eliminationScore: EliminationScore
+}
+
+export const CLASSIC_CHINCHON: ChinchonVariants = {
+  jokerChinchon: false,
+  noJokers: false,
+  closeOnlyAtZero: false,
+  eliminationScore: 101,
+}
+
+export type GameVariants = {
+  chinchon: ChinchonVariants
+}
+
+export const CLASSIC_VARIANTS: GameVariants = {
+  chinchon: CLASSIC_CHINCHON,
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Variantes del Chinchón a partir de lo que llega (de una petición, de la partida guardada o de los ajustes). Lo que
+ * falte o no sea válido toma el valor clásico. Sin comodines no hay chinchón con comodín.
+ */
+export function readChinchonVariants(value: unknown): ChinchonVariants {
+  if (!isRecord(value)) return CLASSIC_CHINCHON
+  const flag = (key: keyof ChinchonVariants) => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_CHINCHON[key] as boolean
+  const noJokers = flag('noJokers')
+  const elimination = ELIMINATION_SCORES.find((score) => score === value.eliminationScore) ?? CLASSIC_CHINCHON.eliminationScore
+  return {
+    jokerChinchon: !noJokers && flag('jokerChinchon'),
+    noJokers,
+    closeOnlyAtZero: flag('closeOnlyAtZero'),
+    eliminationScore: elimination,
+  }
+}
+
+const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
+  chinchon: readChinchonVariants,
+}
+
+export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {
+  return READERS[game](value)
+}
+
+/** Las variantes coinciden con las reglas clásicas. */
+export function isClassic<G extends VariantGame>(game: G, variants: GameVariants[G]): boolean {
+  return sameVariants(variants, CLASSIC_VARIANTS[game])
+}
+
+export function sameVariants(first: object, second: object): boolean {
+  const a = first as Record<string, unknown>
+  const b = second as Record<string, unknown>
+  return Object.keys({ ...a, ...b }).every((key) => a[key] === b[key])
+}
+
+// Combinaciones guardadas en la cuenta: una predeterminada y favoritas con nombre por juego.
+
+export const MAX_FAVORITE_VARIANTS = 6
+export const MAX_VARIANT_NAME_LENGTH = 30
+
+export type VariantFavorite<V> = { name: string; variants: V }
+
+export type VariantPreset<V> = {
+  /** Las que se proponen al crear una partida; `null`, las clásicas. */
+  default: V | null
+  favorites: VariantFavorite<V>[]
+}
+
+export type VariantPresets = { [G in VariantGame]?: VariantPreset<GameVariants[G]> }
+
+/** Combinaciones guardadas leídas de los ajustes; lo ilegible se descarta. */
+export function readVariantPresets(value: unknown): VariantPresets {
+  if (!isRecord(value)) return {}
+  const presets: VariantPresets = {}
+  for (const game of Object.keys(READERS) as VariantGame[]) {
+    const saved = value[game]
+    if (!isRecord(saved)) continue
+    const favorites = Array.isArray(saved.favorites)
+      ? saved.favorites
+          .filter((item): item is Record<string, unknown> => isRecord(item) && typeof item.name === 'string' && item.name.trim().length > 0)
+          .slice(0, MAX_FAVORITE_VARIANTS)
+          .map((item) => ({ name: (item.name as string).trim().slice(0, MAX_VARIANT_NAME_LENGTH), variants: readVariants(game, item.variants) }))
+      : []
+    presets[game] = { default: saved.default ? readVariants(game, saved.default) : null, favorites }
+  }
+  return presets
+}
+
+/** Variantes con las que se propone empezar: la predeterminada guardada o las clásicas. */
+export function defaultVariants<G extends VariantGame>(game: G, presets: VariantPresets): GameVariants[G] {
+  return (presets[game]?.default as GameVariants[G] | null | undefined) ?? CLASSIC_VARIANTS[game]
+}
+
+/** Guarda una combinación como predeterminada (o vuelve a las clásicas con `null`). */
+export function withDefaultVariants<G extends VariantGame>(presets: VariantPresets, game: G, variants: GameVariants[G] | null): VariantPresets {
+  const current = presets[game] ?? { default: null, favorites: [] }
+  const stored = variants && !isClassic(game, variants) ? variants : null
+  return { ...presets, [game]: { ...current, default: stored } }
+}
+
+/** Añade una favorita con nombre; si ya hay una con ese nombre, la sustituye. Como mucho `MAX_FAVORITE_VARIANTS`. */
+export function withFavoriteVariants<G extends VariantGame>(presets: VariantPresets, game: G, name: string, variants: GameVariants[G]): VariantPresets {
+  const current = presets[game] ?? { default: null, favorites: [] }
+  const clean = name.trim().slice(0, MAX_VARIANT_NAME_LENGTH)
+  if (!clean) return presets
+  const others = (current.favorites as VariantFavorite<GameVariants[G]>[]).filter((favorite) => favorite.name !== clean)
+  const favorites = [...others, { name: clean, variants }].slice(-MAX_FAVORITE_VARIANTS)
+  return { ...presets, [game]: { ...current, favorites } }
+}
+
+export function withoutFavoriteVariants(presets: VariantPresets, game: VariantGame, name: string): VariantPresets {
+  const current = presets[game]
+  if (!current) return presets
+  return { ...presets, [game]: { ...current, favorites: current.favorites.filter((favorite) => favorite.name !== name) } }
+}

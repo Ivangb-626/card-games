@@ -1,4 +1,8 @@
-// Reglas de cartas de Chinchón. Sin dependencias: se comparte tal cual con la Edge Function.
+// Reglas de cartas de Chinchón. Sin dependencias salvo las variantes: se comparte tal cual con la Edge Function.
+import { CLASSIC_CHINCHON, type ChinchonVariants } from './variants.ts'
+
+/** Variantes que cambian cómo se cierra y cuánto vale el cierre. */
+export type ClosingRules = Pick<ChinchonVariants, 'jokerChinchon' | 'closeOnlyAtZero'>
 
 export type SpanishSuit = 'oros' | 'copas' | 'espadas' | 'bastos'
 
@@ -28,9 +32,10 @@ export const MAX_CLOSING_LOOSE_POINTS = 5
 export const CLOSE_BONUS = -10
 export const CHINCHON_BONUS = -50
 
-export function createSpanishDeck(): ChinchonCard[] {
+/** Baraja de 40 cartas más los dos comodines; `withJokers: false` para la variante sin comodines. */
+export function createSpanishDeck(withJokers = true): ChinchonCard[] {
   const cards = SPANISH_SUITS.flatMap((suit) => RANK_ORDER.map((rank) => ({ id: `${suit}-${rank}`, suit, rank })))
-  const jokers = Array.from({ length: JOKER_COUNT }, (_, index) => ({ id: `comodin-${index + 1}`, suit: 'comodin' as const, rank: 0 }))
+  const jokers = Array.from({ length: withJokers ? JOKER_COUNT : 0 }, (_, index) => ({ id: `comodin-${index + 1}`, suit: 'comodin' as const, rank: 0 }))
   return [...cards, ...jokers]
 }
 
@@ -204,13 +209,19 @@ function canCloseWith(loose: ChinchonCard[]): boolean {
   return loose.length === 0 || (loose.length === 1 && !isJoker(loose[0]) && cardPoints(loose[0]) <= MAX_CLOSING_LOOSE_POINTS)
 }
 
+/** Cartas sueltas con las que se puede cerrar: ninguna con la variante «cerrar solo con 0». */
+function closingAccepts(rules: ClosingRules): (loose: ChinchonCard[]) => boolean {
+  return rules.closeOnlyAtZero ? (loose) => loose.length === 0 : canCloseWith
+}
+
 /**
- * Cierre válido: como mucho una carta suelta, que no sea comodín y valga 5 o menos.
+ * Cierre válido: como mucho una carta suelta, que no sea comodín y valga 5 o menos (ninguna con «cerrar solo con 0»).
  * Respeta los anclajes de comodín si con ellos se puede cerrar; si no, los ignora.
  */
-export function closingArrangement(hand: ChinchonCard[], pins: JokerPins = {}): HandArrangement | null {
-  return (activePins(hand, pins).length > 0 ? searchArrangement(hand, canCloseWith, pins) : null)
-    ?? searchArrangement(hand, canCloseWith)
+export function closingArrangement(hand: ChinchonCard[], pins: JokerPins = {}, rules: ClosingRules = CLASSIC_CHINCHON): HandArrangement | null {
+  const accept = closingAccepts(rules)
+  return (activePins(hand, pins).length > 0 ? searchArrangement(hand, accept, pins) : null)
+    ?? searchArrangement(hand, accept)
 }
 
 /**
@@ -235,25 +246,34 @@ export function meldsWithCard(hand: ChinchonCard[], cardId: string): ChinchonCar
  * Cierre con las combinaciones que el jugador ha fijado, si con ellas también puede cerrar y no puntúa peor que con
  * el mejor cierre; si no, el mejor cierre. Así, lo que queda en la mesa para ligar es lo que el jugador eligió.
  */
-export function preferredClosingArrangement(hand: ChinchonCard[], fixed: string[][], pins: JokerPins = {}): HandArrangement | null {
-  const best = closingArrangement(hand, pins)
+export function preferredClosingArrangement(
+  hand: ChinchonCard[],
+  fixed: string[][],
+  pins: JokerPins = {},
+  rules: ClosingRules = CLASSIC_CHINCHON,
+): HandArrangement | null {
+  const best = closingArrangement(hand, pins, rules)
   if (!best || fixed.length === 0) return best
   const preferred = arrangementWithFixedMelds(hand, fixed, pins)
-  if (!canCloseWith(preferred.loose)) return best
-  return closingPoints(hand, preferred) <= closingPoints(hand, best) ? preferred : best
+  if (!closingAccepts(rules)(preferred.loose)) return best
+  return closingPoints(hand, preferred, rules) <= closingPoints(hand, best, rules) ? preferred : best
 }
 
-/** Chinchón: las 7 cartas seguidas del mismo palo, sin comodín. */
-export function isChinchon(hand: ChinchonCard[]): boolean {
-  if (hand.length !== HAND_SIZE || hand.some(isJoker)) return false
+/**
+ * Chinchón: las 7 cartas seguidas del mismo palo. Sin comodín en las reglas clásicas; con la variante
+ * `jokerChinchon`, también una escalera de 7 con comodín (siete cartas en una combinación solo pueden ser escalera).
+ */
+export function isChinchon(hand: ChinchonCard[], rules: ClosingRules = CLASSIC_CHINCHON): boolean {
+  if (hand.length !== HAND_SIZE) return false
+  if (hand.some(isJoker)) return rules.jokerChinchon && isValidMeld(hand)
   if (!hand.every((card) => card.suit === hand[0].suit)) return false
   const positions = hand.map(rankPosition).sort((first, second) => first - second)
   return positions.every((position, index) => index === 0 || position === positions[index - 1] + 1)
 }
 
 /** Puntos de quien cierra: -50 con chinchón, -10 sin cartas sueltas o el valor de su carta suelta. */
-export function closingPoints(hand: ChinchonCard[], arrangement: HandArrangement): number {
-  if (isChinchon(hand)) return CHINCHON_BONUS
+export function closingPoints(hand: ChinchonCard[], arrangement: HandArrangement, rules: ClosingRules = CLASSIC_CHINCHON): number {
+  if (isChinchon(hand, rules)) return CHINCHON_BONUS
   return arrangement.loose.length === 0 ? CLOSE_BONUS : arrangement.points
 }
 

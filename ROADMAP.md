@@ -85,7 +85,7 @@ Resultado verificable: recorrido completo sin datos de prueba ni errores visible
 Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.md`. Antes de implementar cada fase se pregunta al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y se reflejarán en `AGENTS.md` y `PROJECT_CONTEXT.md` antes de empezarlas.
 
 - **Fase 6 — Base común:** entidades comunes de partida, ronda y turno; interfaz común de motor (refactorización sin cambios visibles); limpieza automática de las salas caducadas.
-- **Fase 7 — Variantes configurables:** opciones al crear la partida, con las reglas actuales por defecto. Las variantes del póker están fuera del alcance inicial y requieren decisión aparte.
+- **Fase 7 — Variantes configurables:** opciones combinables al crear la partida, con las reglas actuales por defecto, en todos los modos donde apliquen. Incluye variantes del póker (decisión del 2026-12-07). Detalle y subfases en `TASKS.md`.
 - **Fase 8 — Cada juego en los tres modos:** revisar qué combinaciones de juego y modo faltan y completarlas (Egyptian Ratscrew no va en Contadores).
 - **Fase 9 — Salas y social:** revancha en todos los juegos y modos, QR de invitación, reacciones predefinidas y compartir el resultado como imagen.
 - **Fase 10 — Experiencia en partida:** avisos de turno o vibración, pantalla siempre encendida, sonidos, dificultad de los bots, sorteo del repartidor y ⚠️ temporizador de turno.
@@ -104,4 +104,4 @@ Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.m
 - Perfiles públicos.
 - Motor de chat avanzado.
 - Compatibilidad avanzada con todos los juegos o barajas.
-- Torneos, recompensas y variantes de Texas Hold'em.
+- Torneos y recompensas de Texas Hold'em.

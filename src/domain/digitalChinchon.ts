@@ -32,6 +32,9 @@ import {
   type PhysicalGame,
 } from './physicalGame.ts'
 import type { EngineResult, Random } from './gameEngine.ts'
+import { CLASSIC_CHINCHON, isClassic, readChinchonVariants, type ChinchonVariants } from './variants.ts'
+
+const isClassicChinchon = (variants: ChinchonVariants) => isClassic('chinchon', readChinchonVariants(variants))
 
 export const DIGITAL_MIN_PLAYERS = 2
 export const DIGITAL_MAX_PLAYERS = 4
@@ -100,6 +103,8 @@ export type DigitalChinchonState = {
    * contienen manos ocultas. Se vacían al repartir una ronda nueva.
    */
   undo?: DigitalUndoEntry[]
+  /** Variantes elegidas al crear la partida; las partidas sin ellas juegan con las clásicas. */
+  variants?: ChinchonVariants
 }
 
 /** Estado antes de una jugada, para deshacerla. */
@@ -188,6 +193,8 @@ export type DigitalPublicView = {
   firstLap: boolean
   /** Quién puede deshacer ahora y qué jugada; en la ronda terminada, solo el anfitrión. */
   undo: { playerId: string; action: DigitalAction['type'] } | null
+  /** Reglas de la partida, para que todos sepan con qué se juega. */
+  variants: ChinchonVariants
 }
 
 function fail(error: DigitalError): DigitalResult {
@@ -206,7 +213,7 @@ function nextActiveAfter(seats: DigitalSeat[], active: string[], fromId: string)
 function dealRound(state: DigitalChinchonState, starterId: string, random: Random): DigitalChinchonState {
   const active = getActivePlayers(state.scoreboard).map((player) => player.id)
   const turnOrder = state.seats.map((seat) => seat.id).filter((id) => active.includes(id))
-  const deck = shuffleCards(createSpanishDeck(), random)
+  const deck = shuffleCards(createSpanishDeck(!variantsOf(state).noJokers), random)
   const hands: Record<string, ChinchonCard[]> = Object.fromEntries(turnOrder.map((id) => [id, [] as ChinchonCard[]]))
   for (let dealt = 0; dealt < HAND_SIZE; dealt += 1) {
     for (const id of turnOrder) hands[id].push(deck.shift() as ChinchonCard)
@@ -235,14 +242,24 @@ export function inFirstLap(state: Pick<DigitalChinchonState, 'turnsCompleted' | 
   return state.turnsCompleted !== undefined && state.turnsCompleted < state.turnOrder.length
 }
 
-export function startDigitalGame(seats: DigitalSeat[], hostId: string, random: Random = Math.random): DigitalResult {
+/** Variantes con las que se juega la partida. */
+export function variantsOf(state: Pick<DigitalChinchonState, 'variants'>): ChinchonVariants {
+  return state.variants ?? CLASSIC_CHINCHON
+}
+
+export function startDigitalGame(
+  seats: DigitalSeat[],
+  hostId: string,
+  random: Random = Math.random,
+  variants: ChinchonVariants = CLASSIC_CHINCHON,
+): DigitalResult {
   if (seats.length < DIGITAL_MIN_PLAYERS || seats.length > DIGITAL_MAX_PLAYERS) return fail('player-count')
   if (!seats.some((seat) => seat.id === hostId)) return fail('not-a-player')
 
   const initial: DigitalChinchonState = {
     seats,
     hostId,
-    scoreboard: createScoreboard(seats.map((seat) => ({ id: seat.id, name: seat.name }))),
+    scoreboard: createScoreboard(seats.map((seat) => ({ id: seat.id, name: seat.name })), variants.eliminationScore),
     phase: 'playing',
     deck: [],
     discard: [],
@@ -254,6 +271,7 @@ export function startDigitalGame(seats: DigitalSeat[], hostId: string, random: R
     closing: null,
     revealed: null,
     nextRoundReady: [],
+    ...(isClassicChinchon(variants) ? {} : { variants: readChinchonVariants(variants) }),
   }
   return { ok: true, state: dealRound(initial, seats[0].id, random) }
 }
@@ -323,7 +341,7 @@ function closeWith(
   if (!closingCard) return fail('card-not-in-hand')
   if (inFirstLap(state)) return fail('first-lap')
   const remaining = hand.filter((candidate) => candidate.id !== cardId)
-  const arrangement = preferredClosingArrangement(remaining, fixedMelds, jokerPins)
+  const arrangement = preferredClosingArrangement(remaining, fixedMelds, jokerPins, variantsOf(state))
   if (!arrangement) return fail('cannot-close')
 
   const closing: DigitalClosing = {
@@ -332,7 +350,7 @@ function closeWith(
     hand: remaining,
     arrangement,
     melds: arrangement.melds.map((meld) => placeMeld(meld, jokerEnd, jokerSuit) as PlacedMeld),
-    points: closingPoints(remaining, arrangement),
+    points: closingPoints(remaining, arrangement, variantsOf(state)),
     layOffs: [],
     ready: [],
   }
@@ -660,6 +678,7 @@ export function publicView(state: DigitalChinchonState): DigitalPublicView {
       const last = state.undo?.[state.undo.length - 1]
       return owner && last ? { playerId: owner, action: last.action } : null
     })(),
+    variants: variantsOf(state),
   }
 }
 

@@ -3,9 +3,10 @@
 import { chinchonEngine } from '../_shared/engines.ts'
 import { addLateSeats, applyDigitalAction, publicEventData, type DigitalAction } from '../_shared/digitalChinchon.ts'
 import { json, secureRandom, serveRoomGame } from '../_shared/roomGameServer.ts'
+import { readChinchonVariants, type ChinchonVariants } from '../_shared/variants.ts'
 
 /** bot-step: cualquiera de la sala pide que juegue el bot al que le toque; el servidor decide la jugada. */
-type GameAction = DigitalAction | { type: 'start-game' } | { type: 'join-game' } | { type: 'bot-step' }
+type GameAction = DigitalAction | { type: 'start-game'; variants: ChinchonVariants } | { type: 'join-game' } | { type: 'bot-step' }
 
 /** Combinaciones fijadas por el jugador: como mucho 3 de hasta 7 ids de carta cortos. */
 function readFixedMelds(value: unknown): string[][] | null {
@@ -33,6 +34,8 @@ function readAction(value: unknown): GameAction | null {
   const withCard = typeof candidate.cardId === 'string' && candidate.cardId.length > 0 && candidate.cardId.length < 40
   switch (candidate.type) {
     case 'start-game':
+      // Las variantes que elige el anfitrión; lo que no sea válido se queda en las clásicas.
+      return { type: 'start-game', variants: readChinchonVariants(candidate.variants) }
     case 'join-game':
     case 'bot-step':
     case 'draw-deck':
@@ -90,13 +93,16 @@ serveRoomGame({
   eventPrefix: 'chinchon',
   readAction,
   autoPlay: true,
-  setup: ({ members, me }) => ({
-    seats: members.map((member) => member.is_bot
-      ? { id: member.id, name: member.display_name, bot: true as const }
-      : { id: member.id, name: member.display_name }),
-    setup: { hostId: me.id },
-    eventData: {},
-  }),
+  setup: ({ members, me }, action) => {
+    const variants = action.type === 'start-game' ? action.variants : undefined
+    return {
+      seats: members.map((member) => member.is_bot
+        ? { id: member.id, name: member.display_name, bot: true as const }
+        : { id: member.id, name: member.display_name }),
+      setup: { hostId: me.id, variants },
+      eventData: variants ? { variants } : {},
+    }
+  },
   // Quien haya entrado en la sala con la partida empezada se sienta entre rondas.
   prepare: (state, { members }) =>
     addLateSeats(state, members.filter((member) => !member.is_bot && !member.expelled).map((member) => ({ id: member.id, name: member.display_name }))),

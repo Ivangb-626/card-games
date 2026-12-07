@@ -45,7 +45,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Supabase Postgres para persistencia, Supabase Realtime para sincronización y RLS por pertenencia a sala.
 - Historial cronológico de eventos válidos con jugador, tipo, datos, versión y fecha; checkpoints por ronda para deshacer sin alterar el historial.
 - Tras 30 segundos sin volver, la partida queda pausada indefinidamente; el anfitrión puede jugar temporalmente por el ausente o expulsarlo, sin ventajas mecánicas.
-- Póker: el anfitrión configura stack y ciegas (la grande es siempre el doble de la pequeña); el administrador puede cambiar las ciegas entre manos, corregir una apuesta durante la ronda y resolver la mano a mano en el showdown, con registro. En el modo físico, el administrador asigna los botes y aprueba recompras y entradas entre manos; en el digital, sin fichas se queda eliminado. Deshacer en póker: solo el último movimiento propio, en 10 segundos. Las intervenciones del administrador quedan registradas. Torneos, recompensas y variantes quedan fuera de alcance. Detalle en `TECHNICAL_DESIGN.md`, sección «Póker».
+- Póker: el anfitrión configura stack y ciegas (la grande es siempre el doble de la pequeña); el administrador puede cambiar las ciegas entre manos, corregir una apuesta durante la ronda y resolver la mano a mano en el showdown, con registro. En el modo físico, el administrador asigna los botes y aprueba recompras y entradas entre manos; en el digital, sin fichas se queda eliminado. Deshacer en póker: solo el último movimiento propio, en 10 segundos. Las intervenciones del administrador quedan registradas. Torneos y recompensas quedan fuera de alcance. Detalle en `TECHNICAL_DESIGN.md`, sección «Póker».
 - Sala expirada a los 30 minutos.
 - Persistencia tras cerrar el navegador.
 - Modo físico offline/PWA.
@@ -56,6 +56,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Nombre temporal Card Games.
 - Estética inspirada en referencias, pero sin copia.
 - Arquitectura escalable.
+- Variantes configurables (decisión del 2026-12-07, Fase 7): reglas clásicas por defecto y variantes combinables al crear la partida, en todos los modos donde apliquen, con un panel plegable. Chinchón: chinchón con comodín a −50, sin comodines, cerrar solo con 0 y puntos de eliminación configurables. Egyptian Ratscrew: matrimonio (rey y reina), arriba y abajo, suma 10 y penalización de 2 cartas. Póker: enseñar todas las manos en el showdown, ciegas que suben cada X manos (sin premios), ante, pot-limit y fixed-limit, short deck (6+), Omaha y recompras en el digital. Las combinaciones se pueden guardar como predeterminada o favoritas solo con la sesión iniciada. Detalle en `TASKS.md`, Fase 7.
 
 ## Trabajo permitido
 
@@ -78,7 +79,7 @@ Durante una fase de implementación aprobada:
 - Cambiar barajas, juegos o alcance del MVP.
 - Cambiar las políticas de reconexión.
 - Cambiar Supabase, el modelo de eventos, los checkpoints o las políticas RLS.
-- Ampliar el alcance inicial de Texas Hold'em con torneos, recompensas o variantes.
+- Ampliar el alcance de Texas Hold'em con torneos, recompensas o variantes distintas de las acordadas en la Fase 7.
 - Introducir moneda, rankings, comercio o perfiles públicos.
 
 ## Convenciones futuras

@@ -4,6 +4,7 @@ import {
   canCloseRound,
   canRejoin,
   canStartNextRound,
+  eliminationScoreOf,
   getBustRoundPoints,
   getLowestScorePlayers,
   getMissingRoundScores,
@@ -19,6 +20,8 @@ import {
   TRADITIONAL_MAX_PLAYERS,
 } from './domain/physicalGame'
 import { physicalChinchonScoreboard, type PhysicalChinchonAction } from './domain/engines'
+import { defaultVariants, type ChinchonVariants } from './domain/variants'
+import { VariantsPanel } from './ui/VariantsPanel'
 import { clearPhysicalGame, loadPhysicalGame, savePhysicalGame } from './infrastructure/storage/physicalGameStorage'
 import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
@@ -209,7 +212,7 @@ const copy = {
     increaseScore: (name: string) => `Sumar un punto a la ronda de ${name}`,
     quickEditLabel: (label: string, name: string) => label.startsWith('+') ? `Sumar ${label.slice(1)} a los puntos de ${name} en esta ronda` : `Poner ${label} como puntos de ${name} en esta ronda`,
     bust: 'Pasarse',
-    bustLabel: (name: string, points: number) => `Pasarse: poner ${points} puntos a ${name} en esta ronda para llegar a 101`,
+    bustLabel: (name: string, points: number, limit: number) => `Pasarse: poner ${points} puntos a ${name} en esta ronda para llegar a ${limit}`,
     quickConfirmText: (label: string, name: string) => `Has hecho clic en ${label}. ¿Seguro que quieres modificar más los puntos de ${name} en esta ronda?`,
     quickConfirm: 'Sí, modificar',
     cancel: 'Cancelar',
@@ -238,7 +241,7 @@ const copy = {
     roundMissing: (count: number) => count === 1 ? 'Falta 1 puntuación por introducir.' : `Faltan ${count} puntuaciones por introducir.`,
     roundReady: 'Todas las puntuaciones están introducidas.',
     roundClosedStatus: (round: number) => `Ronda ${round} cerrada. Puntuaciones guardadas.`,
-    rejoinStatus: 'Quien tenga 101 puntos o más puede reengancharse antes de empezar la siguiente ronda.',
+    rejoinStatus: (limit: number) => `Quien tenga ${limit} puntos o más puede reengancharse antes de empezar la siguiente ronda.`,
     closeRound: 'Cerrar ronda',
     nextRound: (round: number) => `Empezar ronda ${round}`,
     rejoin: (score: number) => `Reengancharse con ${score}`,
@@ -254,7 +257,7 @@ const copy = {
     missingScoresError: 'Faltan puntuaciones por introducir.',
     gameFinishedError: 'La partida ha terminado.',
     notEnoughPlayersError: 'Se necesitan al menos dos jugadores en juego para continuar.',
-    rejoinUnavailableError: 'El reenganche solo está disponible entre rondas para quien haya llegado a 101 puntos.',
+    rejoinUnavailableError: 'El reenganche solo está disponible entre rondas para quien haya quedado fuera.',
     storageLoading: 'Recuperando la partida guardada…',
     storageSaved: 'Partida guardada en este dispositivo.',
     storageUnavailable: 'No se puede acceder al almacenamiento local. La partida solo estará disponible mientras esta pestaña permanezca abierta.',
@@ -387,7 +390,7 @@ const copy = {
     increaseScore: (name: string) => `Add one round point to ${name}`,
     quickEditLabel: (label: string, name: string) => label.startsWith('+') ? `Add ${label.slice(1)} to ${name}'s round points` : `Set ${name}'s round points to ${label}`,
     bust: 'Bust',
-    bustLabel: (name: string, points: number) => `Bust: give ${name} ${points} points this round to reach 101`,
+    bustLabel: (name: string, points: number, limit: number) => `Bust: give ${name} ${points} points this round to reach ${limit}`,
     quickConfirmText: (label: string, name: string) => `You tapped ${label}. Are you sure you want to change ${name}'s points again this round?`,
     quickConfirm: 'Yes, change',
     cancel: 'Cancel',
@@ -416,7 +419,7 @@ const copy = {
     roundMissing: (count: number) => count === 1 ? '1 score still missing.' : `${count} scores still missing.`,
     roundReady: 'All scores have been entered.',
     roundClosedStatus: (round: number) => `Round ${round} closed. Scores saved.`,
-    rejoinStatus: 'Players on 101 or more can rejoin before the next round starts.',
+    rejoinStatus: (limit: number) => `Players on ${limit} or more can rejoin before the next round starts.`,
     closeRound: 'Close round',
     nextRound: (round: number) => `Start round ${round}`,
     rejoin: (score: number) => `Rejoin at ${score}`,
@@ -432,7 +435,7 @@ const copy = {
     missingScoresError: 'Some scores are still missing.',
     gameFinishedError: 'The game is over.',
     notEnoughPlayersError: 'At least two players must be in to continue.',
-    rejoinUnavailableError: 'Rejoining is only available between rounds for players who reached 101.',
+    rejoinUnavailableError: 'Rejoining is only available between rounds for players who are out.',
     storageLoading: 'Restoring the saved game…',
     storageSaved: 'Game saved on this device.',
     storageUnavailable: 'Local storage is unavailable. This game will only remain available while this tab is open.',
@@ -492,6 +495,12 @@ function App() {
   useRoomHeartbeat(digitalRoom?.id ?? null)
 
   const changeLanguage = (next: Language) => updateSettings({ language: next })
+  // Combinaciones de reglas guardadas: solo con la sesión iniciada.
+  const variantPresets = signedIn ? settings.variantPresets : null
+  const physicalDefault = defaultVariants('chinchon', variantPresets ?? {})
+  const [physicalVariants, setPhysicalVariants] = useState<ChinchonVariants>(physicalDefault)
+  const physicalDefaultKey = JSON.stringify(physicalDefault)
+  useEffect(() => setPhysicalVariants(physicalDefault), [physicalDefaultKey])
 
   const [loginPromptClosed, setLoginPromptClosed] = useState(loginPromptDismissed)
   const showLoginPrompt = accountResolved && !signedIn && supabaseConfiguration.ok && !loginPromptClosed
@@ -637,7 +646,7 @@ function App() {
   }
 
   const startPhysicalGame = () => {
-    const result = physicalChinchonScoreboard.start({ names: playerNames })
+    const result = physicalChinchonScoreboard.start({ names: playerNames, variants: physicalVariants })
     if (!result.ok) {
       setSetupError(result.error)
       return
@@ -1123,7 +1132,12 @@ function App() {
                 />
               </>
             ) : view === 'chinchon-local' ? (
-              <LocalChinchon language={language} profile={accountProfile} />
+              <LocalChinchon
+                language={language}
+                profile={accountProfile}
+                variantPresets={variantPresets}
+                onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+              />
             ) : view === 'poker-local' ? (
               <LocalPoker language={language} profile={accountProfile} />
             ) : view === 'ratscrew-local' ? (
@@ -1167,6 +1181,8 @@ function App() {
                           </div>
                         </div>
                       )}
+                      {/* En Contadores solo cuenta la variante del marcador: a cuántos puntos se queda fuera. */}
+                      <VariantsPanel game="chinchon" fields="scoreboard" language={language} value={physicalVariants} onChange={setPhysicalVariants} presets={variantPresets} onPresetsChange={(presets) => updateSettings({ variantPresets: presets })} />
                       {setupErrorText && <p className="form-error" id="setup-error" role="alert">{setupErrorText}</p>}
                       <button className="button primary start-game" type="button" onClick={startPhysicalGame} disabled={storageStatus === 'loading'}>{t.startGame}<span aria-hidden="true">↗</span></button>
                     </>
@@ -1344,7 +1360,7 @@ function App() {
                                         className="score-quick-step is-bust"
                                         type="button"
                                         onClick={() => requestRoundEdit(player.id, { kind: 'value', points: bustPoints }, t.bust)}
-                                        aria-label={t.bustLabel(player.name, bustPoints)}
+                                        aria-label={t.bustLabel(player.name, bustPoints, eliminationScoreOf(physicalGame))}
                                         title={`+${bustPoints}`}
                                       >{t.bust}</button>
                                     )}
@@ -1374,7 +1390,7 @@ function App() {
                       <div className="round-actions">
                         <p className="round-status" role="status">
                           {physicalGame.roundClosed
-                            ? `${t.roundClosedStatus(physicalGame.round)}${physicalGame.players.some((player) => canRejoin(physicalGame, player.id)) ? ` ${t.rejoinStatus}` : ''}`
+                            ? `${t.roundClosedStatus(physicalGame.round)}${physicalGame.players.some((player) => canRejoin(physicalGame, player.id)) ? ` ${t.rejoinStatus(eliminationScoreOf(physicalGame))}` : ''}`
                             : missingRoundScores > 0
                               ? `${t.roundOpenStatus} ${t.roundMissing(missingRoundScores)}`
                               : t.roundReady}
@@ -1426,6 +1442,8 @@ function App() {
                     onLeave={() => leaveDigitalRoom()}
                     onGoHome={() => leaveDigitalRoom('home')}
                     onRoomChange={setDigitalRoom}
+                    variantPresets={variantPresets}
+                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
                   />
               ) : (
                   <div className="digital-room-panel">

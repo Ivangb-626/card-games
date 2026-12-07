@@ -239,9 +239,23 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 
 ### Prioridad absoluta
 
-- [ ] Variantes configurables en todos los juegos al crear la partida (por ejemplo, en el Chinchón: sin comodines, cerrar solo con 0 u otro tope).
-  - Chinchón: que el chinchón con comodín valga -50 como el natural (hoy da -10). Pedido el 2026-12-07.
-- [x] Limpieza automática de las salas caducadas en la base de datos: cada hora, las que caducaron hace más de 3 horas (migración `20261207120000_cleanup_expired_rooms.sql`, pendiente de aplicar en producción).
+- [ ] Variantes configurables en todos los juegos al crear la partida (Fase 7). Decisiones del 2026-12-07:
+  - Reglas clásicas por defecto; las variantes se combinan libremente en un panel plegable («Reglas: clásicas»), en todos los modos donde apliquen. En Contadores, solo las que afectan al marcador.
+  - Con la sesión iniciada se puede guardar una combinación como predeterminada de cada juego y guardar favoritas; los invitados eligen en cada partida.
+  - Chinchón: chinchón con comodín a −50, sin comodines, cerrar solo con 0 y puntos de eliminación configurables (por ejemplo 51, 101 o 151).
+  - Egyptian Ratscrew: matrimonio (rey y reina), arriba y abajo, suma 10 y penalización de 2 cartas.
+  - Póker: enseñar todas las manos en el showdown, ciegas que suben cada X manos (sin premios), ante, pot-limit y fixed-limit, short deck (6+), Omaha y recompras en el digital.
+  - Las favoritas llevan nombre propio (si no se pone, se resumen las reglas). En las salas, el anfitrión elige las variantes antes de empezar y todos ven un resumen de las reglas activas en la sala y en la mesa. Quedan fijas durante la partida.
+  - Subfases, en este orden (confirmado el 2026-12-07), cada una con tests y despliegue de las Edge Functions afectadas:
+    - [x] 7.1 Base: modelo de variantes por juego en el dominio (`src/domain/variants.ts`), guardado con la partida, panel plegable (`src/ui/VariantsPanel.tsx`) y combinaciones guardadas en los ajustes de la cuenta (`variantPresets`).
+    - [x] 7.2 Chinchón (motor, bot, Edge Function, salas, Todo en uno y marcador de Contadores, este solo con los puntos de eliminación).
+    - [ ] Pendiente de 7.2: en la sala de espera, los demás aún no ven las reglas que va eligiendo el anfitrión (las ven en la mesa al empezar). Mostrarlas antes exige guardarlas en la sala (migración).
+    - [ ] 7.3 Egyptian Ratscrew (motor, Edge Function y modo local).
+    - [ ] 7.4 Póker sencillo: enseñar todas, ante, ciegas que suben y recompras en el digital.
+    - [ ] 7.5 Póker con límites: pot-limit y fixed-limit.
+    - [ ] 7.6 Póker short deck.
+    - [ ] 7.7 Póker Omaha.
+- [x] Limpieza automática de las salas caducadas en la base de datos: cada hora, las que caducaron hace más de 3 horas (migración `20261207120000_cleanup_expired_rooms.sql`, aplicada en producción el 2026-12-07).
 - [ ] Cada juego en los tres modos: Contadores, Salas con código y Todo en uno, salvo donde no sea posible (Egyptian Ratscrew no tiene versión en Contadores).
 - [x] Crear entidades comunes de partida, ronda y turno (antes en la Fase 3): `src/domain/gameEngine.ts`.
 - [x] Crear una interfaz común de motor de juego (antes en la Fase 3). Alcance acordado el 2026-12-07: dominio, Edge Functions y modos locales (Todo en uno y Contadores), con una interfaz hermana más simple de marcador para Contadores. Adaptadores en `src/domain/engines.ts` y árbitro común en `supabase/functions/_shared/roomGameServer.ts`.

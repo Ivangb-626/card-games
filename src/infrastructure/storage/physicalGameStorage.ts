@@ -8,6 +8,7 @@ import {
   SCORE_FLOOR,
   zeroRejoins,
 } from '../../domain/physicalGame'
+import { ELIMINATION_SCORES } from '../../domain/variants'
 
 const STORAGE_KEY = 'card-games:physical-game'
 const STORAGE_VERSION = 8
@@ -127,6 +128,7 @@ function readRoundGame(value: object, withHistory: boolean): PhysicalGame | null
     rounds?: unknown
     rejoins?: unknown
     ended?: unknown
+    eliminationScore?: unknown
   }
   const players = readPlayers(stored.players)
   if (!players) return null
@@ -144,7 +146,13 @@ function readRoundGame(value: object, withHistory: boolean): PhysicalGame | null
   if (stored.ended !== undefined && typeof stored.ended !== 'boolean') return null
   const ended = stored.ended === true
 
-  return { players, scores, round: stored.round as number, roundScores, roundClosed: stored.roundClosed, rounds, rejoins, ended }
+  // Puntos de eliminación de la variante; las partidas guardadas antes no los tienen y usan 101.
+  const eliminationScore = ELIMINATION_SCORES.find((score) => score === stored.eliminationScore)
+
+  return {
+    players, scores, round: stored.round as number, roundScores, roundClosed: stored.roundClosed, rounds, rejoins, ended,
+    ...(eliminationScore && eliminationScore !== 101 ? { eliminationScore } : {}),
+  }
 }
 
 export function loadPhysicalGame(): PhysicalGameLoadResult {

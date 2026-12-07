@@ -26,6 +26,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
+import { CLASSIC_CHINCHON, type ChinchonVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -73,13 +74,13 @@ import {
 
 // Chinchón
 
-export type ChinchonSetup = { hostId: string }
+export type ChinchonSetup = { hostId: string; variants?: ChinchonVariants }
 
 export const chinchonEngine: GameEngine<DigitalChinchonState, DigitalAction, DigitalPublicView, ChinchonCard[], DigitalError, ChinchonSetup> = {
   game: 'chinchon',
   minPlayers: DIGITAL_MIN_PLAYERS,
   maxPlayers: DIGITAL_MAX_PLAYERS,
-  start: (seats, setup, context) => startDigitalGame(seats, setup.hostId, context.random),
+  start: (seats, setup, context) => startDigitalGame(seats, setup.hostId, context.random, setup.variants ?? CLASSIC_CHINCHON),
   apply: (state, actorId, action, context) => applyDigitalAction(state, actorId, action, context.random),
   publicView,
   privateHands,
@@ -201,12 +202,15 @@ function fromPhysicalResult(result: PhysicalGameResult): EngineResult<PhysicalGa
 }
 
 /** Marcador del Chinchón con cartas reales: rondas, puntos, eliminación a 101 y reenganche. */
-export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, PhysicalChinchonAction, PhysicalGameError, { names: string[] }, SetupError> = {
+/** En Contadores solo aplica la variante que afecta al marcador: los puntos de eliminación. */
+export type PhysicalChinchonSetup = { names: string[]; variants?: Pick<ChinchonVariants, 'eliminationScore'> }
+
+export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, PhysicalChinchonAction, PhysicalGameError, PhysicalChinchonSetup, SetupError> = {
   game: 'chinchon',
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
-  start: ({ names }) => {
-    const created = createPhysicalGame(names)
+  start: ({ names, variants }) => {
+    const created = createPhysicalGame(names, variants?.eliminationScore ?? CLASSIC_CHINCHON.eliminationScore)
     return created.ok ? { ok: true, state: created.game } : created
   },
   apply: (game, _actorId, action) => {

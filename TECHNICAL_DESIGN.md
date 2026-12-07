@@ -265,6 +265,19 @@ Decisiones confirmadas el 2026-12-04:
   - En el póker, el límite de 9 cuenta a todos los miembros de la sala, también a quienes solo miran.
 - Las ausencias y la pausa de la sala online reutilizan la política general de presencia, que todavía está pendiente en la Fase 4.
 
+## Variantes de reglas (Fase 7)
+
+Decisiones del 2026-12-07. Detalle de qué variantes tiene cada juego en `TASKS.md`, Fase 7.
+
+- `src/domain/variants.ts` define las variantes de cada juego, las clásicas (`CLASSIC_VARIANTS`) y su lectura tolerante (`readVariants`). Lo que falte o no sea válido se queda en lo clásico. Se comparte con las Edge Functions.
+- Se eligen al crear la partida y quedan fijas. En las salas, las elige el anfitrión y van en la jugada `start-game`; la Edge Function las vuelve a leer y las guarda en el estado de la partida. La vista común las incluye y la mesa muestra «Reglas: …» a todos. Las partidas sin variantes guardadas juegan con las clásicas.
+- `src/ui/VariantsPanel.tsx` es el panel plegable común: resumen, interruptores, favoritas con nombre y «Usar siempre estas». Si una favorita se guarda sin nombre, toma el del resumen de sus reglas.
+- Las combinaciones guardadas (`variantPresets`: una predeterminada y hasta 6 favoritas por juego) van en los ajustes de la cuenta. Sin la sesión iniciada no se guardan.
+- Chinchón:
+  - `createSpanishDeck(false)` reparte 40 cartas, sin comodines.
+  - `ClosingRules` lleva a `closingArrangement`, `preferredClosingArrangement`, `isChinchon` y `closingPoints` el chinchón con comodín y el cierre solo con 0. El bot usa las mismas reglas.
+  - `PhysicalGame.eliminationScore` cambia los puntos de eliminación del marcador digital y del de Contadores. Contadores solo ofrece esa variante.
+
 ## Combinaciones elegidas por el jugador (Chinchón online)
 
 Decisión del 2026-12-07: la mano no se agrupa sola. Solo se juntan las combinaciones que ata el jugador; el resto de cartas quedan sueltas (`manualArrangement`) y los puntos sueltos que se muestran son los de esa mano. Antes, el resto se repartía solo de la forma que dejaba menos puntos, y al robar una carta el comodín podía cambiar de combinación sin que el jugador lo pidiera.

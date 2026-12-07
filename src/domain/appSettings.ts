@@ -1,4 +1,5 @@
 import type { Language } from '../ui/language'
+import { readVariantPresets, type VariantPresets } from './variants'
 
 export const THEMES = ['system', 'dark', 'light'] as const
 export type Theme = typeof THEMES[number]
@@ -62,6 +63,8 @@ export type AppSettings = {
   gameOrder: GameId[]
   /** Accesos directos del inicio, en el orden en que se marcaron. */
   favorites: FavoriteGame[]
+  /** Variantes de reglas guardadas por juego: predeterminada y favoritas. */
+  variantPresets: VariantPresets
   updatedAt: number
 }
 
@@ -76,6 +79,7 @@ export const DEFAULT_PERSONALIZATION = {
   deckOrder: [...DECKS],
   gameOrder: [...GAMES],
   favorites: [],
+  variantPresets: {},
 } satisfies Omit<AppSettings, 'language' | 'animations' | 'updatedAt'>
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value)
@@ -110,6 +114,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
     favorites: Array.isArray(saved.favorites)
       ? [...new Set(saved.favorites.filter((game): game is FavoriteGame => isOneOf(FAVORITE_GAMES, game)))]
       : fallback.favorites,
+    variantPresets: saved.variantPresets !== undefined ? readVariantPresets(saved.variantPresets) : fallback.variantPresets,
     updatedAt: typeof saved.updatedAt === 'number' && Number.isFinite(saved.updatedAt) ? saved.updatedAt : fallback.updatedAt,
   }
 }

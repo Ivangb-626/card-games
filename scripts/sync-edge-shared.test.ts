@@ -16,6 +16,7 @@ const SHARED_DOMAIN_FILES = [
   'ratscrew.ts',
   'gameEngine.ts',
   'engines.ts',
+  'variants.ts',
 ]
 
 describe('Edge Function shared domain', () => {

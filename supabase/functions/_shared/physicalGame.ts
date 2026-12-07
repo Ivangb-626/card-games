@@ -35,6 +35,8 @@ export type PhysicalGame = {
   rejoins: Record<string, number>
   /** Terminada a mano entre rondas, sin ganador por reglas. */
   ended: boolean
+  /** Puntos a los que se queda fuera (variante); las partidas sin él usan 101. */
+  eliminationScore?: number
 }
 
 export type SetupError = 'player-count' | 'empty-name' | 'duplicate-name'
@@ -59,7 +61,12 @@ export type PhysicalGameResult =
   | { ok: true; game: PhysicalGame }
   | { ok: false; error: PhysicalGameError }
 
-export function createPhysicalGame(names: string[]): SetupResult {
+/** Puntos a los que se queda fuera un jugador en esta partida. */
+export function eliminationScoreOf(game: Pick<PhysicalGame, 'eliminationScore'>): number {
+  return game.eliminationScore ?? ELIMINATION_SCORE
+}
+
+export function createPhysicalGame(names: string[], eliminationScore: number = ELIMINATION_SCORE): SetupResult {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) return { ok: false, error: 'player-count' }
 
   const cleanedNames = names.map((name) => name.trim())
@@ -69,12 +76,13 @@ export function createPhysicalGame(names: string[]): SetupResult {
   if (new Set(normalizedNames).size !== cleanedNames.length) return { ok: false, error: 'duplicate-name' }
 
   const players = cleanedNames.map((name, index) => ({ id: `player-${index + 1}`, name }))
-  return { ok: true, game: createScoreboard(players) }
+  return { ok: true, game: createScoreboard(players, eliminationScore) }
 }
 
 /** Marcador vacío para jugadores ya validados; lo reutiliza el Chinchón digital. */
-export function createScoreboard(players: PhysicalPlayer[]): PhysicalGame {
+export function createScoreboard(players: PhysicalPlayer[], eliminationScore: number = ELIMINATION_SCORE): PhysicalGame {
   return {
+    ...(eliminationScore === ELIMINATION_SCORE ? {} : { eliminationScore }),
     players,
     scores: Object.fromEntries(players.map((player) => [player.id, 0])),
     round: 1,
@@ -95,7 +103,7 @@ export function zeroRejoins(players: PhysicalPlayer[]): Record<string, number> {
 }
 
 export function isPlayerEliminated(game: PhysicalGame, playerId: string): boolean {
-  return game.scores[playerId] >= ELIMINATION_SCORE
+  return game.scores[playerId] >= eliminationScoreOf(game)
 }
 
 export function getActivePlayers(game: PhysicalGame): PhysicalPlayer[] {
@@ -211,10 +219,10 @@ export function adjustRoundScore(game: PhysicalGame, playerId: string, amount: n
   return setRoundScore(game, playerId, next)
 }
 
-/** Puntos de ronda que llevan al jugador justo a 101, o null si no caben en el máximo de la ronda. */
+/** Puntos de ronda que llevan al jugador justo a la eliminación, o null si no caben en el máximo de la ronda. */
 export function getBustRoundPoints(game: PhysicalGame, playerId: string): number | null {
   if (isPlayerEliminated(game, playerId)) return null
-  const needed = ELIMINATION_SCORE - game.scores[playerId]
+  const needed = eliminationScoreOf(game) - game.scores[playerId]
   return needed >= 1 && needed <= MAX_ROUND_POINTS ? needed : null
 }
 
