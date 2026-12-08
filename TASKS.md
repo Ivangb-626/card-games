@@ -276,8 +276,8 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 - [x] Reacciones rápidas predefinidas en las salas, sin chat libre; más reacciones con la sesión iniciada (6 + 6, burbuja de 3 s sobre el asiento, una cada 2 s por persona, por difusión de Realtime sin guardar nada).
 - [x] Compartir el resultado final como imagen, sin guardarlo (lienzo con la clasificación; menú de compartir del móvil o descarga).
 - [x] Nuevos idiomas: italiano y euskera (traducidos por el agente; ⚠️ pendientes de revisión nativa).
-- [ ] ⚠️ Cuarto modo del inicio, «Aprender»: tutorial interactivo y práctica con pistas.
-- [ ] Galería de cartas dentro del modo «Aprender» (antes en la Fase 1).
+- [x] ⚠️ Cuarto modo del inicio, «Aprender»: lecciones guiadas en mesa de Chinchón, póker y Egyptian Ratscrew, y partida de prueba contra bots fáciles con botón «Pista» (progreso solo en el dispositivo).
+- [x] Galería de cartas dentro del modo «Aprender» (antes en la Fase 1): las dos barajas con el nombre de cada carta y lo que vale en el Chinchón.
 
 ### Prioridad media
 

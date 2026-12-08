@@ -324,6 +324,18 @@ Decisiones del 2026-12-07.
 - Idiomas: `Language = 'es' | 'en' | 'it' | 'eu'`. Cada objeto de textos tiene los cuatro bloques y TypeScript avisa si falta alguno. El idioma inicial sale de lo guardado o del navegador (`resolveInitialLanguage`); si no, castellano. El italiano y el euskera los tradujo el agente y están pendientes de revisión nativa.
 - Contador genérico (`src/domain/genericCounter.ts`, `GenericCounter`, ruta `fisico/contador`, grupo de baraja `any`): nombre del juego opcional, 2 o más jugadores, rondas con historial y deshacer la última, objetivo opcional, gana el que más o el que menos puntos y puntos negativos opcionales. Se guarda en el dispositivo y funciona sin conexión.
 
+## Modo «Aprender» (Fase 12)
+
+Decisiones del 2026-12-08.
+
+- Cuarto modo del inicio (`learn` en `MODES`), con rutas `aprender`, `aprender/chinchon`, `aprender/poker`, `aprender/ratscrew` y `aprender/cartas`. Los ajustes guardados sin este modo lo reciben al final del orden (`completeOrder`).
+- Lecciones (`src/domain/learn.ts`): cada paso tiene filas de cartas en la mesa, opciones (cartas, manos o botones) y la respuesta. Un paso sin opciones solo explica. `rule` indica qué regla ilustra y `learn.test.ts` comprueba cada respuesta con los motores (`isValidMeld`, `bestDiscard`, `closingArrangement`, `comparePokerHands`, `slapReason`…). Los textos están en `src/ui/learnCopy.ts`, en los cuatro idiomas, y `learnCopy.test.ts` comprueba que no falte ninguno.
+- `LessonRunner` (`src/ui/LearnMode.tsx`) solo deja avanzar con la opción correcta: marca las equivocadas y, al acertar, explica por qué.
+- Progreso: lecciones completadas (`juego/lección`) en `localStorage` (`card-games:learn-progress`), también para invitados. No es historial ni estadística.
+- Partida de prueba: `LocalChinchon`, `LocalPoker` y `RatscrewLocal` con la propiedad `practice`. Empiezan solos, con 1 persona contra bots fáciles y reglas clásicas, y muestran `PracticeHint`. Al salir vuelven a las lecciones.
+- Pistas (`src/domain/hints.ts`): la jugada del bot normal en el lugar de la persona, con la misma información que ella. Chinchón: de dónde robar, qué descartar (y los puntos sueltos que quedan), cerrar o ligar. Póker: la decisión y la probabilidad de ganar (`pokerEquity`), con lo que cuesta igualar. Ratscrew: golpear (y por qué), poner carta o esperar. Solo aparecen al pulsar «Pista» y se borran con cada jugada.
+- Galería (`CardGallery`): las 42 cartas españolas (con lo que valen en el Chinchón), las 52 americanas y el reverso, con el aspecto que haya elegido el jugador.
+
 ## Combinaciones elegidas por el jugador (Chinchón online)
 
 Decisión del 2026-12-07: la mano no se agrupa sola. Solo se juntan las combinaciones que ata el jugador; el resto de cartas quedan sueltas (`manualArrangement`) y los puntos sueltos que se muestran son los de esa mano. Antes, el resto se repartía solo de la forma que dejaba menos puntos, y al robar una carta el comodín podía cambiar de combinación sin que el jugador lo pidiera.
