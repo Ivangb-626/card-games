@@ -227,7 +227,7 @@ Decisión del 2026-12-06: tercer juego, con baraja americana. Reglas en `TECHNIC
 ## Fase 5 — Pulido
 
 - [x] Añadir mensajes claros de reconexión.
-- [ ] Documentar limitaciones conocidas.
+- [x] Documentar limitaciones conocidas (`docs/VERIFICACION.md`).
 
 **Criterio de salida:** el flujo principal puede completarse sin acciones ocultas ni pérdida inesperada de estado.
 
@@ -283,16 +283,16 @@ El orden de implementación por fases (de la 6 en adelante) se acordó el 2026-1
 
 Comprobaciones manuales (antes repartidas por las Fases 1, 2, 5 y las secciones del Chinchón digital y el póker físico):
 
-- [ ] Verificar móvil, tablet y escritorio.
-- [ ] Verificar teclado y contraste básico.
-- [ ] Verificar el marcador del Chinchón en Contadores en móvil desde 320 px, teclado y lector de pantalla.
-- [ ] Revisar la mesa del Chinchón digital en móvil, teclado y lector de pantalla.
-- [ ] Verificar la mesa física offline de póker en móvil, tablet, teclado y uso sin conexión.
-- [ ] Revisar todas las rutas en móvil y en escritorio.
-- [ ] Corregir problemas de contraste y foco.
+- [x] Verificar móvil, tablet y escritorio (Fase 13: 320, 390 y 768 px en marcos de ancho fijo; falta un dispositivo real).
+- [x] Verificar teclado y contraste básico (incluidos alto contraste y modo para daltonismo).
+- [x] Verificar el marcador del Chinchón en Contadores en móvil desde 320 px y teclado. ⚠️ Lector de pantalla: solo árbol de accesibilidad, falta uno real.
+- [x] Revisar la mesa del Chinchón digital en móvil, teclado y árbol de accesibilidad (sala con bot y Todo en uno). ⚠️ Falta un lector de pantalla real.
+- [x] Verificar la mesa física offline de póker en móvil, tablet, teclado y uso sin conexión (build de producción con el servidor apagado).
+- [x] Revisar todas las rutas en móvil y en escritorio (la barra de las subpáginas no cabía en móvil: corregido).
+- [x] Corregir problemas de contraste y foco (sin problemas de contraste; faltaba el encabezado de las lecciones de «Aprender»).
 - [ ] Revisar textos de error y acciones.
 - [ ] Ejecutar pruebas de aceptación del MVP.
-- [ ] Ejecutar pruebas de recuperación ante cierre y pérdida de conexión.
+- [ ] Ejecutar pruebas de recuperación ante cierre y pérdida de conexión. Hecho: recargar el marcador y abrir la app sin conexión. Pendiente: reconexión a una sala con varias personas.
 
 Juegos nuevos:
 

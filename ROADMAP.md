@@ -82,7 +82,7 @@ Resultado verificable: recorrido completo sin datos de prueba ni errores visible
 
 ## Plan de las ideas aprobadas (2026-12-07)
 
-Estado a 2026-12-08: hechas las fases 6 a 12; la próxima es la Fase 13.
+Estado a 2026-12-08: hechas las fases 6 a 13; la próxima es la Fase 14.
 
 Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.md`. Antes de implementar cada fase se pregunta al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y se reflejarán en `AGENTS.md` y `PROJECT_CONTEXT.md` antes de empezarlas.
 
@@ -93,8 +93,8 @@ Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.m
 - **Fase 10 — Experiencia en partida:** avisos de turno o vibración, pantalla siempre encendida, sonidos, dificultad de los bots, sorteo del repartidor y ⚠️ temporizador de turno. **Hecha.**
 - **Fase 11 — Accesibilidad, idiomas y Contadores:** cartas grandes, alto contraste, modo para daltonismo, italiano, euskera y contador genérico de puntos. **Hecha** (italiano y euskera pendientes de revisión nativa).
 - **Fase 12 — ⚠️ Modo «Aprender»:** tutorial interactivo, práctica con pistas y galería de cartas. **Hecha** (decisiones del 2026-12-08: los tres juegos, lecciones guiadas en mesa y luego partida de prueba, pista a petición y progreso solo en el dispositivo).
-- **Fase 13 — Verificación manual:** móvil, tablet, teclado, lector de pantalla, contraste, aceptación del MVP, recuperación y limitaciones conocidas. **Siguiente.**
-- **Fases 14 y siguientes — Juegos nuevos, uno por fase:** Brisca, Escoba del 15, Tute, Cinquillo, Siete y medio, Mus (contador de piedras), Blackjack, Ocho loco, Corazones y Picas, Solitario Klondike y Gin Rummy.
+- **Fase 13 — Verificación manual:** móvil, tablet, teclado, lector de pantalla, contraste, aceptación del MVP, recuperación y limitaciones conocidas. **Hecha** (informe y limitaciones en `docs/VERIFICACION.md`; quedan pendientes las salas con varias personas, un lector de pantalla real y dispositivos reales).
+- **Fases 14 y siguientes — Juegos nuevos, uno por fase (siguiente: la 14, Brisca):** Brisca, Escoba del 15, Tute, Cinquillo, Siete y medio, Mus (contador de piedras), Blackjack, Ocho loco, Corazones y Picas, Solitario Klondike y Gin Rummy.
 - **Fase final — Cuentas y técnica ⚠️:** amigos, tests de extremo a extremo con monitorización de errores y nombre Naipza; cada punto se decide por separado.
 
 ## Fuera del alcance inicial
