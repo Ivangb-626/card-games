@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -21,6 +21,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Gana el bote la mejor jugada de 5 cartas entre tus 2 y las 5 de la mesa, o quien queda cuando todos los demás se retiran.',
       'Orden de las jugadas, de mayor a menor: escalera de color, póker, full, color, escalera, trío, doble pareja, pareja y carta alta.',
       'Quien se queda sin fichas queda fuera (jugando con cartas reales puede pedir recompra). Gana quien se queda con todas.',
+    ],
+    brisca: [
+      'Baraja española de 40 cartas (con 3 jugadores se quita el 2 de oros). Cada uno tiene 3 cartas; con 4, se juega por parejas.',
+      'La última carta del mazo, boca arriba, marca el palo de triunfo. Quien tiene el 7 de triunfo puede cambiarlo por ella mientras quede mazo.',
+      'Por turnos, cada uno juega una carta. Gana la baza el triunfo más alto o, si no hay triunfos, la más alta del palo que salió. No hay que asistir.',
+      'Orden de cada palo, de más a menos: as, tres, rey, caballo, sota, 7, 6, 5, 4 y 2. Quien gana la baza roba primero y sale.',
+      'Al final se cuentan las cartas ganadas: as 11, tres 10, rey 4, caballo 3 y sota 2 (120 en total). Gana la mano quien más suma.',
+      'Gana la partida quien gana antes la mayoría de las manos (al mejor de 3, salvo que se elija otra cosa).',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -42,6 +50,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Hand ranking, highest first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair and high card.',
       'Whoever runs out of chips is out (playing with real cards they can ask for a rebuy). Whoever ends with all the chips wins.',
     ],
+    brisca: [
+      'Spanish 40-card deck (with 3 players the 2 of coins is removed). Everyone has 3 cards; with 4, you play in pairs.',
+      'The last card of the deck, face up, sets the trump suit. Whoever holds the trump seven can swap it for that card while there is deck.',
+      'Taking turns, everyone plays a card. The highest trump wins the trick or, with no trumps, the highest of the suit led. You need not follow suit.',
+      'Order within a suit, highest first: ace, three, king, knight, jack, 7, 6, 5, 4 and 2. The trick winner draws first and leads.',
+      'At the end the won cards are counted: ace 11, three 10, king 4, knight 3 and jack 2 (120 in all). Whoever has more wins the hand.',
+      'Whoever first wins most of the hands wins the match (best of 3, unless you choose otherwise).',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -62,6 +78,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Ordine delle mani, dalla più alta: scala colore, poker, full, colore, scala, tris, doppia coppia, coppia e carta alta.',
       'Chi resta senza fiches è fuori (con carte vere può chiedere una ricarica). Vince chi finisce con tutte le fiches.',
     ],
+    brisca: [
+      'Mazzo spagnolo da 40 carte (in 3 si toglie il 2 di denari). Ognuno ha 3 carte; in 4 si gioca a coppie.',
+      'L’ultima carta del mazzo, scoperta, indica la briscola. Chi ha il 7 di briscola può cambiarlo con quella carta finché c’è mazzo.',
+      'A turno, ognuno gioca una carta. Prende la briscola più alta o, senza briscole, la più alta del seme uscito. Non c’è obbligo di rispondere.',
+      'Ordine di ogni seme, dalla più alta: asso, tre, re, cavallo, fante, 7, 6, 5, 4 e 2. Chi prende pesca per primo ed esce.',
+      'Alla fine si contano le carte prese: asso 11, tre 10, re 4, cavallo 3 e fante 2 (120 in tutto). Vince la mano chi ne ha di più.',
+      'Vince la partita chi vince prima la maggioranza delle mani (al meglio di 3, salvo scelta diversa).',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -81,6 +105,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       '5 kartako eskurik onenak irabazten du potea, zure 2ekin eta mahaiko 5ekin, edo besteak erretiratzean geratzen denak.',
       'Eskuen hurrenkera, altuenetik: koloreko eskailera, poker, full, kolorea, eskailera, hirukoa, bi bikote, bikotea eta karta altua.',
       'Fitxarik gabe geratzen dena kanpoan dago (benetako kartekin berriz erostea eska dezake). Fitxa guztiekin amaitzen duenak irabazten du.',
+    ],
+    brisca: [
+      '40 kartako sorta espainiarra (3 jokalarirekin urreetako 2a kentzen da). Bakoitzak 3 karta ditu; 4rekin, bikoteka jokatzen da.',
+      'Sortako azken kartak, ahoz gora, triunfoko paloa markatzen du. Triunfoko 7a duenak karta horrekin alda dezake sorta dagoen bitartean.',
+      'Txandaka, bakoitzak karta bat jokatzen du. Triunfo altuenak irabazten du baza edo, triunforik ez badago, ateratako paloko altuenak. Ez da paloari erantzun behar.',
+      'Palo bakoitzeko hurrenkera, altuenetik: batekoa, hirukoa, erregea, zaldia, sota, 7, 6, 5, 4 eta 2. Baza irabazten duenak hartzen du lehenik eta ateratzen du.',
+      'Amaieran irabazitako kartak zenbatzen dira: batekoa 11, hirukoa 10, erregea 4, zaldia 3 eta sota 2 (120 guztira). Gehien batzen duenak irabazten du eskua.',
+      'Lehenik esku gehienak irabazten dituenak irabazten du partida (3tik onena, beste zerbait aukeratu ezean).',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

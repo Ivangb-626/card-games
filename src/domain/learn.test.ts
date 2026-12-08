@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { briscaPoints, startBrisca, winningPlay, type BriscaState } from './brisca'
+import { chooseBriscaPlay } from './briscaBot'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -104,5 +106,39 @@ describe('learn progress', () => {
     expect(completeLesson(once, lessonKey('poker', 'ranking'))).toEqual(['poker/ranking'])
     expect(gameProgress(once, 'poker')).toEqual({ done: 1, total: LESSONS.poker.length })
     expect(gameProgress(once, 'chinchon')).toEqual({ done: 0, total: LESSONS.chinchon.length })
+  })
+})
+
+describe('brisca lessons', () => {
+  const asState = (step: LessonStep<ChinchonCard>): BriscaState => {
+    const started = startBrisca([{ id: 'me', name: 'Yo' }, { id: 'rival', name: 'Rival', bot: true }], () => 0.3)
+    if (!started.ok) throw new Error(started.error)
+    const trump = rowOf(step, 'trump')[0]
+    return {
+      ...started.state,
+      hands: { me: step.choices.map((choice) => choice.cards![0]), rival: [] },
+      deck: [{ id: 'oros-5', suit: 'oros', rank: 5 }, trump],
+      trumpSuit: trump.suit as BriscaState['trumpSuit'],
+      trick: rowOf(step, 'trick').map((card) => ({ playerId: 'rival', card })),
+      activePlayerId: 'me',
+    }
+  }
+
+  it('agree with the Brisca rules and the bot', () => {
+    for (const step of LESSONS.brisca.flatMap((lesson) => lesson.steps)) {
+      if (step.rule === 'brisca-points') {
+        const best = Math.max(...handOf(step).map(briscaPoints))
+        expect(briscaPoints(cardOf(step, step.answer!))).toBe(best)
+        expect(handOf(step).filter((card) => briscaPoints(card) === best)).toHaveLength(1)
+      }
+      if (step.rule === 'brisca-trick') {
+        const trump = rowOf(step, 'trump')[0].suit as BriscaState['trumpSuit']
+        const trick = rowOf(step, 'trick').map((card) => ({ playerId: 'rival', card }))
+        for (const choice of step.choices) {
+          expect(winningPlay([...trick, { playerId: 'me', card: choice.cards![0] }], trump)?.playerId === 'me').toBe(choice.id === step.answer)
+        }
+      }
+      if (step.rule === 'brisca-bot') expect(chooseBriscaPlay(asState(step), 'me')?.card?.id).toBe(step.answer)
+    }
   })
 })

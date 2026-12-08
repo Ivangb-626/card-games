@@ -15,6 +15,8 @@ export const SHARED_DOMAIN_FILES = [
   'pokerBot.ts',
   'digitalPoker.ts',
   'ratscrew.ts',
+  'brisca.ts',
+  'briscaBot.ts',
   'gameEngine.ts',
   'engines.ts',
   'variants.ts',

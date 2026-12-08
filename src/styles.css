@@ -1347,7 +1347,7 @@ a.button.primary { color: #17191f; }
 .learn-gallery-grid small { color: var(--muted); font-size: 11px; }
 .practice-hint { max-width: 1080px; margin: 40px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: rgba(170, 164, 255, .1); border: 1px solid rgba(170, 164, 255, .35); border-radius: 10px; }
 .practice-hint + .digital-room-panel { margin-top: 14px; }
-.rs-panel .practice-hint { margin: 0; }
+.rs-panel .practice-hint, .brisca-table .practice-hint { margin: 0; }
 .practice-hint-intro { flex: 1 1 260px; margin: 0; color: var(--soft-ink); font-size: 14px; }
 .practice-hint-button { min-height: 44px; }
 .practice-hint-text { flex: 1 1 100%; margin: 0; }
@@ -1377,4 +1377,54 @@ a.button.primary { color: #17191f; }
   .language-toggle button { min-width: 32px; padding: 0 4px; letter-spacing: .02em; }
   .settings-button { width: 40px; height: 40px; }
   .account-button .player-avatar { width: 30px; height: 30px; font-size: 15px; }
+}
+
+/* Brisca (Fase 14) */
+.brisca-table { max-width: 960px; display: flex; flex-direction: column; gap: 16px; }
+.brisca-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+.brisca-head h1 { margin: 4px 0 6px; font-size: clamp(28px, 4vw, 40px); }
+.brisca-head h1 small { color: var(--muted); font: 500 15px 'Space Grotesk', system-ui, sans-serif; letter-spacing: 0; }
+.brisca-score { display: grid; gap: 6px; min-width: 180px; }
+.brisca-score p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.brisca-score p.is-mine { border-color: var(--yellow); }
+.brisca-score strong { font: 600 18px 'DM Mono', monospace; }
+.brisca-score small { color: var(--muted); font-size: 12px; }
+.brisca-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.brisca-seat { display: grid; gap: 4px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+.brisca-seat.is-active { border-color: var(--success); box-shadow: 0 0 0 1px var(--success); }
+.brisca-seat small { color: var(--muted); font: 12px 'DM Mono', monospace; }
+.brisca-team { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.brisca-team.team-0 { color: #17191f; background: var(--yellow); }
+.brisca-team.team-1 { color: #17191f; background: var(--lilac); }
+.brisca-felt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; min-height: 170px; padding: 18px; background: var(--felt, rgba(48,48,74,.45)); border-radius: 12px; }
+.brisca-stock { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 10px; }
+.brisca-stock .dc-card { width: 64px; height: 92px; }
+.brisca-trump-card { transform: rotate(90deg); margin-left: -18px; }
+.brisca-stock-label { grid-column: 1 / -1; display: grid; gap: 2px; margin: 0; color: var(--ink); font-size: 12px; text-align: center; }
+.brisca-trump-suit { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; }
+.brisca-trump-suit .suit-icon { width: 14px; height: 14px; }
+.brisca-trick { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 10px; min-width: 120px; }
+.brisca-trick.is-last { opacity: .6; }
+.brisca-play { display: grid; justify-items: center; gap: 4px; margin: 0; }
+.brisca-play .dc-card { width: 64px; height: 92px; }
+.brisca-play figcaption { color: var(--ink); font-size: 12px; }
+.brisca-last { flex-basis: 100%; margin: 0; color: var(--ink); font-size: 12px; text-align: center; }
+.brisca-hand { display: grid; gap: 10px; justify-items: start; }
+.brisca-hand h2 { margin: 0; font-size: 16px; }
+.brisca-hand-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.brisca-hand-cards .dc-card { width: 72px; height: 104px; }
+.brisca-hand-cards .dc-card.is-trump { box-shadow: 0 0 0 2px var(--yellow); }
+.brisca-note { margin: 0; color: var(--muted); font-size: 13px; }
+.brisca-result { display: grid; gap: 10px; justify-items: start; padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.brisca-result h2 { margin: 0; }
+.brisca-result ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.brisca-result li.is-winner strong { color: var(--success); }
+.brisca-result p { margin: 0; }
+.counter-rest { margin: 0; color: var(--muted); font-size: 13px; }
+.counter-card.is-winner { border-color: var(--success); }
+@media (max-width: 560px) {
+  .brisca-score { width: 100%; }
+  .brisca-felt { gap: 14px; padding: 12px; }
+  .brisca-stock .dc-card, .brisca-play .dc-card { width: 52px; height: 74px; }
+  .brisca-hand-cards .dc-card { width: 60px; height: 86px; }
 }

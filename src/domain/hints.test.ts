@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { ChinchonCard } from './chinchon'
 import { startDigitalGame, type DigitalChinchonState, type DigitalResult, type DigitalSeat } from './digitalChinchon'
 import { startDigitalPoker } from './digitalPoker'
-import { chinchonHint, pokerHint, ratscrewHint } from './hints'
+import { startBrisca, type BriscaState } from './brisca'
+import { briscaHint, chinchonHint, pokerHint, ratscrewHint } from './hints'
 import { pokerCard } from './pokerCards'
 import { startRatscrew, type RatscrewState } from './ratscrew'
 
@@ -83,5 +84,30 @@ describe('ratscrewHint', () => {
   it('says to play on your turn and to wait otherwise', () => {
     expect(ratscrewHint({ ...base(), pile: [pokerCard(5, 'hearts'), pokerCard(6, 'clubs')] }, 'ana')).toEqual({ type: 'play', challenge: 0 })
     expect(ratscrewHint({ ...base(), activePlayerId: 'bot', pile: [pokerCard(6, 'clubs')] }, 'ana')).toEqual({ type: 'wait' })
+  })
+})
+
+describe('briscaHint', () => {
+  const brisca = (hand: string, deck: string, trick: string[] = []): BriscaState => {
+    const started = startBrisca([{ id: 'ana', name: 'Ana' }, { id: 'bot', name: 'Bot', bot: true }], seededRandom())
+    if (!started.ok) throw new Error(started.error)
+    const deckCards = cards(deck)
+    return {
+      ...started.state,
+      activePlayerId: 'ana',
+      hands: { ana: cards(hand), bot: cards('oros-5') },
+      deck: deckCards,
+      trumpSuit: deckCards[deckCards.length - 1].suit as BriscaState['trumpSuit'],
+      trick: trick.map((id, index) => ({ playerId: index % 2 ? 'ana' : 'bot', card: cards(id)[0] })),
+    }
+  }
+
+  it('suggests swapping the seven, then trumping a rich trick', () => {
+    expect(briscaHint(brisca('copas-7 oros-4 bastos-5', 'espadas-2 copas-1'), 'ana')).toMatchObject({ type: 'swap-seven', card: { id: 'copas-1' } })
+    expect(briscaHint(brisca('copas-4 bastos-5 espadas-6', 'espadas-2 copas-6', ['oros-1']), 'ana')).toMatchObject({ type: 'win-trump', card: { id: 'copas-4' }, trickPoints: 11 })
+  })
+
+  it('waits out of turn', () => {
+    expect(briscaHint({ ...brisca('oros-1', 'copas-6'), activePlayerId: 'bot' }, 'ana')).toEqual({ type: 'wait' })
   })
 })

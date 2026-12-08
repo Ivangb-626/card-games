@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew' | 'poker'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca'
 
 /** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
 export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
@@ -108,16 +108,44 @@ export const CLASSIC_POKER: PokerVariants = {
   turnTimer: 0,
 }
 
+/** Manos que se juegan como mucho en una partida de Brisca: gana quien llega antes a la mitad más una. */
+export const BRISCA_BEST_OF = [1, 3, 5] as const
+export type BriscaBestOf = (typeof BRISCA_BEST_OF)[number]
+
+/** Brisca (Fase 14, decisión del 2026-12-08). */
+export type BriscaVariants = {
+  /** Arrastre: con el mazo acabado hay que asistir al palo y ganar si se puede; sin el palo, fallar con triunfo. */
+  arrastre: boolean
+  /** Se puede cambiar el 7 de triunfo por la carta de triunfo mientras quede mazo (en las clásicas, sí). */
+  sevenSwap: boolean
+  /** Seis cartas por jugador en lugar de tres. */
+  sixCards: boolean
+  bestOf: BriscaBestOf
+  botLevel: BotLevel
+  turnTimer: TurnTimer
+}
+
+export const CLASSIC_BRISCA: BriscaVariants = {
+  arrastre: false,
+  sevenSwap: true,
+  sixCards: false,
+  bestOf: 3,
+  botLevel: 'normal',
+  turnTimer: 0,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
   poker: PokerVariants
+  brisca: BriscaVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
   chinchon: CLASSIC_CHINCHON,
   ratscrew: CLASSIC_RATSCREW,
   poker: CLASSIC_POKER,
+  brisca: CLASSIC_BRISCA,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -168,10 +196,24 @@ export function readPokerVariants(value: unknown): PokerVariants {
   }
 }
 
+export function readBriscaVariants(value: unknown): BriscaVariants {
+  if (!isRecord(value)) return CLASSIC_BRISCA
+  const flag = (key: 'arrastre' | 'sevenSwap' | 'sixCards') => typeof value[key] === 'boolean' ? value[key] as boolean : CLASSIC_BRISCA[key]
+  return {
+    arrastre: flag('arrastre'),
+    sevenSwap: flag('sevenSwap'),
+    sixCards: flag('sixCards'),
+    bestOf: BRISCA_BEST_OF.find((count) => count === value.bestOf) ?? CLASSIC_BRISCA.bestOf,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
   poker: readPokerVariants,
+  brisca: readBriscaVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

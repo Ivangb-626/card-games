@@ -5,12 +5,12 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'poker', 'ratscrew']
 
-/** Cartas de cada juego: españolas en el Chinchón y americanas en el póker y el Egyptian Ratscrew. */
-export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' ? ChinchonCard : PokerCard
+/** Cartas de cada juego: españolas en el Chinchón y la Brisca, y americanas en el póker y el Egyptian Ratscrew. */
+export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' ? ChinchonCard : PokerCard
 
 /** Fila de cartas en la mesa (la mano, el descarte, el montón…); `id` da su título. */
 export type LessonRow<C> = { id: string; cards: C[] }
@@ -29,9 +29,12 @@ export type LessonChoice<C> = { id: string; cards?: C[]; label?: string }
  * - `compare`: qué mano de póker gana.
  * - `challenge`: cuántas cartas se ponen ante una figura.
  * - `slap`: si se puede golpear el montón.
+ * - `brisca-points`: la carta de la Brisca que más puntos vale.
+ * - `brisca-trick`: la carta que gana la baza con ese triunfo.
+ * - `brisca-bot`: la jugada que haría el bot normal (la que dan las pistas).
  * - `strategy`: un consejo de juego, sin una regla que lo decida.
  */
-export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'strategy'
+export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'strategy'
 
 export type LessonStep<C> = {
   id: string
@@ -156,8 +159,43 @@ const RATSCREW_LESSONS: Lesson<PokerCard>[] = [
   },
 ]
 
+// En la Brisca, la fila `trump` lleva la carta de triunfo y la fila `trick`, lo que ya hay jugado en la baza.
+const BRISCA_LESSONS: Lesson<ChinchonCard>[] = [
+  {
+    id: 'cards',
+    steps: [
+      { id: 'deck', rows: [{ id: 'deck', cards: [sp('oros', 1), sp('copas', 3), sp('espadas', 12), sp('bastos', 11), sp('oros', 10), sp('copas', 7)] }], choices: [] },
+      { id: 'points', rule: 'brisca-points', rows: [], choices: [pick(sp('copas', 12)), pick(sp('oros', 3)), pick(sp('bastos', 11))], answer: 'oros-3' },
+    ],
+  },
+  {
+    id: 'tricks',
+    steps: [
+      { id: 'suit', rule: 'brisca-trick', rows: [{ id: 'trump', cards: [sp('copas', 5)] }, { id: 'trick', cards: [sp('oros', 7)] }], choices: [pick(sp('bastos', 1)), pick(sp('oros', 12)), pick(sp('oros', 6))], answer: 'oros-12' },
+      { id: 'order', rule: 'brisca-trick', rows: [{ id: 'trump', cards: [sp('bastos', 4)] }, { id: 'trick', cards: [sp('espadas', 12)] }], choices: [pick(sp('espadas', 11)), pick(sp('espadas', 3)), pick(sp('oros', 1))], answer: 'espadas-3' },
+      { id: 'trump', rule: 'brisca-trick', rows: [{ id: 'trump', cards: [sp('copas', 5)] }, { id: 'trick', cards: [sp('oros', 1)] }], choices: [pick(sp('oros', 3)), pick(sp('copas', 2)), pick(sp('espadas', 12))], answer: 'copas-2' },
+    ],
+  },
+  {
+    id: 'play',
+    steps: [
+      {
+        id: 'swap',
+        rule: 'strategy',
+        rows: [{ id: 'trump', cards: [sp('copas', 1)] }, { id: 'hand', cards: [sp('copas', 7), sp('oros', 4), sp('bastos', 5)] }],
+        choices: [{ id: 'swap-seven' }, { id: 'keep' }],
+        answer: 'swap-seven',
+      },
+      { id: 'dump', rule: 'brisca-bot', rows: [{ id: 'trump', cards: [sp('copas', 6)] }, { id: 'trick', cards: [sp('oros', 4)] }], choices: [pick(sp('copas', 1)), pick(sp('oros', 2)), pick(sp('bastos', 5))], answer: 'oros-2' },
+      { id: 'rich', rule: 'brisca-bot', rows: [{ id: 'trump', cards: [sp('copas', 6)] }, { id: 'trick', cards: [sp('oros', 1)] }], choices: [pick(sp('bastos', 5)), pick(sp('copas', 4)), pick(sp('espadas', 6))], answer: 'copas-4' },
+      { id: 'pairs', rows: [], choices: [] },
+    ],
+  },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
+  brisca: BRISCA_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,
 }

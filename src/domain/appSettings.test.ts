@@ -77,10 +77,10 @@ describe('ordering', () => {
   it('groups the games of a mode by deck in the chosen deck order', () => {
     expect(gamesByDeck({ ...base, deckOrder: ['english', 'spanish'] }, 'physical')).toEqual([
       { deck: 'english', games: ['physical-poker'] },
-      { deck: 'spanish', games: ['physical'] },
+      { deck: 'spanish', games: ['physical', 'physical-brisca'] },
     ])
     expect(gamesByDeck(base, 'local')).toEqual([
-      { deck: 'spanish', games: ['chinchon-local'] },
+      { deck: 'spanish', games: ['chinchon-local', 'brisca-local'] },
       { deck: 'english', games: ['poker-local', 'ratscrew-local'] },
     ])
   })

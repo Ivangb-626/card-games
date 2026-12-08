@@ -25,7 +25,7 @@ export const DECKS = ['spanish', 'english', 'any'] as const
 export type DeckGroup = typeof DECKS[number]
 
 /** Juegos de la aplicación (cada uno es una pantalla). También son los que se pueden marcar como favoritos. */
-export const GAMES = ['physical', 'physical-poker', 'physical-counter', 'digital', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'poker-local', 'ratscrew-local'] as const
+export const GAMES = ['physical', 'physical-brisca', 'physical-poker', 'physical-counter', 'digital', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'brisca-local', 'poker-local', 'ratscrew-local'] as const
 export type GameId = typeof GAMES[number]
 /** Se mantiene el nombre anterior: los favoritos son juegos. */
 export const FAVORITE_GAMES = GAMES
@@ -34,12 +34,14 @@ export type FavoriteGame = GameId
 /** Modo y baraja de cada juego, en el orden de siempre. */
 export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'physical', mode: 'physical', deck: 'spanish' },
+  { id: 'physical-brisca', mode: 'physical', deck: 'spanish' },
   { id: 'physical-poker', mode: 'physical', deck: 'english' },
   { id: 'physical-counter', mode: 'physical', deck: 'any' },
   { id: 'digital', mode: 'digital', deck: 'spanish' },
   { id: 'digital-poker', mode: 'digital', deck: 'english' },
   { id: 'digital-ratscrew', mode: 'digital', deck: 'english' },
   { id: 'chinchon-local', mode: 'local', deck: 'spanish' },
+  { id: 'brisca-local', mode: 'local', deck: 'spanish' },
   { id: 'poker-local', mode: 'local', deck: 'english' },
   { id: 'ratscrew-local', mode: 'local', deck: 'english' },
 ]

@@ -1,5 +1,7 @@
 // Pistas de la partida de prueba del modo «Aprender» (Fase 12): la jugada que haría el bot normal en el lugar de la
 // persona, con lo que hace falta para explicarla. Usan la misma información que tiene la persona: sus cartas y la mesa.
+import { briscaPoints, trumpCard, type BriscaState } from './brisca.ts'
+import { chooseBriscaPlay, type BriscaReason } from './briscaBot.ts'
 import { bestArrangement, type ChinchonCard } from './chinchon.ts'
 import { nextChinchonBotAction } from './chinchonBot.ts'
 import { inFirstLap, type DigitalChinchonState } from './digitalChinchon.ts'
@@ -76,4 +78,17 @@ export function ratscrewHint(state: RatscrewState, playerId: string): RatscrewHi
   if (reason) return { type: 'slap', reason }
   if (state.phase === 'playing' && state.activePlayerId === playerId) return { type: 'play', challenge: state.challenge?.remaining ?? 0 }
   return { type: 'wait' }
+}
+
+export type BriscaHint =
+  | { type: Exclude<BriscaReason, 'swap-seven'>; card: ChinchonCard; trickPoints: number }
+  | { type: 'swap-seven'; card: ChinchonCard }
+  | { type: 'wait' }
+
+/** Pista de la Brisca: la jugada del bot normal y los puntos que hay en la baza. */
+export function briscaHint(state: BriscaState, playerId: string): BriscaHint {
+  const choice = chooseBriscaPlay(state, playerId, 'normal')
+  if (!choice) return { type: 'wait' }
+  if (choice.reason === 'swap-seven') return { type: 'swap-seven', card: trumpCard(state)! }
+  return { type: choice.reason, card: choice.card!, trickPoints: state.trick.reduce((sum, play) => sum + briscaPoints(play.card), 0) }
 }

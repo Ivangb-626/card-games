@@ -34,6 +34,8 @@ import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
 import { DigitalPokerRoom } from './ui/DigitalPokerRoom'
 import { DigitalRatscrewRoom } from './ui/DigitalRatscrewRoom'
 import { RatscrewLocal } from './ui/RatscrewLocal'
+import { LocalBrisca } from './ui/LocalBrisca'
+import { BriscaCounter } from './ui/BriscaCounter'
 import { LocalChinchon } from './ui/LocalChinchon'
 import { LocalPoker } from './ui/LocalPoker'
 import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
@@ -900,6 +902,9 @@ function App() {
       'digital-ratscrew': t.ratscrewTitle,
       'ratscrew-local': t.ratscrewLocalTitle,
       'chinchon-local': `Chinchón · ${t.local}`,
+      'brisca-local': `${gameCopy[language].games['brisca-local'].title} · ${t.local}`,
+      'physical-brisca': `${gameCopy[language].games['physical-brisca'].title} · ${t.physical}`,
+      'learn-brisca': `${gameCopy[language].games['brisca-local'].title} · ${learnCopy[language].title}`,
       'poker-local': `${t.pokerTitle} · ${t.local}`,
       settings: t.settingsTitle,
       'local-games': t.local,
@@ -1428,10 +1433,10 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({
-                  name: view === 'physical' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
+                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
-                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'poker-local' ? 'local-games'
-                    : view === 'learn-chinchon' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
+                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'poker-local' ? 'local-games'
+                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
                     : digitalView ? 'digital-games' : 'home',
                 })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn' ? t.back : t.backToMode}</span></a>
@@ -1546,10 +1551,19 @@ function App() {
               </>
             ) : view === 'learn' ? (
               <LearnHub language={language} linkProps={linkProps} />
-            ) : view === 'learn-chinchon' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
-              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
+            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
+              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
             ) : view === 'learn-gallery' ? (
               <CardGallery language={language} />
+            ) : view === 'brisca-local' ? (
+              <LocalBrisca
+                language={language}
+                profile={accountProfile}
+                variantPresets={variantPresets}
+                onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
+              />
+            ) : view === 'physical-brisca' ? (
+              <BriscaCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'chinchon-local' ? (
               <LocalChinchon
                 language={language}

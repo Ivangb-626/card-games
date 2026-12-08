@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import {
   CLASSIC_VARIANTS,
   BOT_LEVELS,
+  BRISCA_BEST_OF,
   ELIMINATION_SCORES,
   isClassic,
   POKER_ANTES,
@@ -15,6 +16,7 @@ import {
   withDefaultVariants,
   withFavoriteVariants,
   withoutFavoriteVariants,
+  type BriscaVariants,
   type ChinchonVariants,
   type GameVariants,
   type PokerVariants,
@@ -77,6 +79,19 @@ const copy = {
       sumTenHint: 'Se golpea cuando las dos de arriba suman 10: solo números, el as vale 1.',
       doublePenalty: 'Penalización de 2 cartas',
       doublePenaltyHint: 'Golpear sin motivo cuesta 2 cartas en lugar de 1.',
+    },
+    brisca: {
+      arrastre: 'Arrastre',
+      arrastreHint: 'Cuando se acaba el mazo hay que asistir al palo y ganar si se puede; sin el palo, fallar con triunfo.',
+      sevenSwap: 'Cambiar el 7 de triunfo',
+      sevenSwapHint: 'Mientras quede mazo, quien tiene el 7 de triunfo puede cambiarlo por la carta de triunfo.',
+      noSevenSwap: 'Sin cambiar el 7',
+      sixCards: 'Brisca a 6 cartas',
+      sixCardsHint: 'Seis cartas por jugador en lugar de tres.',
+      bestOf: 'Partida',
+      bestOfOptions: (hands: number) => hands === 1 ? 'Una mano' : `Al mejor de ${hands}`,
+      bestOfShort: (hands: number) => hands === 1 ? 'Una mano' : `Al mejor de ${hands}`,
+      bestOfHint: (hands: number) => hands === 1 ? 'Gana la partida quien gana la mano.' : `Gana la partida quien gana antes ${Math.floor(hands / 2) + 1} manos.`,
     },
     poker: {
       limit: 'Apuestas',
@@ -164,6 +179,19 @@ const copy = {
       doublePenalty: '2-card penalty',
       doublePenaltyHint: 'A wrong slap costs 2 cards instead of 1.',
     },
+    brisca: {
+      arrastre: 'Must follow at the end',
+      arrastreHint: 'Once the deck runs out you must follow suit and win if you can; without the suit, you must trump.',
+      sevenSwap: 'Swap the trump seven',
+      sevenSwapHint: 'While there is deck, whoever holds the trump seven can swap it for the trump card.',
+      noSevenSwap: 'No seven swap',
+      sixCards: 'Six-card brisca',
+      sixCardsHint: 'Six cards per player instead of three.',
+      bestOf: 'Match',
+      bestOfOptions: (hands: number) => hands === 1 ? 'One hand' : `Best of ${hands}`,
+      bestOfShort: (hands: number) => hands === 1 ? 'One hand' : `Best of ${hands}`,
+      bestOfHint: (hands: number) => hands === 1 ? 'Whoever wins the hand wins the match.' : `Whoever first wins ${Math.floor(hands / 2) + 1} hands wins the match.`,
+    },
     poker: {
       limit: 'Betting',
       limits: { 'no-limit': 'No limit', 'pot-limit': 'Pot limit', 'fixed-limit': 'Fixed limit' },
@@ -249,6 +277,19 @@ const copy = {
       sumTenHint: 'Si schiaffeggia quando le due in cima sommano 10: solo numeri, l’asso vale 1.',
       doublePenalty: 'Penalità di 2 carte',
       doublePenaltyHint: 'Uno schiaffo senza motivo costa 2 carte invece di 1.',
+    },
+    brisca: {
+      arrastre: 'Obbligo di rispondere',
+      arrastreHint: 'Finito il mazzo bisogna rispondere al seme e prendere se si può; senza il seme, tagliare con la briscola.',
+      sevenSwap: 'Cambiare il 7 di briscola',
+      sevenSwapHint: 'Finché c’è mazzo, chi ha il 7 di briscola può cambiarlo con la carta di briscola.',
+      noSevenSwap: 'Senza cambio del 7',
+      sixCards: 'Briscola a 6 carte',
+      sixCardsHint: 'Sei carte per giocatore invece di tre.',
+      bestOf: 'Partita',
+      bestOfOptions: (hands: number) => hands === 1 ? 'Una mano' : `Al meglio di ${hands}`,
+      bestOfShort: (hands: number) => hands === 1 ? 'Una mano' : `Al meglio di ${hands}`,
+      bestOfHint: (hands: number) => hands === 1 ? 'Vince la partita chi vince la mano.' : `Vince la partita chi vince prima ${Math.floor(hands / 2) + 1} mani.`,
     },
     poker: {
       limit: 'Puntate',
@@ -336,6 +377,19 @@ const copy = {
       doublePenalty: '2 kartako zigorra',
       doublePenaltyHint: 'Arrazoirik gabeko kolpeak 2 karta balio ditu 1en ordez.',
     },
+    brisca: {
+      arrastre: 'Arrastrea',
+      arrastreHint: 'Sorta amaitzean paloari erantzun eta ahal bada irabazi behar da; palorik gabe, triunfoz moztu.',
+      sevenSwap: 'Triunfoko 7a aldatu',
+      sevenSwapHint: 'Sorta dagoen bitartean, triunfoko 7a duenak triunfo-kartarekin alda dezake.',
+      noSevenSwap: '7a aldatu gabe',
+      sixCards: '6 kartako brisca',
+      sixCardsHint: 'Sei karta jokalari bakoitzeko, hiruren ordez.',
+      bestOf: 'Partida',
+      bestOfOptions: (hands: number) => hands === 1 ? 'Esku bat' : `${hands}etik onena`,
+      bestOfShort: (hands: number) => hands === 1 ? 'Esku bat' : `${hands}etik onena`,
+      bestOfHint: (hands: number) => hands === 1 ? 'Eskua irabazten duenak irabazten du partida.' : `Lehenik ${Math.floor(hands / 2) + 1} esku irabazten dituenak irabazten du partida.`,
+    },
     poker: {
       limit: 'Apustuak',
       limits: { 'no-limit': 'Mugarik gabe', 'pot-limit': 'Poteraino', 'fixed-limit': 'Finkoak' },
@@ -384,6 +438,7 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
     const poker = value as PokerVariants
     return { ...CLASSIC_VARIANTS.poker, limit: poker.limit, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
   }
+  if (game === 'brisca') return { ...CLASSIC_VARIANTS.brisca, bestOf: (value as BriscaVariants).bestOf } as GameVariants[G]
   return value
 }
 
@@ -405,6 +460,11 @@ function describeOwn<G extends VariantGame>(game: G, variants: GameVariants[G], 
     const v = variants as PokerVariants
     return [v.omaha && (v.hiLo ? 'Omaha Hi-Lo' : k.omaha), v.shortDeck && k.shortDeck, v.limit !== 'no-limit' && k.limitShort[v.limit], v.showAll && k.showAll, v.ante !== 'none' && k.anteShort[v.ante], v.risingBlinds > 0 && k.risingShort(v.risingBlinds), v.rebuys && k.rebuys]
       .filter(Boolean).join(' · ')
+  }
+  if (game === 'brisca') {
+    const b = t.brisca
+    const v = variants as BriscaVariants
+    return [v.arrastre && b.arrastre, !v.sevenSwap && b.noSevenSwap, v.sixCards && b.sixCards, v.bestOf !== CLASSIC_VARIANTS.brisca.bestOf && b.bestOfShort(v.bestOf)].filter(Boolean).join(' · ')
   }
   if (game === 'ratscrew') {
     const r = t.ratscrew
@@ -602,6 +662,31 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   <span>{t.ratscrew[key]}<small>{t.ratscrew[`${key}Hint`]}</small></span>
                 </label>
               ))}
+            </div>
+          )}
+
+          {game === 'brisca' && (
+            <div className="variants-options">
+              {!scoreboardOnly && (['arrastre', 'sevenSwap', 'sixCards'] as const).map((key) => (
+                <label className="variants-toggle" key={key}>
+                  <input
+                    type="checkbox"
+                    checked={(value as BriscaVariants)[key]}
+                    onChange={(event) => onChange({ ...(value as BriscaVariants), [key]: event.target.checked } as GameVariants[G])}
+                  />
+                  <span>{t.brisca[key]}<small>{t.brisca[`${key}Hint`]}</small></span>
+                </label>
+              ))}
+              <fieldset className="variants-choice">
+                <legend>{t.brisca.bestOf}</legend>
+                {BRISCA_BEST_OF.map((hands) => (
+                  <label key={hands} className="variants-chip">
+                    <input type="radio" name={`${id}-best-of`} checked={(value as BriscaVariants).bestOf === hands} onChange={() => onChange({ ...(value as BriscaVariants), bestOf: hands } as GameVariants[G])} />
+                    <span>{t.brisca.bestOfOptions(hands)}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.brisca.bestOfHint((value as BriscaVariants).bestOf)}</small>
+              </fieldset>
             </div>
           )}
 

@@ -6,6 +6,7 @@ import type { Language } from './language'
 type StepCopy = { text: string; why?: string }
 type LessonCopy = { title: string; summary: string; steps: Record<string, StepCopy> }
 type PokerHintAction = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all-in'
+type BriscaHintType = 'swap-seven' | 'lead-low' | 'win-cheap' | 'win-trump' | 'partner-winning' | 'dump-low' | 'only-option'
 
 export type LearnCopy = {
   title: string
@@ -51,6 +52,7 @@ export type LearnCopy = {
     slap: (reason: SlapReason) => string
     play: (challenge: number) => string
     ratscrewWait: string
+    brisca: (type: BriscaHintType, card: string, trickPoints: number) => string
   }
 }
 
@@ -60,6 +62,7 @@ const es: LearnCopy = {
   modeText: 'Aprende a jugar paso a paso, practica con pistas y repasa las cartas de cada baraja.',
   games: {
     chinchon: { title: 'Chinchón', text: 'Baraja española: combinaciones, robar, descartar y cerrar.' },
+    brisca: { title: 'Brisca', text: 'Baraja española: bazas, triunfo y cuándo gastar las cartas buenas.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -98,6 +101,35 @@ const es: LearnCopy = {
           close: { text: 'Puedes cerrar al descartar si el resto de tus cartas están en combinaciones, salvo como mucho una suelta de 5 o menos (nunca en la primera vuelta). ¿Con qué carta cierras?', why: 'Tirando el rey solo te queda el 2 suelto: puedes cerrar. Los demás ligan sus cartas a tus combinaciones y cuentan lo que les quede.' },
           bonus: { text: 'Si cierras sin ninguna carta suelta tienes premio. ¿Cuántos puntos te apuntas?', why: 'Cerrar sin sueltas resta 10. Lo bueno es tener pocos puntos: a 101 quedas fuera.' },
           chinchon: { text: 'Y el premio gordo: 7 cartas seguidas del mismo palo son chinchón y restan 50. Gana el último jugador que sigue por debajo de 101 puntos.' },
+        },
+      },
+    },
+    brisca: {
+      cards: {
+        title: 'Cartas y puntos',
+        summary: 'Qué vale cada carta y cuál gana a cuál.',
+        steps: {
+          deck: { text: 'Se juega con la baraja española de 40 cartas. En cada palo, de más a menos: as, tres, rey, caballo, sota, 7, 6, 5, 4 y 2. Solo cinco cartas valen puntos: as 11, tres 10, rey 4, caballo 3 y sota 2.' },
+          points: { text: '¿Cuál de estas cartas vale más puntos?', why: 'El tres vale 10: solo el as (11) vale más.' },
+        },
+      },
+      tricks: {
+        title: 'Ganar bazas',
+        summary: 'El palo que sale y el triunfo.',
+        steps: {
+          suit: { text: 'Cada uno juega una carta y gana la baza la más alta del palo que salió. El triunfo es copas. ¿Qué carta gana a este 7 de oros?', why: 'El rey de oros es del mismo palo y más alto. El as de bastos no sirve: no es del palo que salió ni triunfo.' },
+          order: { text: 'Cuidado con el orden: el tres va justo después del as. ¿Qué carta gana a este rey de espadas?', why: 'El tres de espadas gana al rey. El caballo es más bajo y el as de oros es de otro palo.' },
+          trump: { text: 'La carta de debajo del mazo marca el triunfo: aquí, copas. Cualquier triunfo gana a las cartas de otros palos. ¿Qué carta gana a este as de oros?', why: 'Hasta el 2 de copas gana al as de oros, porque copas es el triunfo.' },
+        },
+      },
+      play: {
+        title: 'Jugar bien',
+        summary: 'El 7 de triunfo y cuándo gastar.',
+        steps: {
+          swap: { text: 'Tienes el 7 de copas y el triunfo es copas, con el as de copas boca arriba. Mientras quede mazo, ¿qué haces?', why: 'Cambia el 7 por el as de triunfo: te quedas la carta más fuerte de la partida.' },
+          dump: { text: 'Tu rival ha salido con un 4 de oros, que no vale nada. El triunfo es copas. ¿Qué juegas?', why: 'La baza no vale puntos: no gastes el as de triunfo. Suelta el 2 de oros, que no vale nada.' },
+          rich: { text: 'Ahora tu rival ha salido con el as de oros: 11 puntos. El triunfo es copas. ¿Qué juegas?', why: 'Merece la pena: llévate los 11 puntos con tu triunfo más bajo, el 4 de copas.' },
+          pairs: { text: 'Con 4 jugadores se juega por parejas: el 1 con el 3 y el 2 con el 4, y se suman sus puntos. Si tu pareja va ganando la baza, cárgale puntos. Con el arrastre, al acabarse el mazo hay que asistir al palo y ganar si se puede.' },
         },
       },
     },
@@ -151,9 +183,9 @@ const es: LearnCopy = {
       },
     },
   },
-  rows: { deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
+  rows: { trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
-    'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
+    'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
     fold: 'Retirarse', call: 'Igualar', raise: 'Subir', check: 'Pasar', bet: 'Apostar', slap: '¡Golpe!', wait: 'Esperar',
   },
@@ -193,6 +225,15 @@ const es: LearnCopy = {
     slap: (reason) => `¡Golpea! Hay ${{ double: 'dobles', sandwich: 'sándwich', marriage: 'matrimonio', 'top-bottom': 'arriba y abajo', 'sum-ten': 'suma 10' }[reason]}.`,
     play: (challenge) => challenge > 0 ? `Te toca poner carta: tienes ${challenge === 1 ? '1 carta' : `${challenge} cartas`} para sacar figura o as.` : 'Te toca: pon carta.',
     ratscrewWait: 'No golpees: no hay dobles ni sándwich. Espera tu turno.',
+    brisca: (type, card, points) => ({
+      'swap-seven': `Cambia tu 7 de triunfo por ${card}: es mejor carta y te la quedas.`,
+      'lead-low': `Sales tú: juega ${card}, la que menos vale, y guarda triunfos y cartas de puntos.`,
+      'win-cheap': `Gana la baza con ${card}: es la más barata que gana.`,
+      'win-trump': `La baza vale ${points} puntos: llévatela con ${card}, tu triunfo más bajo que gana.`,
+      'partner-winning': `Tu pareja va ganando la baza: juega ${card}.`,
+      'dump-low': `No compensa ganar esta baza: suelta ${card}, la que menos vale.`,
+      'only-option': `Solo puedes jugar ${card}.`,
+    })[type],
   },
 }
 
@@ -202,6 +243,7 @@ const en: LearnCopy = {
   modeText: 'Learn to play step by step, practise with hints and go over the cards of each deck.',
   games: {
     chinchon: { title: 'Chinchón', text: 'Spanish deck: melds, drawing, discarding and closing.' },
+    brisca: { title: 'Brisca', text: 'Spanish deck: tricks, trumps and when to spend your good cards.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -240,6 +282,35 @@ const en: LearnCopy = {
           close: { text: 'You can close when discarding if the rest of your cards are in melds, except at most one loose card of 5 or less (never in the first lap). Which card do you close with?', why: 'Throwing the king leaves only the 2 loose: you can close. The others lay off their cards on your melds and count what is left.' },
           bonus: { text: 'Closing with no loose cards earns a bonus. How many points do you score?', why: 'Closing with no loose cards takes off 10. Low is good: at 101 you are out.' },
           chinchon: { text: 'And the jackpot: 7 consecutive cards of one suit are a chinchón and take off 50. The last player still under 101 points wins.' },
+        },
+      },
+    },
+    brisca: {
+      cards: {
+        title: 'Cards and points',
+        summary: 'What each card is worth and which beats which.',
+        steps: {
+          deck: { text: 'It is played with the 40-card Spanish deck. In each suit, highest first: ace, three, king, knight, jack, 7, 6, 5, 4 and 2. Only five cards are worth points: ace 11, three 10, king 4, knight 3 and jack 2.' },
+          points: { text: 'Which of these cards is worth the most points?', why: 'The three is worth 10: only the ace (11) is worth more.' },
+        },
+      },
+      tricks: {
+        title: 'Winning tricks',
+        summary: 'The suit led and the trump.',
+        steps: {
+          suit: { text: 'Everyone plays a card and the highest of the suit led wins the trick. Cups are trumps. Which card beats this 7 of coins?', why: 'The king of coins is the same suit and higher. The ace of clubs does not help: it is neither the suit led nor a trump.' },
+          order: { text: 'Mind the order: the three comes right after the ace. Which card beats this king of swords?', why: 'The three of swords beats the king. The knight is lower and the ace of coins is another suit.' },
+          trump: { text: 'The card under the deck sets the trump: here, cups. Any trump beats cards of other suits. Which card beats this ace of coins?', why: 'Even the 2 of cups beats the ace of coins, because cups are trumps.' },
+        },
+      },
+      play: {
+        title: 'Playing well',
+        summary: 'The trump seven and when to spend.',
+        steps: {
+          swap: { text: 'You hold the 7 of cups, cups are trumps and the ace of cups is face up. While there is deck, what do you do?', why: 'Swap the 7 for the trump ace: you keep the strongest card of the game.' },
+          dump: { text: 'Your opponent led a 4 of coins, worth nothing. Cups are trumps. What do you play?', why: 'The trick is worth no points: do not spend the trump ace. Let go of the 2 of coins, worth nothing.' },
+          rich: { text: 'Now your opponent led the ace of coins: 11 points. Cups are trumps. What do you play?', why: 'It is worth it: take the 11 points with your lowest trump, the 4 of cups.' },
+          pairs: { text: 'With 4 players you play in pairs: 1 with 3 and 2 with 4, adding up their points. If your partner is winning the trick, give them points. With must-follow, once the deck runs out you must follow suit and win if you can.' },
         },
       },
     },
@@ -293,9 +364,9 @@ const en: LearnCopy = {
       },
     },
   },
-  rows: { deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
+  rows: { trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
-    'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
+    'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
     fold: 'Fold', call: 'Call', raise: 'Raise', check: 'Check', bet: 'Bet', slap: 'Slap!', wait: 'Wait',
   },
@@ -335,6 +406,15 @@ const en: LearnCopy = {
     slap: (reason) => `Slap! There is a ${{ double: 'double', sandwich: 'sandwich', marriage: 'marriage', 'top-bottom': 'top and bottom', 'sum-ten': 'sum of 10' }[reason]}.`,
     play: (challenge) => challenge > 0 ? `Your turn to play: you have ${challenge === 1 ? '1 card' : `${challenge} cards`} to find a face card or an ace.` : 'Your turn: play a card.',
     ratscrewWait: 'Do not slap: there is no double or sandwich. Wait for your turn.',
+    brisca: (type, card, points) => ({
+      'swap-seven': `Swap your trump seven for the ${card}: it is a better card and you keep it.`,
+      'lead-low': `You lead: play the ${card}, your cheapest card, and keep trumps and point cards.`,
+      'win-cheap': `Win the trick with the ${card}: it is the cheapest card that wins.`,
+      'win-trump': `The trick is worth ${points} points: take it with the ${card}, your lowest trump that wins.`,
+      'partner-winning': `Your partner is winning the trick: play the ${card}.`,
+      'dump-low': `This trick is not worth winning: let go of the ${card}, your cheapest card.`,
+      'only-option': `You can only play the ${card}.`,
+    })[type],
   },
 }
 
@@ -344,6 +424,7 @@ const it: LearnCopy = {
   modeText: 'Impara a giocare passo dopo passo, esercitati con i suggerimenti e ripassa le carte di ogni mazzo.',
   games: {
     chinchon: { title: 'Chinchón', text: 'Mazzo spagnolo: combinazioni, pescare, scartare e chiudere.' },
+    brisca: { title: 'Briscola', text: 'Mazzo spagnolo: prese, briscola e quando giocare le carte buone.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -382,6 +463,35 @@ const it: LearnCopy = {
           close: { text: 'Puoi chiudere scartando se le altre carte sono in combinazioni, salvo al massimo una sciolta da 5 o meno (mai nel primo giro). Con quale carta chiudi?', why: 'Buttando il re ti resta sciolto solo il 2: puoi chiudere. Gli altri attaccano le loro carte alle tue combinazioni e contano quel che resta.' },
           bonus: { text: 'Se chiudi senza carte sciolte hai un premio. Quanti punti segni?', why: 'Chiudere senza carte sciolte toglie 10. Pochi punti è meglio: a 101 sei fuori.' },
           chinchon: { text: 'E il premio grosso: 7 carte di fila dello stesso seme sono un chinchón e tolgono 50. Vince l’ultimo giocatore che resta sotto i 101 punti.' },
+        },
+      },
+    },
+    brisca: {
+      cards: {
+        title: 'Carte e punti',
+        summary: 'Quanto vale ogni carta e quale batte quale.',
+        steps: {
+          deck: { text: 'Si gioca con il mazzo spagnolo da 40 carte. In ogni seme, dalla più alta: asso, tre, re, cavallo, fante, 7, 6, 5, 4 e 2. Solo cinque carte valgono punti: asso 11, tre 10, re 4, cavallo 3 e fante 2.' },
+          points: { text: 'Quale di queste carte vale più punti?', why: 'Il tre vale 10: solo l’asso (11) vale di più.' },
+        },
+      },
+      tricks: {
+        title: 'Fare prese',
+        summary: 'Il seme uscito e la briscola.',
+        steps: {
+          suit: { text: 'Ognuno gioca una carta e prende la più alta del seme uscito. La briscola è coppe. Quale carta batte questo 7 di denari?', why: 'Il re di denari è dello stesso seme e più alto. L’asso di bastoni non serve: non è del seme uscito né briscola.' },
+          order: { text: 'Attenzione all’ordine: il tre viene subito dopo l’asso. Quale carta batte questo re di spade?', why: 'Il tre di spade batte il re. Il cavallo è più basso e l’asso di denari è di un altro seme.' },
+          trump: { text: 'La carta sotto il mazzo indica la briscola: qui, coppe. Qualsiasi briscola batte le carte degli altri semi. Quale carta batte questo asso di denari?', why: 'Perfino il 2 di coppe batte l’asso di denari, perché coppe è briscola.' },
+        },
+      },
+      play: {
+        title: 'Giocare bene',
+        summary: 'Il 7 di briscola e quando spendere.',
+        steps: {
+          swap: { text: 'Hai il 7 di coppe, la briscola è coppe e l’asso di coppe è scoperto. Finché c’è mazzo, cosa fai?', why: 'Cambia il 7 con l’asso di briscola: tieni la carta più forte della partita.' },
+          dump: { text: 'Il tuo avversario è uscito con un 4 di denari, che non vale niente. La briscola è coppe. Cosa giochi?', why: 'La presa non vale punti: non sprecare l’asso di briscola. Lascia il 2 di denari, che non vale niente.' },
+          rich: { text: 'Ora il tuo avversario è uscito con l’asso di denari: 11 punti. La briscola è coppe. Cosa giochi?', why: 'Ne vale la pena: prendi gli 11 punti con la tua briscola più bassa, il 4 di coppe.' },
+          pairs: { text: 'In 4 si gioca a coppie: l’1 con il 3 e il 2 con il 4, sommando i punti. Se il tuo compagno sta prendendo, caricalo di punti. Con l’obbligo di rispondere, finito il mazzo bisogna rispondere al seme e prendere se si può.' },
         },
       },
     },
@@ -435,9 +545,9 @@ const it: LearnCopy = {
       },
     },
   },
-  rows: { deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
+  rows: { trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
-    'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
+    'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
     fold: 'Lascia', call: 'Vedi', raise: 'Rilancia', check: 'Check', bet: 'Punta', slap: 'Schiaffo!', wait: 'Aspetta',
   },
@@ -477,6 +587,15 @@ const it: LearnCopy = {
     slap: (reason) => `Schiaffo! C’è ${{ double: 'una doppia', sandwich: 'un sandwich', marriage: 'un matrimonio', 'top-bottom': 'sopra e sotto', 'sum-ten': 'somma 10' }[reason]}.`,
     play: (challenge) => challenge > 0 ? `Tocca a te mettere carta: hai ${challenge === 1 ? '1 carta' : `${challenge} carte`} per trovare una figura o un asso.` : 'Tocca a te: metti una carta.',
     ratscrewWait: 'Non schiaffeggiare: non c’è né doppia né sandwich. Aspetta il tuo turno.',
+    brisca: (type, card, points) => ({
+      'swap-seven': `Cambia il tuo 7 di briscola con questa carta, che è migliore: ${card}.`,
+      'lead-low': `Esci tu: gioca la carta che vale meno (${card}) e tieni briscole e carichi.`,
+      'win-cheap': `Prendi con questa carta, la più economica che vince: ${card}.`,
+      'win-trump': `La presa vale ${points} punti: prendila con la tua briscola più bassa che vince (${card}).`,
+      'partner-winning': `Il tuo compagno sta prendendo: gioca questa carta (${card}).`,
+      'dump-low': `Non conviene prendere: lascia la carta che vale meno (${card}).`,
+      'only-option': `Puoi giocare solo questa carta: ${card}.`,
+    })[type],
   },
 }
 
@@ -486,6 +605,7 @@ const eu: LearnCopy = {
   modeText: 'Ikasi jokatzen urratsez urrats, egin praktika laguntzekin eta errepasatu sorta bakoitzeko kartak.',
   games: {
     chinchon: { title: 'Chinchón', text: 'Karta espainiarrak: konbinazioak, hartu, baztertu eta itxi.' },
+    brisca: { title: 'Brisca', text: 'Karta espainiarrak: bazak, triunfoa eta noiz erabili karta onak.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -524,6 +644,35 @@ const eu: LearnCopy = {
           close: { text: 'Baztertzean itxi dezakezu gainerako kartak konbinazioetan badaude, gehienez 5 edo gutxiagoko karta solte bat izan ezik (inoiz ez lehen itzulian). Zein kartarekin ixten duzu?', why: 'Erregea botata 2a bakarrik geratzen zaizu solte: itxi dezakezu. Besteek zure konbinazioetan lotzen dituzte beren kartak eta geratzen zaiena zenbatzen dute.' },
           bonus: { text: 'Karta solterik gabe ixten baduzu, saria duzu. Zenbat puntu idazten dituzu?', why: 'Karta solterik gabe ixteak 10 kentzen ditu. Puntu gutxi izatea da ona: 101ekin kanpoan zaude.' },
           chinchon: { text: 'Eta sari handia: palo bereko 7 karta jarraian chinchón bat dira eta 50 kentzen dituzte. 101 puntutik behera geratzen den azken jokalariak irabazten du.' },
+        },
+      },
+    },
+    brisca: {
+      cards: {
+        title: 'Kartak eta puntuak',
+        summary: 'Karta bakoitzak zenbat balio duen eta zeinek irabazten dion zeini.',
+        steps: {
+          deck: { text: '40 kartako sorta espainiarrarekin jokatzen da. Palo bakoitzean, altuenetik: batekoa, hirukoa, erregea, zaldia, sota, 7, 6, 5, 4 eta 2. Bost kartak bakarrik balio dute puntu: batekoak 11, hirukoak 10, erregeak 4, zaldiak 3 eta sotak 2.' },
+          points: { text: 'Karta hauetatik zeinek balio du puntu gehien?', why: 'Hirukoak 10 balio ditu: batekoak (11) bakarrik balio du gehiago.' },
+        },
+      },
+      tricks: {
+        title: 'Bazak irabaztea',
+        summary: 'Ateratako paloa eta triunfoa.',
+        steps: {
+          suit: { text: 'Bakoitzak karta bat jokatzen du eta ateratako paloko altuenak irabazten du baza. Triunfoa kopak dira. Zein kartak irabazten dio urreetako 7 honi?', why: 'Urreetako erregea palo berekoa eta altuagoa da. Bastoietako batekoak ez du balio: ez da ateratako palokoa ezta triunfoa ere.' },
+          order: { text: 'Kontuz hurrenkerarekin: hirukoa batekoaren ondoren dator. Zein kartak irabazten dio ezpatetako errege honi?', why: 'Ezpatetako hirukoak erregeari irabazten dio. Zaldia baxuagoa da eta urreetako batekoa beste palo batekoa.' },
+          trump: { text: 'Sortaren azpiko kartak markatzen du triunfoa: hemen, kopak. Edozein triunfok irabazten die beste paloetako kartei. Zein kartak irabazten dio urreetako bateko honi?', why: 'Kopetako 2ak ere irabazten dio urreetako batekoari, kopak triunfoa direlako.' },
+        },
+      },
+      play: {
+        title: 'Ondo jokatzea',
+        summary: 'Triunfoko 7a eta noiz gastatu.',
+        steps: {
+          swap: { text: 'Kopetako 7a duzu, triunfoa kopak dira eta kopetako batekoa ahoz gora dago. Sorta dagoen bitartean, zer egiten duzu?', why: 'Aldatu 7a triunfoko batekoarekin: partidako kartarik indartsuena geratzen zaizu.' },
+          dump: { text: 'Zure aurkaria urreetako 4 batekin atera da, ezer balio ez duena. Triunfoa kopak dira. Zer jokatzen duzu?', why: 'Bazak ez du punturik balio: ez gastatu triunfoko batekoa. Bota urreetako 2a, ezer balio ez duena.' },
+          rich: { text: 'Orain zure aurkaria urreetako batekoarekin atera da: 11 puntu. Triunfoa kopak dira. Zer jokatzen duzu?', why: 'Merezi du: eraman 11 puntuak zure triunfo baxuenarekin, kopetako 4arekin.' },
+          pairs: { text: '4 jokalarirekin bikoteka jokatzen da: 1a 3arekin eta 2a 4arekin, eta puntuak batzen dira. Zure bikotea baza irabazten ari bada, eman puntuak. Arrastrearekin, sorta amaitzean paloari erantzun eta ahal bada irabazi behar da.' },
         },
       },
     },
@@ -577,9 +726,9 @@ const eu: LearnCopy = {
       },
     },
   },
-  rows: { deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
+  rows: { trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
-    'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
+    'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',
     fold: 'Erretiratu', call: 'Berdindu', raise: 'Igo', check: 'Pasa', bet: 'Apustu egin', slap: 'Kolpea!', wait: 'Itxaron',
   },
@@ -619,6 +768,15 @@ const eu: LearnCopy = {
     slap: (reason) => `Kolpea! ${{ double: 'Bikoitza', sandwich: 'Ogitartekoa', marriage: 'Ezkontza', 'top-bottom': 'Goian eta behean', 'sum-ten': '10eko batura' }[reason]} dago.`,
     play: (challenge) => challenge > 0 ? `Zure txanda da: ${challenge === 1 ? 'karta 1' : `${challenge} karta`} dituzu irudi bat edo bateko bat ateratzeko.` : 'Zure txanda: jarri karta bat.',
     ratscrewWait: 'Ez eman kolperik: ez dago bikoitzik ez ogitartekorik. Itxaron zure txandari.',
+    brisca: (type, card, points) => ({
+      'swap-seven': `Aldatu zure triunfoko 7a karta honekin, hobea baita: ${card}.`,
+      'lead-low': `Zu ateratzen zara: jokatu gutxien balio duena (${card}) eta gorde triunfoak eta puntu-kartak.`,
+      'win-cheap': `Irabazi baza merkeena den eta irabazten duen karta honekin: ${card}.`,
+      'win-trump': `Bazak ${points} puntu balio ditu: eraman irabazten duen zure triunfo baxuenarekin (${card}).`,
+      'partner-winning': `Zure bikotea baza irabazten ari da: jokatu karta hau (${card}).`,
+      'dump-low': `Ez du merezi baza hau irabaztea: bota gutxien balio duena (${card}).`,
+      'only-option': `Karta hau bakarrik joka dezakezu: ${card}.`,
+    })[type],
   },
 }
 

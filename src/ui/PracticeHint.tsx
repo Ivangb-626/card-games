@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { ChinchonCard } from '../domain/chinchon'
 import type { DigitalChinchonState } from '../domain/digitalChinchon'
 import type { DigitalPokerState } from '../domain/digitalPoker'
-import { chinchonHint, pokerHint, ratscrewHint } from '../domain/hints'
+import type { BriscaState } from '../domain/brisca'
+import { briscaHint, chinchonHint, pokerHint, ratscrewHint } from '../domain/hints'
 import type { RatscrewState } from '../domain/ratscrew'
 import { cardName } from './DigitalChinchonRoom'
 import type { Language } from './language'
@@ -48,10 +49,18 @@ export function ratscrewHintText(state: RatscrewState, playerId: string, languag
   return hint.type === 'slap' ? t.slap(hint.reason) : hint.type === 'play' ? t.play(hint.challenge) : t.ratscrewWait
 }
 
+/** Pista de la Brisca en palabras. */
+export function briscaHintText(state: BriscaState, playerId: string, language: Language): string {
+  const t = learnCopy[language].hints
+  const hint = briscaHint(state, playerId)
+  if (hint.type === 'wait') return t.wait
+  return t.brisca(hint.type, inSentence(hint.card, language), hint.type === 'swap-seven' ? 0 : hint.trickPoints)
+}
+
 type Props = {
   language: Language
   /** Cambia con cada jugada: la pista anterior deja de valer y se borra. */
-  resetKey: number
+  resetKey: number | string
   compute: () => string
 }
 

@@ -2,6 +2,21 @@
 // Contadores. Se comparte tal cual con las Edge Functions: solo importa módulos del dominio con extensión explícita.
 import { nextChinchonBotAction } from './chinchonBot.ts'
 import {
+  applyBriscaAction,
+  BRISCA_MAX_PLAYERS,
+  BRISCA_MIN_PLAYERS,
+  briscaPublicView,
+  briscaVariantsOf,
+  sideOf,
+  startBrisca,
+  type BriscaAction,
+  type BriscaCard,
+  type BriscaError,
+  type BriscaPublicView,
+  type BriscaState,
+} from './brisca.ts'
+import { nextBriscaBotAction } from './briscaBot.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -27,7 +42,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_CHINCHON, CLASSIC_POKER, CLASSIC_RATSCREW, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_POKER, CLASSIC_RATSCREW, type BriscaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -229,6 +244,47 @@ export const ratscrewEngine: GameEngine<RatscrewState, RatscrewAction, RatscrewP
     const move = nextRatscrewBotMove(state, context.now)
     if (!move) return null
     return 'wait' in move ? move : { actorId: move.botId, action: move.action }
+  },
+}
+
+// Brisca
+
+export type BriscaSetup = { variants?: BriscaVariants }
+
+const briscaTurnKey = (state: BriscaState) => state.phase === 'playing' ? `${state.hand}-${state.trick.length}-${state.lastTrick?.plays.map((play) => play.card.id).join() ?? ''}-${state.activePlayerId}` : null
+
+export const briscaEngine: GameEngine<BriscaState, BriscaAction, BriscaPublicView, BriscaCard[], BriscaError, BriscaSetup> = {
+  game: 'brisca',
+  minPlayers: BRISCA_MIN_PLAYERS,
+  maxPlayers: BRISCA_MAX_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startBrisca(seats, context.random, setup.variants ?? CLASSIC_BRISCA)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, briscaTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyBriscaAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, briscaTurnKey, context.now) } : result
+  },
+  publicView: briscaPublicView,
+  privateHands: (state) => state.hands,
+  // El marcador es de manos ganadas por bando; los puntos de la mano en curso no se ven hasta el final.
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({
+      id: seat.id,
+      name: seat.name,
+      bot: seat.bot === true,
+      score: state.handsWon[sideOf(state, seat.id)] ?? 0,
+      out: false,
+    })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(briscaTurnKey(state) && state.activePlayerId, state.turnStartedAt, briscaVariantsOf(state).turnTimer, context.now)
+    const move = nextBriscaBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
+    return move && { actorId: move.botId, action: move.action }
   },
 }
 

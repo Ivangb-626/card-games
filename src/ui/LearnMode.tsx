@@ -20,6 +20,7 @@ import { cardName } from './DigitalChinchonRoom'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { learnCopy } from './learnCopy'
+import { LocalBrisca } from './LocalBrisca'
 import { LocalChinchon } from './LocalChinchon'
 import { LocalPoker } from './LocalPoker'
 import { RatscrewLocal } from './RatscrewLocal'
@@ -31,10 +32,11 @@ type AnyCard = ChinchonCard | PokerCard
 
 const GAME_ROUTES: Record<LearnGame, Route> = {
   chinchon: { name: 'learn-chinchon' },
+  brisca: { name: 'learn-brisca' },
   poker: { name: 'learn-poker' },
   ratscrew: { name: 'learn-ratscrew' },
 }
-const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', poker: '♠', ratscrew: '✋' }
+const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', poker: '♠', ratscrew: '✋' }
 
 const isSpanish = (card: AnyCard): card is ChinchonCard => typeof card.suit === 'string' && ['oros', 'copas', 'espadas', 'bastos', 'comodin'].includes(card.suit)
 const nameOf = (card: AnyCard, language: Language) => isSpanish(card) ? cardName(card, language) : americanCardName(card, language)
@@ -124,6 +126,7 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
     const practice = { onExit: toList }
     const noPresets = () => undefined
     return game === 'chinchon' ? <LocalChinchon language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
+      : game === 'brisca' ? <LocalBrisca language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'poker' ? <LocalPoker language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : <RatscrewLocal language={language} defaultName={profile?.displayName} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
   }
