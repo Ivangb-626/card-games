@@ -248,7 +248,8 @@ function LessonRunner({ game, lesson, language, hasNext, onComplete, onNext, onP
 
   return (
     <div className="digital-room-panel learn-panel learn-lesson-panel">
-      <p className="eyebrow">{t.games[game].title} · {copy.title}</p>
+      <p className="eyebrow">{t.games[game].title} · {t.lessonsTitle}</p>
+      <h1 className="learn-lesson-title">{copy.title}</h1>
       <div className="learn-steps" aria-hidden="true">
         {lesson.steps.map((item, position) => <span key={item.id} className={position < index ? 'is-done' : position === index ? 'is-current' : ''} />)}
       </div>

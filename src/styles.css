@@ -1299,6 +1299,7 @@ a.button.primary { color: #17191f; }
 .learn-panel { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
 .learn-panel > p:not(.eyebrow) { margin: 0; }
 .learn-section-title { margin: 8px 0 0; font-size: 18px; }
+.digital-room-panel h1.learn-lesson-title { margin: 0; font-size: clamp(26px, 4vw, 34px); }
 .learn-lessons { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .learn-lesson { width: 100%; min-height: 64px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 14px; color: inherit; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .learn-lesson:hover { border-color: rgba(247,244,236,.4); }
@@ -1357,4 +1358,23 @@ a.button.primary { color: #17191f; }
   .learn-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .learn-gallery-grid .dc-card { width: 58px; height: 82px; }
   .practice-hint { margin-top: 24px; }
+}
+
+/* Fase 13: la barra de las subpáginas cabe en móvil. «Volver» se queda en la flecha (el texto lo sigue leyendo el
+   lector de pantalla) y, si aun así no cabe (320 px), las herramientas pasan a la línea siguiente. */
+@media (max-width: 520px) {
+  .subpage-bar { flex-wrap: wrap; row-gap: 8px; }
+  .subpage-bar .back-link { min-width: 44px; justify-content: center; font-size: 18px; }
+  .subpage-bar .back-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .subpage-bar .top-tools { margin-left: auto; }
+  /* El marcador tiene la barra flotando sobre la mesa: no puede crecer hacia abajo. */
+  .scorekeeper-shell .subpage-bar { flex-wrap: nowrap; }
+}
+/* Por debajo de 380 px las herramientas de arriba no cabían junto a «Volver»: se compactan (siguen por encima de 24 px). */
+@media (max-width: 380px) {
+  .top-tools { gap: 6px; }
+  .subpage-bar { column-gap: 6px; }
+  .language-toggle button { min-width: 32px; padding: 0 4px; letter-spacing: .02em; }
+  .settings-button { width: 40px; height: 40px; }
+  .account-button .player-avatar { width: 30px; height: 30px; font-size: 15px; }
 }
