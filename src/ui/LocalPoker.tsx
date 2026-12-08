@@ -3,7 +3,7 @@ import type { DigitalPokerAction, DigitalPokerState } from '../domain/digitalPok
 import { pokerEngine } from '../domain/engines'
 import { DEFAULT_POKER_CONFIG, isValidPokerConfig, POKER_MIN_PLAYERS, pokerConfigFor, pokerMaxPlayers } from '../domain/poker'
 import type { Profile } from '../domain/profile'
-import { defaultVariants, type PokerVariants, type VariantPresets } from '../domain/variants'
+import { CLASSIC_POKER, defaultVariants, type PokerVariants, type VariantPresets } from '../domain/variants'
 import type { GameSource } from '../infrastructure/supabase/gameRepository'
 import type { PokerGameAction, PokerGameSnapshot } from '../infrastructure/supabase/pokerGameRepository'
 import { DigitalPokerRoom } from './DigitalPokerRoom'
@@ -12,6 +12,7 @@ import type { Language } from './language'
 import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
 import { pokerCopy } from './physicalPokerCopy'
 import { VariantsPanel } from './VariantsPanel'
+import { PracticeHint, pokerHintText } from './PracticeHint'
 
 const copy = {
   es: {
@@ -105,9 +106,11 @@ type Props = {
   /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
   variantPresets: VariantPresets | null
   onVariantPresetsChange: (presets: VariantPresets) => void
+  /** Partida de prueba del modo «Aprender»: empieza sola contra bots fáciles, con botón de pista, y al salir vuelve. */
+  practice?: { onExit: () => void }
 }
 
-export function LocalPoker({ language, profile, variantPresets, onVariantPresetsChange }: Props) {
+export function LocalPoker({ language, profile, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(2)
@@ -115,7 +118,8 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
   const [smallBlind, setSmallBlind] = useState(String(DEFAULT_POKER_CONFIG.smallBlind))
   const [game, setGame] = useState<Game | null>(null)
   // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
-  const presetDefault = defaultVariants('poker', variantPresets ?? {})
+  // En la partida de prueba, las clásicas con bots fáciles.
+  const presetDefault: PokerVariants = practice ? { ...CLASSIC_POKER, botLevel: 'easy' } : defaultVariants('poker', variantPresets ?? {})
   const [variants, setVariants] = useState<PokerVariants>(presetDefault)
   const presetKey = JSON.stringify(presetDefault)
   useEffect(() => setVariants(presetDefault), [presetKey])
@@ -194,7 +198,13 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
     setRevealed(humans.length > 1 ? '' : humans[0].id)
   }
 
+  // La partida de prueba empieza sola.
+  useEffect(() => {
+    if (practice) start()
+  }, [])
+
   if (!game || !source) {
+    if (practice) return null
     return (
       <div className="digital-room-panel rs-panel">
         <p className="eyebrow">{t.eyebrow}</p>
@@ -245,8 +255,10 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
 
   const room = localRoom('poker', game.seats, game.humans[0])
   const needsPass = game.humans.length > 1 && viewer !== revealed
+  const exit = practice ? practice.onExit : () => setGame(null)
   return (
     <>
+      {practice && <PracticeHint language={language} resetKey={game.store.version()} compute={() => pokerHintText(game.store.get(), game.humans[0], language)} />}
       <DigitalPokerRoom
         room={room}
         memberId={viewer}
@@ -254,8 +266,8 @@ export function LocalPoker({ language, profile, variantPresets, onVariantPresets
         source={source}
         tableLabel={t.label}
         localPeople={game.humans}
-        onLeave={() => setGame(null)}
-        onGoHome={() => setGame(null)}
+        onLeave={exit}
+        onGoHome={exit}
         onRematch={start}
       />
       {needsPass && (

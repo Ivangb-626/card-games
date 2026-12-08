@@ -1290,3 +1290,71 @@ a.button.primary { color: #17191f; }
 .counter-card { min-width: 0; }
 .counter-round input { width: 100%; min-width: 0; box-sizing: border-box; }
 .counter-steps .score-step { min-width: 0; width: 100%; padding: 0; }
+
+/* Modo «Aprender» (Fase 12) */
+.learn-mode, .learn-game-card { background: var(--card-learn, #2d3a2a); }
+:root[data-theme="light"] .learn-mode, :root[data-theme="light"] .learn-game-card { background: #e4eddc; }
+.learn-progress-bar { display: block; height: 4px; margin-top: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.learn-progress-bar span { display: block; height: 100%; background: var(--success); }
+.learn-panel { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
+.learn-panel > p:not(.eyebrow) { margin: 0; }
+.learn-section-title { margin: 8px 0 0; font-size: 18px; }
+.learn-lessons { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.learn-lesson { width: 100%; min-height: 64px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 14px; color: inherit; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.learn-lesson:hover { border-color: rgba(247,244,236,.4); }
+.learn-lesson-number { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; font: 600 14px 'DM Mono', monospace; }
+.learn-lesson.is-done .learn-lesson-number { color: var(--surface); background: var(--success); border-color: var(--success); }
+.learn-lesson-copy { display: grid; gap: 4px; min-width: 0; }
+.learn-lesson-copy span { color: var(--muted); font-size: 14px; }
+.learn-lesson-done { color: var(--success); font-size: 12px; }
+.learn-practice { display: grid; gap: 10px; justify-items: start; padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.learn-practice p { margin: 0; color: var(--muted); line-height: 1.5; }
+.learn-practice .storage-message.success { margin: 0; color: var(--success); }
+.learn-steps { display: flex; gap: 6px; }
+.learn-steps span { flex: 1; height: 4px; background: var(--line); border-radius: 999px; }
+.learn-steps .is-done { background: var(--success); }
+.learn-steps .is-current { background: var(--yellow); }
+.learn-step-count { margin: 0; color: var(--muted); font: 12px 'DM Mono', monospace; }
+.learn-panel p.learn-step-text { color: var(--ink); font-size: 18px; line-height: 1.5; }
+.learn-step-text:focus { outline: none; }
+.learn-row { display: grid; gap: 8px; }
+.learn-row-title { margin: 0; color: var(--muted); font-size: 13px; }
+.learn-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.learn-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.learn-choice { min-height: 48px; min-width: 64px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line); border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; transition: transform .15s, border-color .15s; }
+.learn-choice.has-cards { padding: 8px; }
+.learn-choice:hover { transform: translateY(-2px); border-color: var(--yellow); }
+.learn-choice.is-right { border-color: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 35%, transparent); }
+.learn-choice.is-wrong { border-color: var(--coral); opacity: .6; }
+.learn-choice[aria-disabled="true"] { cursor: default; transform: none; }
+.learn-choices.is-hands .learn-choice { flex: 1 1 280px; }
+.learn-choice-name { color: var(--muted); font-size: 13px; }
+.learn-feedback { min-height: 24px; }
+.learn-feedback p { margin: 0; line-height: 1.5; }
+.learn-feedback-right { padding: 12px 14px; background: color-mix(in srgb, var(--success) 12%, transparent); border-left: 3px solid var(--success); border-radius: 8px; }
+.learn-feedback-right strong { color: var(--success); }
+.learn-feedback-wrong { color: var(--coral); }
+.learn-finished { align-items: center; text-align: center; }
+.learn-finished h1:focus { outline: none; }
+.learn-finished-icon { width: 64px; height: 64px; display: grid; place-items: center; color: var(--surface); background: var(--success); border-radius: 50%; font-size: 32px; }
+.learn-finished .dc-actions { justify-content: center; }
+.learn-deck-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.learn-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.learn-gallery-grid li { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.learn-gallery-grid .dc-card { width: 72px; height: 102px; }
+.learn-gallery-name { font-size: 13px; }
+.learn-gallery-grid small { color: var(--muted); font-size: 11px; }
+.practice-hint { max-width: 1080px; margin: 40px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: rgba(170, 164, 255, .1); border: 1px solid rgba(170, 164, 255, .35); border-radius: 10px; }
+.practice-hint + .digital-room-panel { margin-top: 14px; }
+.rs-panel .practice-hint { margin: 0; }
+.practice-hint-intro { flex: 1 1 260px; margin: 0; color: var(--soft-ink); font-size: 14px; }
+.practice-hint-button { min-height: 44px; }
+.practice-hint-text { flex: 1 1 100%; margin: 0; }
+.practice-hint-text:empty { display: none; }
+.practice-hint-text.is-shown { padding: 10px 12px; color: var(--ink); background: var(--surface-2); border-left: 3px solid var(--lilac); border-radius: 8px; line-height: 1.5; }
+@media (max-width: 560px) {
+  .learn-panel p.learn-step-text { font-size: 16px; }
+  .learn-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .learn-gallery-grid .dc-card { width: 58px; height: 82px; }
+  .practice-hint { margin-top: 24px; }
+}

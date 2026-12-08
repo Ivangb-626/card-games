@@ -17,6 +17,11 @@ export type Route =
   | { name: 'account' }
   | { name: 'settings' }
   | { name: 'local-games' }
+  | { name: 'learn' }
+  | { name: 'learn-chinchon' }
+  | { name: 'learn-poker' }
+  | { name: 'learn-ratscrew' }
+  | { name: 'learn-gallery' }
 
 type StaticRouteName = Exclude<Route['name'], 'room'>
 
@@ -38,6 +43,11 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   account: 'cuenta',
   settings: 'ajustes',
   'local-games': 'dispositivo',
+  learn: 'aprender',
+  'learn-chinchon': 'aprender/chinchon',
+  'learn-poker': 'aprender/poker',
+  'learn-ratscrew': 'aprender/ratscrew',
+  'learn-gallery': 'aprender/cartas',
 }
 
 const ROOM_PREFIX = 'sala/'

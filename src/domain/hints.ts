@@ -1,0 +1,79 @@
+// Pistas de la partida de prueba del modo «Aprender» (Fase 12): la jugada que haría el bot normal en el lugar de la
+// persona, con lo que hace falta para explicarla. Usan la misma información que tiene la persona: sus cartas y la mesa.
+import { bestArrangement, type ChinchonCard } from './chinchon.ts'
+import { nextChinchonBotAction } from './chinchonBot.ts'
+import { inFirstLap, type DigitalChinchonState } from './digitalChinchon.ts'
+import type { DigitalPokerState } from './digitalPoker.ts'
+import type { Random } from './gameEngine.ts'
+import { pokerVariantsOf } from './poker.ts'
+import type { PokerCard } from './pokerCards.ts'
+import { choosePokerBotAction, pokerEquity } from './pokerBot.ts'
+import { slapReason, variantsOf as ratscrewVariantsOf, type RatscrewState, type SlapReason } from './ratscrew.ts'
+
+export type ChinchonHint =
+  | { type: 'draw-deck'; top: ChinchonCard | null }
+  | { type: 'draw-discard'; top: ChinchonCard }
+  | { type: 'discard'; card: ChinchonCard; loose: number; firstLap: boolean }
+  | { type: 'close'; card: ChinchonCard }
+  | { type: 'lay-off'; card: ChinchonCard }
+  | { type: 'lay-off-ready' }
+  | { type: 'wait' }
+
+/** Pista del Chinchón para `playerId`, o `wait` si ahora no tiene que hacer nada. */
+export function chinchonHint(state: DigitalChinchonState, playerId: string): ChinchonHint {
+  // Solo juega la persona (como el bot normal): así no responde por un bot que también tenga que ligar.
+  const asPlayer: DigitalChinchonState = { ...state, seats: state.seats.map((seat) => ({ ...seat, bot: undefined })) }
+  const move = nextChinchonBotAction(asPlayer, [playerId])
+  if (!move || move.botId !== playerId) return { type: 'wait' }
+  const hand = state.hands[playerId] ?? []
+  const find = (cardId: string) => hand.find((card) => card.id === cardId)
+  const top = state.discard[state.discard.length - 1] ?? null
+  const action = move.action
+  switch (action.type) {
+    case 'draw-deck': return { type: 'draw-deck', top }
+    case 'draw-discard': return top ? { type: 'draw-discard', top } : { type: 'draw-deck', top }
+    case 'close': return { type: 'close', card: find(action.cardId)! }
+    case 'discard': {
+      const card = find(action.cardId)!
+      return { type: 'discard', card, loose: bestArrangement(hand.filter((other) => other.id !== card.id)).points, firstLap: inFirstLap(state) }
+    }
+    case 'lay-off': return { type: 'lay-off', card: find(action.cardId)! }
+    case 'lay-off-ready': return { type: 'lay-off-ready' }
+    default: return { type: 'wait' }
+  }
+}
+
+export type PokerHint =
+  | { type: 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all-in'; equity: number; toCall: number; pot: number }
+  | { type: 'wait' }
+
+/** Pista del póker: la decisión del bot normal y la probabilidad de ganar con la que la toma. */
+export function pokerHint(state: DigitalPokerState, playerId: string, random: Random = Math.random): PokerHint {
+  const { poker, deal } = state
+  const hand = poker.hand
+  if (poker.phase !== 'betting' || !hand || hand.activePlayerId !== playerId || !deal) return { type: 'wait' }
+  const hole: PokerCard[] = deal.holes[playerId] ?? []
+  const action = choosePokerBotAction(poker, playerId, hole, deal.board, random, 'normal')
+  if (!action) return { type: 'wait' }
+  const variants = pokerVariantsOf(poker)
+  const opponents = hand.order.filter((id) => id !== playerId && !hand.seats[id].folded).length
+  const equity = pokerEquity(hole, deal.board, opponents, random, undefined, { shortDeck: variants.shortDeck, omaha: variants.omaha })
+  const pot = hand.order.reduce((sum, id) => sum + hand.seats[id].committed, 0)
+  const toCall = Math.max(0, hand.currentBet - hand.seats[playerId].bet)
+  const type = action.type === 'bet' || action.type === 'raise' || action.type === 'all-in' || action.type === 'call' || action.type === 'check' || action.type === 'fold' ? action.type : 'check'
+  return { type, equity, toCall, pot }
+}
+
+export type RatscrewHint =
+  | { type: 'slap'; reason: SlapReason }
+  | { type: 'play'; challenge: number }
+  | { type: 'wait' }
+
+/** Pista del Egyptian Ratscrew: golpear si se puede, poner carta si toca y, si no, esperar sin golpear. */
+export function ratscrewHint(state: RatscrewState, playerId: string): RatscrewHint {
+  if (state.phase === 'finished' || state.eliminated.includes(playerId)) return { type: 'wait' }
+  const reason = slapReason(state.pile, ratscrewVariantsOf(state))
+  if (reason) return { type: 'slap', reason }
+  if (state.phase === 'playing' && state.activePlayerId === playerId) return { type: 'play', challenge: state.challenge?.remaining ?? 0 }
+  return { type: 'wait' }
+}

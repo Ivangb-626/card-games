@@ -16,8 +16,8 @@ export type CardBackStyle = typeof CARD_BACKS[number]
 export const CARD_FACES = ['classic', 'four-color'] as const
 export type CardFaceStyle = typeof CARD_FACES[number]
 
-/** Modos del inicio: con cartas en la mesa, por sala con código o todo en este dispositivo. */
-export const MODES = ['physical', 'digital', 'local'] as const
+/** Modos del inicio: con cartas en la mesa, por sala con código, todo en este dispositivo y aprender (Fase 12). */
+export const MODES = ['physical', 'digital', 'local', 'learn'] as const
 export type GameMode = typeof MODES[number]
 
 /** `any`: juegos que no dependen de la baraja (el contador genérico). */
@@ -146,7 +146,7 @@ export function readSettings(value: unknown, fallback: AppSettings): AppSettings
   if (!value || typeof value !== 'object') return fallback
   const saved = value as Partial<Record<keyof AppSettings | 'homeOrder' | 'hidePhysical', unknown>>
   // Ajustes guardados antes de poder ordenar los modos: «digital primero» y «ocultar el físico».
-  const legacyModes = saved.homeOrder === 'digital-first' ? ['digital', 'physical', 'local'] : null
+  const legacyModes = saved.homeOrder === 'digital-first' ? ['digital', 'physical', 'local', 'learn'] : null
   const legacyHidden = saved.hidePhysical === true ? ['physical'] : null
   return {
     language: isLanguage(saved.language) ? saved.language : fallback.language,

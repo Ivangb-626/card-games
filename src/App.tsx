@@ -53,6 +53,8 @@ import { gameMode, modeNames, SettingsButton, SettingsPage } from './ui/Settings
 import { gameCopy, GameSelection } from './ui/GameSelection'
 import { LoginPrompt, loginPromptDismissed } from './ui/LoginPrompt'
 import { HowToPlay } from './ui/HowToPlay'
+import { CardGallery, LearnGamePage, LearnHub } from './ui/LearnMode'
+import { learnCopy } from './ui/learnCopy'
 import { useOnline } from './ui/useOnline'
 import { AccountButton } from './ui/AccountButton'
 import { AccountPage } from './ui/AccountPage'
@@ -883,7 +885,7 @@ function App() {
 
   const [loginPromptClosed, setLoginPromptClosed] = useState(loginPromptDismissed)
   const showLoginPrompt = accountResolved && !signedIn && supabaseConfiguration.ok && !loginPromptClosed
-    && (view === 'physical-games' || view === 'digital-games' || view === 'local-games')
+    && (view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn')
   const modeName = (mode: GameMode) => modeNames(language)[mode]
 
   useEffect(() => {
@@ -901,6 +903,11 @@ function App() {
       'poker-local': `${t.pokerTitle} · ${t.local}`,
       settings: t.settingsTitle,
       'local-games': t.local,
+      learn: learnCopy[language].title,
+      'learn-chinchon': `Chinchón · ${learnCopy[language].title}`,
+      'learn-poker': `${t.pokerTitle} · ${learnCopy[language].title}`,
+      'learn-ratscrew': `${t.ratscrewTitle} · ${learnCopy[language].title}`,
+      'learn-gallery': learnCopy[language].galleryTitle,
       'physical-poker-table': t.pokerTitle,
       'physical-counter': gameCopy[language].games['physical-counter'].title,
       'physical-poker-room': t.pokerRoomTitle,
@@ -1398,6 +1405,7 @@ function App() {
                   physical: { route: 'physical-games' as const, icon: '♧', title: t.physical, text: t.physicalText },
                   digital: { route: 'digital-games' as const, icon: '◈', title: t.digital, text: t.digitalText },
                   local: { route: 'local-games' as const, icon: '▣', title: t.local, text: t.localText },
+                  learn: { route: 'learn' as const, icon: '✎', title: learnCopy[language].title, text: learnCopy[language].modeText },
                 }[mode]
                 return (
                   <a key={mode} className={`mode-picker-card ${mode}-mode`} {...linkProps({ name: card.route })}>
@@ -1423,9 +1431,10 @@ function App() {
                   name: view === 'physical' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
                     : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'poker-local' ? 'local-games'
+                    : view === 'learn-chinchon' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
                     : digitalView ? 'digital-games' : 'home',
                 })}
-              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' ? t.back : t.backToMode}</span></a>
+              ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn' ? t.back : t.backToMode}</span></a>
               <div className="top-tools">
                 <LanguageToggle language={language} label={t.languageLabel} onChange={changeLanguage} />
                 <SettingsButton language={language} link={linkProps({ name: 'settings' })} />
@@ -1535,6 +1544,12 @@ function App() {
                   onToggleFavorite={(game) => updateSettings({ favorites: toggleFavorite(settings.favorites, game) })}
                 />
               </>
+            ) : view === 'learn' ? (
+              <LearnHub language={language} linkProps={linkProps} />
+            ) : view === 'learn-chinchon' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
+              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
+            ) : view === 'learn-gallery' ? (
+              <CardGallery language={language} />
             ) : view === 'chinchon-local' ? (
               <LocalChinchon
                 language={language}

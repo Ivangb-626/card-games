@@ -3,12 +3,13 @@ import { DIGITAL_MAX_PLAYERS, DIGITAL_MIN_PLAYERS, type DigitalAction, type Digi
 import { chinchonEngine } from '../domain/engines'
 import type { MatchSeat } from '../domain/gameEngine'
 import type { Profile } from '../domain/profile'
-import { defaultVariants, type ChinchonVariants, type VariantPresets } from '../domain/variants'
+import { CLASSIC_CHINCHON, defaultVariants, type ChinchonVariants, type VariantPresets } from '../domain/variants'
 import type { GameAction, GameSnapshot, GameSource } from '../infrastructure/supabase/gameRepository'
 import { cardName, DigitalChinchonRoom } from './DigitalChinchonRoom'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { VariantsPanel } from './VariantsPanel'
+import { chinchonHintText, PracticeHint } from './PracticeHint'
 import { createLocalStore, localGameSource, localRoom, PassDevice, useLocalStore, useMoveRecap, type LocalSeat, type LocalStore } from './LocalTable'
 
 const copy = {
@@ -121,14 +122,17 @@ type Props = {
   /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
   variantPresets: VariantPresets | null
   onVariantPresetsChange: (presets: VariantPresets) => void
+  /** Partida de prueba del modo «Aprender»: empieza sola contra bots fáciles, con botón de pista, y al salir vuelve. */
+  practice?: { onExit: () => void }
 }
 
-export function LocalChinchon({ language, profile, variantPresets, onVariantPresetsChange }: Props) {
+export function LocalChinchon({ language, profile, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(1)
   // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
-  const presetDefault = defaultVariants('chinchon', variantPresets ?? {})
+  // En la partida de prueba, las clásicas con bots fáciles.
+  const presetDefault: ChinchonVariants = practice ? { ...CLASSIC_CHINCHON, botLevel: 'easy' } : defaultVariants('chinchon', variantPresets ?? {})
   const [variants, setVariants] = useState<ChinchonVariants>(presetDefault)
   const presetKey = JSON.stringify(presetDefault)
   useEffect(() => setVariants(presetDefault), [presetKey])
@@ -208,7 +212,13 @@ export function LocalChinchon({ language, profile, variantPresets, onVariantPres
     setRevealed(humans.length > 1 ? '' : humans[0].id)
   }
 
+  // La partida de prueba empieza sola.
+  useEffect(() => {
+    if (practice) start()
+  }, [])
+
   if (!game || !source) {
+    if (practice) return null
     return (
       <div className="digital-room-panel rs-panel">
         <p className="eyebrow">{t.eyebrow}</p>
@@ -248,16 +258,18 @@ export function LocalChinchon({ language, profile, variantPresets, onVariantPres
 
   const room = localRoom('chinchon', game.seats, game.humans[0])
   const needsPass = game.humans.length > 1 && viewer !== revealed
+  const exit = practice ? practice.onExit : () => setGame(null)
   return (
     <>
+      {practice && <PracticeHint language={language} resetKey={game.store.version()} compute={() => chinchonHintText(game.store.get(), game.humans[0], language)} />}
       <DigitalChinchonRoom
         room={room}
         memberId={viewer}
         language={language}
         source={source}
         tableLabel={t.label}
-        onLeave={() => setGame(null)}
-        onGoHome={() => setGame(null)}
+        onLeave={exit}
+        onGoHome={exit}
         onRematch={start}
       />
       {needsPass && (

@@ -30,12 +30,12 @@ describe('app settings', () => {
 
   it('reads the old home order and hide-physical settings', () => {
     const read = readSettings({ homeOrder: 'digital-first', hidePhysical: true }, base)
-    expect(read.modeOrder).toEqual(['digital', 'physical', 'local'])
+    expect(read.modeOrder).toEqual(['digital', 'physical', 'local', 'learn'])
     expect(read.hiddenModes).toEqual(['physical'])
   })
 
   it('completes partial orders and drops unknown entries', () => {
-    expect(readSettings({ modeOrder: ['local', 'casino'] }, base).modeOrder).toEqual(['local', 'physical', 'digital'])
+    expect(readSettings({ modeOrder: ['local', 'casino'] }, base).modeOrder).toEqual(['local', 'physical', 'digital', 'learn'])
     expect(readSettings({ deckOrder: ['english'] }, base).deckOrder).toEqual(['english', 'spanish', 'any'])
   })
 

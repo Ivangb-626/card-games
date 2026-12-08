@@ -11,6 +11,9 @@ describe('parseRoute', () => {
     expect(parseRoute('/digital/chinchon', '/')).toEqual({ name: 'digital' })
     expect(parseRoute('/digital/poker', '/')).toEqual({ name: 'digital-poker' })
     expect(parseRoute('/cuenta', '/')).toEqual({ name: 'account' })
+    expect(parseRoute('/aprender', '/')).toEqual({ name: 'learn' })
+    expect(parseRoute('/aprender/poker', '/')).toEqual({ name: 'learn-poker' })
+    expect(parseRoute('/aprender/cartas', '/')).toEqual({ name: 'learn-gallery' })
   })
 
   it('reads a room link and normalises its code', () => {

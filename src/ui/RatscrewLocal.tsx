@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ratscrewEngine } from '../domain/engines'
 import type { EngineContext, MatchSeat } from '../domain/gameEngine'
-import { defaultVariants, type RatscrewVariants, type VariantPresets } from '../domain/variants'
+import { CLASSIC_RATSCREW, defaultVariants, type RatscrewVariants, type VariantPresets } from '../domain/variants'
 import {
   CLAIM_DELAY_MS,
   isMachinePlayer,
@@ -16,6 +16,7 @@ import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { useKeepAwake, useSoundOnChange } from './gameEffects'
 import { ShareResultButton } from './ShareResultButton'
 import { VariantsPanel, VariantsSummary } from './VariantsPanel'
+import { PracticeHint, ratscrewHintText } from './PracticeHint'
 
 /** Pausa antes de que un bot ponga carta, para que se vea cada jugada. */
 const BOT_PLAY_MS = 750
@@ -98,9 +99,11 @@ type Props = {
   /** Combinaciones de reglas guardadas; `null` sin la sesión iniciada. */
   variantPresets: VariantPresets | null
   onVariantPresetsChange: (presets: VariantPresets) => void
+  /** Partida de prueba del modo «Aprender»: empieza sola contra bots fáciles, con botón de pista, y al salir vuelve. */
+  practice?: { onExit: () => void }
 }
 
-export function RatscrewLocal({ language, defaultName, variantPresets, onVariantPresetsChange }: Props) {
+export function RatscrewLocal({ language, defaultName, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
   const r = ratscrewCopy[language]
   const [setup, setSetup] = useState<Setup>({ humans: 1, names: [defaultName ?? '', ''], bots: 1 })
@@ -109,7 +112,8 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
   }, [defaultName])
   const [state, setState] = useState<RatscrewState | null>(null)
   // Reglas de la partida: las predeterminadas de la cuenta o las clásicas.
-  const presetDefault = defaultVariants('ratscrew', variantPresets ?? {})
+  // En la partida de prueba, las clásicas con bots fáciles.
+  const presetDefault: RatscrewVariants = practice ? { ...CLASSIC_RATSCREW, botLevel: 'easy' } : defaultVariants('ratscrew', variantPresets ?? {})
   const [variants, setVariants] = useState<RatscrewVariants>(presetDefault)
   const presetKey = JSON.stringify(presetDefault)
   useEffect(() => setVariants(presetDefault), [presetKey])
@@ -185,7 +189,13 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
     state !== null && state.phase !== 'finished',
   )
 
+  // La partida de prueba empieza sola.
+  useEffect(() => {
+    if (practice) begin()
+  }, [])
+
   if (!state) {
+    if (practice) return null
     return (
       <div className="digital-room-panel rs-panel">
         <p className="eyebrow">{r.title} · {t.eyebrow}</p>
@@ -249,6 +259,7 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
   return (
     <div className={`digital-room-panel rs-panel${twoHumans ? ' is-shared' : ''}`}>
       <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+      {practice && <PracticeHint language={language} resetKey={state.moves} compute={() => ratscrewHintText(state, humans[0].id, language)} />}
       {state.variants && <VariantsSummary game="ratscrew" variants={state.variants} language={language} />}
       {/* La segunda persona juega desde el otro lado de la pantalla: sus controles van arriba. */}
       {twoHumans && state.phase !== 'finished' && <div className="rs-controls">{controlsFor(humans[1].id, 1)}</div>}
@@ -271,7 +282,7 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
             subtitle={view.winnerId ? r.winner(view.players.find((player) => player.id === view.winnerId)?.name ?? '?') : r.title}
             rows={view.players.map((player) => ({ name: player.name, value: r.cards(view.counts[player.id] ?? 0), winner: player.id === view.winnerId })).sort((first, second) => Number(second.winner) - Number(first.winner))}
           />
-          <button className="button secondary" type="button" onClick={() => setState(null)}>{t.change}</button>
+          <button className="button secondary" type="button" onClick={practice ? practice.onExit : () => setState(null)}>{t.change}</button>
         </div>
       )}
     </div>

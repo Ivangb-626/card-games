@@ -55,7 +55,7 @@ const copy = {
     signIn: 'Iniciar sesión o crear cuenta',
     appearanceNote: 'El tema, el tapete y las cartas están en tu cuenta.',
     goToAccount: 'Ir a la cuenta',
-    modes: { physical: 'Contadores', digital: 'Salas con código', local: 'Todo en uno' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Contadores', digital: 'Salas con código', local: 'Todo en uno', learn: 'Aprender' } satisfies Record<GameMode, string>,
   },
   en: {
     open: 'Settings',
@@ -94,7 +94,7 @@ const copy = {
     signIn: 'Sign in or create an account',
     appearanceNote: 'Theme, felt and cards are in your account.',
     goToAccount: 'Go to account',
-    modes: { physical: 'Scorekeepers', digital: 'Code rooms', local: 'All in one' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Scorekeepers', digital: 'Code rooms', local: 'All in one', learn: 'Learn' } satisfies Record<GameMode, string>,
   },
   it: {
     open: 'Impostazioni',
@@ -133,7 +133,7 @@ const copy = {
     signIn: 'Accedi o crea un account',
     appearanceNote: 'Tema, panno e carte sono nel tuo account.',
     goToAccount: 'Vai all’account',
-    modes: { physical: 'Segnapunti', digital: 'Stanze con codice', local: 'Tutto in uno' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Segnapunti', digital: 'Stanze con codice', local: 'Tutto in uno', learn: 'Impara' } satisfies Record<GameMode, string>,
   },
   eu: {
     open: 'Ezarpenak',
@@ -172,7 +172,7 @@ const copy = {
     signIn: 'Hasi saioa edo sortu kontua',
     appearanceNote: 'Gaia, oihala eta kartak zure kontuan daude.',
     goToAccount: 'Joan kontura',
-    modes: { physical: 'Kontagailuak', digital: 'Kode bidezko gelak', local: 'Dena batean' } satisfies Record<GameMode, string>,
+    modes: { physical: 'Kontagailuak', digital: 'Kode bidezko gelak', local: 'Dena batean', learn: 'Ikasi' } satisfies Record<GameMode, string>,
   },
 } as const
 

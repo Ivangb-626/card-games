@@ -1,0 +1,194 @@
+// Modo «Aprender» (Fase 12): lecciones guiadas de cada juego, con cartas preparadas en la mesa. Cada paso explica algo
+// y, si tiene opciones, solo acepta la correcta. Los textos están en la interfaz (`ui/learnCopy.ts`); aquí van las
+// cartas, las opciones y la respuesta. `rule` dice qué regla del juego ilustra el paso: los tests comprueban con los
+// motores que la respuesta es la buena.
+import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
+import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
+
+export type LearnGame = 'chinchon' | 'poker' | 'ratscrew'
+
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'poker', 'ratscrew']
+
+/** Cartas de cada juego: españolas en el Chinchón y americanas en el póker y el Egyptian Ratscrew. */
+export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' ? ChinchonCard : PokerCard
+
+/** Fila de cartas en la mesa (la mano, el descarte, el montón…); `id` da su título. */
+export type LessonRow<C> = { id: string; cards: C[] }
+
+/** Opción del paso: una o varias cartas, o un botón con texto (`id` da el texto; `label`, un texto fijo como «−10»). */
+export type LessonChoice<C> = { id: string; cards?: C[]; label?: string }
+
+/**
+ * Regla del juego que ilustra el paso, para comprobar la respuesta con el motor:
+ * - `meld`: la carta elegida forma combinación con las de la mesa.
+ * - `max-points`: la carta que más puntos suma suelta.
+ * - `draw`: robar del descarte si la carta visible ayuda.
+ * - `best-discard` / `close`: el descarte que deja menos puntos o el que permite cerrar.
+ * - `close-bonus`: lo que se apunta quien cierra sin cartas sueltas.
+ * - `category`: la jugada de póker de la mano.
+ * - `compare`: qué mano de póker gana.
+ * - `challenge`: cuántas cartas se ponen ante una figura.
+ * - `slap`: si se puede golpear el montón.
+ * - `strategy`: un consejo de juego, sin una regla que lo decida.
+ */
+export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'strategy'
+
+export type LessonStep<C> = {
+  id: string
+  rows: LessonRow<C>[]
+  /** Sin opciones, el paso solo explica y se pasa con «Siguiente». */
+  choices: LessonChoice<C>[]
+  answer?: string
+  rule?: LessonRule
+}
+
+export type Lesson<C> = { id: string; steps: LessonStep<C>[] }
+
+const sp = (suit: SpanishSuit, rank: number): ChinchonCard => ({ id: `${suit}-${rank}`, suit, rank })
+const joker: ChinchonCard = { id: 'comodin-1', suit: 'comodin', rank: 0 }
+/** Opción de una sola carta, con la carta como identificador. */
+const pick = <C extends { id: string }>(card: C): LessonChoice<C> => ({ id: card.id, cards: [card] })
+
+const SUITS: Record<string, PokerSuit> = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' }
+const RANKS: Record<string, PokerRank> = { A: 14, K: 13, Q: 12, J: 11, T: 10, 9: 9, 8: 8, 7: 7, 6: 6, 5: 5, 4: 4, 3: 3, 2: 2 }
+/** Cartas americanas en notación corta: `As Kh Td` es as de picas, rey de corazones y diez de diamantes. */
+const am = (cards: string): PokerCard[] => cards.split(' ').map((code) => pokerCard(RANKS[code[0]], SUITS[code[1]]))
+
+const turnHand = [sp('oros', 1), sp('oros', 2), sp('copas', 5), sp('copas', 6), sp('espadas', 12), sp('bastos', 3), sp('bastos', 11)]
+const discardHand = [sp('copas', 5), sp('copas', 6), sp('copas', 7), sp('oros', 1), sp('espadas', 1), sp('bastos', 1), sp('oros', 12), sp('espadas', 6)]
+const closeHand = [sp('copas', 5), sp('copas', 6), sp('copas', 7), sp('oros', 1), sp('espadas', 1), sp('bastos', 1), sp('oros', 12), sp('espadas', 2)]
+
+const CHINCHON_LESSONS: Lesson<ChinchonCard>[] = [
+  {
+    id: 'cards',
+    steps: [
+      { id: 'deck', rows: [{ id: 'deck', cards: [sp('oros', 1), sp('copas', 7), sp('espadas', 10), sp('bastos', 11), sp('oros', 12), joker] }], choices: [] },
+      { id: 'points', rule: 'max-points', rows: [], choices: [pick(sp('oros', 7)), pick(sp('copas', 11)), pick(joker)], answer: joker.id },
+    ],
+  },
+  {
+    id: 'melds',
+    steps: [
+      { id: 'group', rule: 'meld', rows: [{ id: 'hand', cards: [sp('oros', 7), sp('copas', 7)] }], choices: [pick(sp('espadas', 7)), pick(sp('oros', 6)), pick(sp('bastos', 12))], answer: 'espadas-7' },
+      { id: 'run', rule: 'meld', rows: [{ id: 'hand', cards: [sp('copas', 4), sp('copas', 5)] }], choices: [pick(sp('oros', 6)), pick(sp('copas', 6)), pick(sp('bastos', 4))], answer: 'copas-6' },
+      { id: 'seven-jack', rule: 'meld', rows: [{ id: 'hand', cards: [sp('bastos', 6), sp('bastos', 7)] }], choices: [pick(sp('bastos', 11)), pick(sp('oros', 10)), pick(sp('bastos', 10))], answer: 'bastos-10' },
+      { id: 'joker', rule: 'meld', rows: [{ id: 'hand', cards: [sp('oros', 3), sp('oros', 4)] }], choices: [pick(sp('copas', 5)), pick(joker), pick(sp('espadas', 3))], answer: joker.id },
+    ],
+  },
+  {
+    id: 'turn',
+    steps: [
+      {
+        id: 'draw',
+        rule: 'draw',
+        rows: [{ id: 'hand', cards: turnHand }, { id: 'discard', cards: [sp('copas', 7)] }],
+        choices: [{ id: 'draw-deck' }, { id: 'draw-discard' }],
+        answer: 'draw-discard',
+      },
+      { id: 'discard', rule: 'best-discard', rows: [], choices: discardHand.map(pick), answer: 'oros-12' },
+    ],
+  },
+  {
+    id: 'closing',
+    steps: [
+      { id: 'close', rule: 'close', rows: [], choices: closeHand.map(pick), answer: 'oros-12' },
+      {
+        id: 'bonus',
+        rule: 'close-bonus',
+        rows: [],
+        choices: [{ id: '0', label: '0' }, { id: String(CLOSE_BONUS), label: `−${-CLOSE_BONUS}` }, { id: '10', label: '+10' }],
+        answer: String(CLOSE_BONUS),
+      },
+      { id: 'chinchon', rows: [{ id: 'hand', cards: [1, 2, 3, 4, 5, 6, 7].map((rank) => sp('copas', rank)) }], choices: [] },
+    ],
+  },
+]
+
+const POKER_LESSONS: Lesson<PokerCard>[] = [
+  {
+    id: 'basics',
+    steps: [
+      { id: 'deal', rows: [{ id: 'hole', cards: am('As Ks') }, { id: 'board', cards: am('Qs Js 2d 7c Ts') }], choices: [] },
+      {
+        id: 'category',
+        rule: 'category',
+        rows: [{ id: 'hole', cards: am('8h 8c') }, { id: 'board', cards: am('8d Ks Kh 3c 2d') }],
+        choices: [{ id: 'three-of-a-kind' }, { id: 'full-house' }, { id: 'two-pair' }],
+        answer: 'full-house',
+      },
+    ],
+  },
+  {
+    id: 'ranking',
+    steps: [
+      { id: 'flush-straight', rule: 'compare', rows: [], choices: [{ id: 'a', cards: am('2h 6h 9h Jh Kh') }, { id: 'b', cards: am('5c 6d 7s 8h 9c') }], answer: 'a' },
+      { id: 'trips-two-pair', rule: 'compare', rows: [], choices: [{ id: 'a', cards: am('Ks Kd 4c 4h 9s') }, { id: 'b', cards: am('3s 3h 3d Qc 7d') }], answer: 'b' },
+      { id: 'pairs', rule: 'compare', rows: [], choices: [{ id: 'a', cards: am('Ac Ad 7s 5h 2c') }, { id: 'b', cards: am('Kc Kh Qs Jd 9c') }], answer: 'a' },
+    ],
+  },
+  {
+    id: 'betting',
+    steps: [
+      { id: 'blinds', rows: [], choices: [] },
+      { id: 'strong', rule: 'strategy', rows: [{ id: 'hole', cards: am('As Ah') }], choices: [{ id: 'fold' }, { id: 'call' }, { id: 'raise' }], answer: 'raise' },
+      { id: 'weak', rule: 'strategy', rows: [{ id: 'hole', cards: am('7d 2c') }], choices: [{ id: 'fold' }, { id: 'call' }, { id: 'raise' }], answer: 'fold' },
+      { id: 'free', rule: 'strategy', rows: [{ id: 'hole', cards: am('4c 9d') }, { id: 'board', cards: am('Ks Qh Jc 2h 6s') }], choices: [{ id: 'fold' }, { id: 'check' }, { id: 'bet' }], answer: 'check' },
+    ],
+  },
+]
+
+const RATSCREW_LESSONS: Lesson<PokerCard>[] = [
+  {
+    id: 'play',
+    steps: [
+      { id: 'turns', rows: [{ id: 'pile', cards: am('7c') }], choices: [] },
+      { id: 'king', rule: 'challenge', rows: [{ id: 'pile', cards: am('4d Kc') }], choices: ['1', '2', '3', '4'].map((id) => ({ id, label: id })), answer: '3' },
+      { id: 'ace', rule: 'challenge', rows: [{ id: 'pile', cards: am('9s Ah') }], choices: ['1', '2', '3', '4'].map((id) => ({ id, label: id })), answer: '4' },
+    ],
+  },
+  {
+    id: 'slap',
+    steps: [
+      { id: 'double', rule: 'slap', rows: [{ id: 'pile', cards: am('9s 5d 5c') }], choices: [{ id: 'slap' }, { id: 'wait' }], answer: 'slap' },
+      { id: 'sandwich', rule: 'slap', rows: [{ id: 'pile', cards: am('5h Ks 5c') }], choices: [{ id: 'slap' }, { id: 'wait' }], answer: 'slap' },
+      { id: 'nothing', rule: 'slap', rows: [{ id: 'pile', cards: am('Jd 5h 6s') }], choices: [{ id: 'slap' }, { id: 'wait' }], answer: 'wait' },
+    ],
+  },
+]
+
+export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
+  chinchon: CHINCHON_LESSONS,
+  poker: POKER_LESSONS,
+  ratscrew: RATSCREW_LESSONS,
+}
+
+/** Si la opción elegida es la correcta. Un paso sin opciones no tiene respuesta que acertar. */
+export function isCorrectChoice(step: Pick<LessonStep<unknown>, 'answer'>, choiceId: string): boolean {
+  return step.answer !== undefined && step.answer === choiceId
+}
+
+// Progreso: lecciones completadas en este dispositivo (decisión del 2026-12-08). No es historial de partidas ni
+// estadística: solo marca qué lecciones ya se hicieron.
+
+/** Identificador de una lección en el progreso: `juego/lección`. */
+export type LessonKey = `${LearnGame}/${string}`
+
+export const lessonKey = (game: LearnGame, lessonId: string): LessonKey => `${game}/${lessonId}`
+
+const KNOWN_KEYS = new Set<string>(LEARN_GAMES.flatMap((game) => LESSONS[game].map((lesson) => lessonKey(game, lesson.id))))
+
+/** Lee el progreso guardado: solo lecciones que existen, sin repetidas. */
+export function readLearnProgress(value: unknown): LessonKey[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((key): key is LessonKey => typeof key === 'string' && KNOWN_KEYS.has(key)))]
+}
+
+export function completeLesson(progress: LessonKey[], key: LessonKey): LessonKey[] {
+  return progress.includes(key) ? progress : [...progress, key]
+}
+
+/** Lecciones completadas de un juego y cuántas tiene. */
+export function gameProgress(progress: LessonKey[], game: LearnGame): { done: number; total: number } {
+  const lessons = LESSONS[game]
+  return { done: lessons.filter((lesson) => progress.includes(lessonKey(game, lesson.id))).length, total: lessons.length }
+}
