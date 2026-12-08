@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ChinchonCard } from '../domain/chinchon'
 import type { DigitalChinchonState } from '../domain/digitalChinchon'
 import type { DigitalPokerState } from '../domain/digitalPoker'
 import { chinchonHint, pokerHint, ratscrewHint } from '../domain/hints'
@@ -7,16 +8,27 @@ import { cardName } from './DigitalChinchonRoom'
 import type { Language } from './language'
 import { learnCopy } from './learnCopy'
 
+/**
+ * Nombre de carta en mitad de una frase: «la sota de copas», no «Sota de copas». En castellano lleva su artículo (la
+ * sota es la única femenina); en euskera el palo ya va delante.
+ */
+function inSentence(card: ChinchonCard, language: Language): string {
+  const name = cardName(card, language)
+  if (language === 'eu') return name
+  const lower = name.charAt(0).toLocaleLowerCase(language) + name.slice(1)
+  return language === 'es' ? `${card.rank === 10 ? 'la' : 'el'} ${lower}` : lower
+}
+
 /** Pista del Chinchón en palabras. */
 export function chinchonHintText(state: DigitalChinchonState, playerId: string, language: Language): string {
   const t = learnCopy[language].hints
   const hint = chinchonHint(state, playerId)
   switch (hint.type) {
-    case 'draw-deck': return t.drawDeck(hint.top ? cardName(hint.top, language) : null)
-    case 'draw-discard': return t.drawDiscard(cardName(hint.top, language))
-    case 'discard': return t.discard(cardName(hint.card, language), hint.loose, hint.firstLap)
-    case 'close': return t.close(cardName(hint.card, language))
-    case 'lay-off': return t.layOff(cardName(hint.card, language))
+    case 'draw-deck': return t.drawDeck(hint.top ? inSentence(hint.top, language) : null)
+    case 'draw-discard': return t.drawDiscard(inSentence(hint.top, language))
+    case 'discard': return t.discard(inSentence(hint.card, language), hint.loose, hint.firstLap)
+    case 'close': return t.close(inSentence(hint.card, language))
+    case 'lay-off': return t.layOff(inSentence(hint.card, language))
     case 'lay-off-ready': return t.layOffReady
     case 'wait': return t.wait
   }

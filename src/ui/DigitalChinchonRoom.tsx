@@ -1293,9 +1293,9 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
         })}
       </ol>
 
-      {lastDraw && lastDraw.playerId !== me && motionEnabled() && <FlyingCard key={lastDraw.key} draw={lastDraw} />}
+      {lastDraw && lastDraw.playerId !== me && motionEnabled() && <FlyingCard key={`fly-${lastDraw.key}`} draw={lastDraw} />}
       {lastDraw && lastDraw.playerId !== me && (
-        <p className={`dc-draw-notice is-${lastDraw.source}`} role="status" key={lastDraw.key}>
+        <p className={`dc-draw-notice is-${lastDraw.source}`} role="status" key={`notice-${lastDraw.key}`}>
           {lastDraw.card ? t.drewDiscard(nameOf(lastDraw.playerId), cardName(lastDraw.card, language)) : t.drewDeck(nameOf(lastDraw.playerId))}
         </p>
       )}
