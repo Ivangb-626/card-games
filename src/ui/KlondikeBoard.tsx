@@ -51,9 +51,8 @@ export function KlondikeBoard({ view, language, pending = false, onDraw, onMove,
     <p className="brisca-note">{t.drawMode(view.draw)} · {t.moves(view.moves)}</p>
     <div className="kl-top">
       <button className="dc-card kl-card kl-slot" type="button" disabled={!playing || (view.stockCount === 0 && view.waste.length === 0)} aria-label={view.stockCount > 0 ? t.draw : t.recycle} onClick={() => { setSelected(null); onDraw() }}>{view.stockCount > 0 ? <CardBack /> : <span aria-hidden="true">↻</span>}</button>
-      <div className="kl-waste" aria-label={t.waste}>{view.waste.map((card, index) => index === view.waste.length - 1
-        ? <button key={card.id} className={`dc-card pk-card kl-card${selected?.from === 'waste' ? ' is-selected' : ''}`} type="button" disabled={!playing} aria-label={americanCardName(card, language)} onClick={() => pickOrMove('waste', 1, card)} onDoubleClick={() => sendToFoundation('waste', card)}><Face card={card} /></button>
-        : <span key={card.id} className="dc-card pk-card kl-card kl-peek" role="img" aria-label={americanCardName(card, language)}><Face card={card} /></span>)}{!wasteTop && <span className="kl-card kl-slot" aria-hidden="true" />}</div>
+      <div className="kl-waste" aria-label={t.waste}>{wasteTop ? [wasteTop].map((card) =>
+        <button key={card.id} className={`dc-card pk-card kl-card${selected?.from === 'waste' ? ' is-selected' : ''}`} type="button" disabled={!playing} aria-label={americanCardName(card, language)} onClick={() => pickOrMove('waste', 1, card)} onDoubleClick={() => sendToFoundation('waste', card)}><Face card={card} /></button>) : <span className="kl-card kl-slot" aria-hidden="true" />}</div>
       <span className="kl-gap" aria-hidden="true" />
       {POKER_SUITS.map((suit: PokerSuit) => {
         const pile = view.foundations[suit]; const card = pile[pile.length - 1]

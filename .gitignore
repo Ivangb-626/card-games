@@ -4,3 +4,6 @@ dist/
 .vercel
 .env*
 supabase/.temp/
+
+# Resultados de las pruebas E2E
+e2e/results/
