@@ -290,7 +290,7 @@ Comprobaciones manuales (antes repartidas por las Fases 1, 2, 5 y las secciones 
 - [x] Verificar la mesa física offline de póker en móvil, tablet, teclado y uso sin conexión (build de producción con el servidor apagado).
 - [x] Revisar todas las rutas en móvil y en escritorio (la barra de las subpáginas no cabía en móvil: corregido).
 - [x] Corregir problemas de contraste y foco (sin problemas de contraste; faltaba el encabezado de las lecciones de «Aprender»).
-- [ ] Revisar textos de error y acciones.
+- [x] Revisar textos de error y acciones (Fase 27): las salas y mesas locales de los juegos nuevos muestran mensajes específicos en los cuatro idiomas.
 - [ ] Ejecutar pruebas de aceptación del MVP.
 - [ ] Ejecutar pruebas de recuperación ante cierre y pérdida de conexión. Hecho: recargar el marcador y abrir la app sin conexión. Pendiente: reconexión a una sala con varias personas.
 

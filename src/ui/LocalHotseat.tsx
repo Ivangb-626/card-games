@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EngineContext, GameEngine, MatchSeat } from '../domain/gameEngine'
 import type { Profile } from '../domain/profile'
 import { defaultGameOptions, type GameOptionValues, type OptionsGame } from '../domain/gameOptions'
+import { roomErrors } from './DigitalGameRoom'
 import { GameOptionsPicker } from './GameOptionsPicker'
 import { HowToPlay, type RulesGame } from './HowToPlay'
 import type { Language } from './language'
@@ -48,6 +49,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   const [game, setGame] = useState<{ state: S; humans: string[] } | null>(null)
   const [viewer, setViewer] = useState('')
   const [revealed, setRevealed] = useState('')
+  const [notice, setNotice] = useState<string | null>(null)
   const stateRef = useRef<S | null>(null)
   const bots = fixedPlayers ? Math.max(0, fixedPlayers - names.length) : botCount
   const total = names.length + bots
@@ -64,7 +66,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   }
   // La partida de prueba empieza sola.
   useEffect(() => { if (practice) start() }, [])
-  const act = (playerId: string, action: A) => setGame((current) => { if (!current) return current; const result = engine.apply(current.state, playerId, action, context()); return result.ok ? { ...current, state: result.state } : current })
+  const act = (playerId: string, action: A) => setGame((current) => { if (!current) return current; const result = engine.apply(current.state, playerId, action, context()); if (!result.ok) { setNotice(roomErrors[language][String(result.error)] ?? String(result.error)); return current } setNotice(null); return { ...current, state: result.state } })
   const state = game?.state ?? null
   stateRef.current = state
   const summary = state ? engine.summary(state) : null
@@ -92,7 +94,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   const finished = summary.status === 'finished'
   const winners = finished ? winnersOf(state) : []
   const seatName = (id: string) => summary.players.find((player) => player.id === id)?.name ?? ''
-  const actions = <>{finished && <button className="button primary" type="button" onClick={start}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${title[language]} · ${t.label}`} subtitle={`${t.winner}: ${winners.map(seatName).join(t.and)}`} rows={summary.players.map((player) => ({ name: player.name, value: String(player.score), winner: winners.includes(player.id) }))} />}<button className="button secondary" type="button" onClick={exit}>{t.leave}</button></>
+  const actions = <>{notice && <p className="form-error" role="alert">{notice}</p>}{finished && <button className="button primary" type="button" onClick={start}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${title[language]} · ${t.label}`} subtitle={`${t.winner}: ${winners.map(seatName).join(t.and)}`} rows={summary.players.map((player) => ({ name: player.name, value: String(player.score), winner: winners.includes(player.id) }))} />}<button className="button secondary" type="button" onClick={exit}>{t.leave}</button></>
   const top = practice && hint ? <PracticeHint language={language} resetKey={`${summary.round}-${summary.turn}-${JSON.stringify(engine.publicView(state)).length}`} compute={() => stateRef.current ? hint(stateRef.current, game.humans[0], language) : ''} /> : undefined
   return <>{renderTable({ view: engine.publicView(state), hand: needsPass ? undefined : engine.privateHands(state)[viewer], meId: viewer, label: t.label, state, act: (action) => act(viewer, action), actions, top })}{needsPass && <PassDevice language={language} name={seatName(viewer)} onReveal={() => setRevealed(viewer)} />}</>
 }
