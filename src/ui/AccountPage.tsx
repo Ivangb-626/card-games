@@ -27,6 +27,7 @@ import {
 } from '../infrastructure/supabase/accountRepository'
 import type { AppSettings } from '../domain/appSettings'
 import { AppearanceSettings } from './AppearanceSettings'
+import { FriendsPanel } from './FriendsPanel'
 import type { Language } from './language'
 import { AVATAR_GLYPHS, COLOR_VALUES, PlayerAvatar } from './PlayerAvatar'
 import { prepareProfilePhoto, type PhotoError } from './profilePhoto'
@@ -648,6 +649,7 @@ export function AccountPage({ language, controller, guestName, accountPath, sett
       <>
         <h1>{t.profileTitle}</h1>
         <p>{t.signedInAs(account.email)}</p>
+        <FriendsPanel language={language} />
         {!draft ? <p className="room-status" role="status">{t.loading}</p> : (
           <form className="account-form" onSubmit={submitProfile} noValidate>
             <div className="account-preview">

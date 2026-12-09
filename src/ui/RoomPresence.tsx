@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { RoomMember } from '../domain/room'
 import { sendRoomHeartbeat } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
+import { InviteFriends } from './FriendsPanel'
 import { routePath } from './routes'
 
 /** Cada cuánto avisa el jugador de que sigue en la sala. El servidor lo da por ausente a los 30 s. */
@@ -182,6 +183,7 @@ export function ShareRoomLink({ code, language }: { code: string; language: Lang
       <button className="button secondary" type="button" onClick={() => void share()}>{canShare ? t.shareLink : t.copyLink}</button>
       <button className="button secondary" type="button" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>{showQr ? t.hideQr : t.showQr}</button>
       <span className="room-share-status" role="status">{copied ? t.linkCopied : ''}</span>
+      <InviteFriends roomCode={code} language={language} />
       {showQr && qr && (
         <figure className="room-qr">
           {/* SVG generado por la librería a partir de la URL de la sala. */}

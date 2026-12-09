@@ -1,5 +1,5 @@
 import { heartsEngine } from '../_shared/engines.ts'
-import { HEARTS_MAX_PLAYERS, type HeartsAction } from '../_shared/hearts.ts'
+import { HEARTS_PLAYERS, type HeartsAction } from '../_shared/hearts.ts'
 import { readGameOptions } from '../_shared/gameOptions.ts'
 import { json, serveRoomGame } from '../_shared/roomGameServer.ts'
 
@@ -22,7 +22,7 @@ serveRoomGame({
   readAction,
   autoPlay: true,
   setup: ({ members }, action) => { const options = readGameOptions('hearts', action.type === 'start-game' ? action.options : undefined); return { seats: members.map((member) => member.is_bot ? { id: member.id, name: member.display_name, bot: true as const } : { id: member.id, name: member.display_name }), setup: options, eventData: { options } } },
-  rematch: (state, _request, seats) => ({ seats: seats.slice(0, HEARTS_MAX_PLAYERS), setup: { target: state.target } }),
+  rematch: (state, _request, seats) => ({ seats: seats.slice(0, HEARTS_PLAYERS), setup: { target: state.target } }),
   handle: async (action, { admin, roomId, me, state, save }) => {
     if (action.type !== 'expel') return null
     if (!me.is_host) return json({ error: 'not-host' }, 403)

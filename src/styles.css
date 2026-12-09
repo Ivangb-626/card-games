@@ -1493,3 +1493,11 @@ a.button.primary { color: #17191f; }
 .kl-column > .kl-down + .kl-card, .kl-column > .kl-down + .kl-down { margin-top: -124%; }
 .kl-card.is-selected { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--yellow); z-index: 2; }
 @media (max-width: 520px) { .kl-top, .kl-columns { gap: 3px; } }
+
+/* Amigos */
+.friend-code { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.friend-code output { font: 600 20px 'DM Mono', monospace; letter-spacing: .12em; }
+.friend-code input { flex: 1 1 140px; min-width: 0; text-transform: uppercase; }
+.friend-list { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.friend-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.friend-list li > span:not(.player-avatar) { flex: 1 1 120px; }

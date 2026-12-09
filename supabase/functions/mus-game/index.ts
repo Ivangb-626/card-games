@@ -1,5 +1,5 @@
 import { musEngine } from '../_shared/engines.ts'
-import { MUS_MAX_PLAYERS, type MusAction } from '../_shared/mus.ts'
+import { MUS_PLAYERS, type MusAction } from '../_shared/mus.ts'
 import { readGameOptions } from '../_shared/gameOptions.ts'
 import { json, serveRoomGame } from '../_shared/roomGameServer.ts'
 
@@ -22,7 +22,7 @@ serveRoomGame({
   readAction,
   autoPlay: true,
   setup: ({ members }, action) => { const options = readGameOptions('mus', action.type === 'start-game' ? action.options : undefined); return { seats: members.map((member) => member.is_bot ? { id: member.id, name: member.display_name, bot: true as const } : { id: member.id, name: member.display_name }), setup: options, eventData: { options } } },
-  rematch: (state, _request, seats) => ({ seats: seats.slice(0, MUS_MAX_PLAYERS), setup: { target: state.target, bestOf: state.bestOf } }),
+  rematch: (state, _request, seats) => ({ seats: seats.slice(0, MUS_PLAYERS), setup: { target: state.target, bestOf: state.bestOf } }),
   handle: async (action, { admin, roomId, me, state, save }) => {
     if (action.type !== 'expel') return null
     if (!me.is_host) return json({ error: 'not-host' }, 403)
