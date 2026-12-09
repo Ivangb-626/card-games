@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -83,6 +83,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Cada corazón vale 1 punto y la dama de picas 13. Si un jugador se lleva todos, dispara a la luna: se apunta 0 y los demás 26.',
       'La partida acaba cuando alguien llega a 100 puntos.',
     ],
+    spades: [
+      'Baraja americana de 52 cartas, 4 jugadores por parejas (1 y 3 contra 2 y 4) y 13 cartas cada uno. Las picas son triunfo.',
+      'Cada jugador puja cuántas bazas ganará (0 es «nil»); la pareja suma sus pujas. Hay que seguir el palo y no se sale con picas hasta que se hayan roto.',
+      'Gana la baza el triunfo más alto o, si no hay, la carta más alta del palo de salida.',
+      'Si la pareja cumple, suma 10 por baza pujada y 1 por cada baza de más (bolsa); si no, resta 10 por baza pujada. Un nil cumplido da +100 y fallado −100. Cada 10 bolsas restan 100.',
+      'Gana la primera pareja que llega a 250 puntos.',
+    ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
       'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
@@ -163,6 +170,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'You must follow suit; if you cannot, you may play any card (no points on the first trick). You cannot lead hearts until they are broken. The highest card of the suit takes the trick.',
       'Each heart is worth 1 point and the queen of spades 13. If one player takes them all they shoot the moon: they score 0 and the others 26.',
       'The match ends when someone reaches 100 points.',
+    ],
+    spades: [
+      'American deck of 52 cards, 4 players in pairs (1 and 3 against 2 and 4) and 13 cards each. Spades are trump.',
+      'Each player bids how many tricks they will win (0 is “nil”); the pair adds up its bids. You must follow suit and cannot lead spades until they are broken.',
+      'The highest trump wins the trick or, if none, the highest card of the suit led.',
+      'If the pair makes its contract it scores 10 per bid trick and 1 per extra trick (a bag); otherwise it loses 10 per bid trick. A made nil is +100 and a failed one −100. Every 10 bags cost 100.',
+      'The first pair to reach 250 points wins.',
     ],
     mus: [
       'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
@@ -252,6 +266,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Ogni cuore vale 1 punto e la donna di picche 13. Se un giocatore li prende tutti spara alla luna: segna 0 e gli altri 26.',
       'La partita finisce quando qualcuno arriva a 100 punti.',
     ],
+    spades: [
+      'Mazzo francese di 52 carte, 4 giocatori a coppie (1 e 3 contro 2 e 4) e 13 carte ciascuno. Le picche sono briscola.',
+      'Ogni giocatore dichiara quante prese farà (0 è «nil»); la coppia somma le dichiarazioni. Bisogna seguire il seme e non si esce con le picche finché non sono state rotte.',
+      'Vince la presa la briscola più alta o, se non ce n’è, la carta più alta del seme di uscita.',
+      'Se la coppia rispetta il contratto fa 10 per presa dichiarata e 1 per ogni presa in più (un sacco); altrimenti perde 10 per presa dichiarata. Un nil riuscito dà +100 e fallito −100. Ogni 10 sacchi tolgono 100.',
+      'Vince la prima coppia che arriva a 250 punti.',
+    ],
     mus: [
       'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
       'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
@@ -339,6 +360,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Palua jarraitu behar da; ez baduzu, edozein karta bota dezakezu (lehen bazan punturik ez). Bihotzekin ezin da atera hautsi arte. Paluko karta altuenak hartzen du baza.',
       'Bihotz bakoitzak puntu 1 balio du eta pikako erreginak 13. Jokalari batek guztiak hartzen baditu, ilargira tiro egiten du: 0 egiten du eta besteek 26.',
       'Partida norbaitek 100 puntu lortzean amaitzen da.',
+    ],
+    spades: [
+      '52 karta dituen karta frantsesak, 4 jokalari bikoteka (1 eta 3 2 eta 4ren aurka) eta bakoitzak 13 karta. Pikak triunfo dira.',
+      'Jokalari bakoitzak zenbat baza irabaziko dituen apustu egiten du (0 «nil» da); bikoteak apustuak gehitzen ditu. Palua jarraitu behar da eta ezin da pikekin atera hautsi arte.',
+      'Triunfo altuenak irabazten du baza edo, ez badago, hasierako paluko karta altuenak.',
+      'Bikoteak kontratua betetzen badu, apustu egindako baza bakoitzeko 10 eta soberako bakoitzeko 1 (zaku bat) lortzen ditu; bestela apustu egindako baza bakoitzeko 10 galtzen ditu. Nil beteak +100 ematen du eta huts eginak −100. 10 zaku bakoitzak 100 kentzen ditu.',
+      '250 puntu lehenengo lortzen dituen bikoteak irabazten du.',
     ],
     mus: [
       '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',

@@ -36,15 +36,19 @@ export type StaticRouteName =
   | 'blackjack-local'
   | 'ocho-local'
   | 'hearts-local'
+  | 'spades-local'
   | 'physical-blackjack'
   | 'physical-ocho'
   | 'physical-hearts'
+  | 'physical-spades'
   | 'learn-blackjack'
   | 'learn-ocho'
   | 'learn-hearts'
+  | 'learn-spades'
   | 'digital-blackjack'
   | 'digital-ocho'
   | 'digital-hearts'
+  | 'digital-spades'
   | 'physical-mus'
   | 'learn-mus'
   | 'poker-local'
@@ -96,15 +100,19 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'blackjack-local': 'dispositivo/blackjack',
   'ocho-local': 'dispositivo/ocho-loco',
   'hearts-local': 'dispositivo/corazones',
+  'spades-local': 'dispositivo/picas',
   'physical-blackjack': 'fisico/blackjack',
   'physical-ocho': 'fisico/ocho-loco',
   'physical-hearts': 'fisico/corazones',
+  'physical-spades': 'fisico/picas',
   'learn-blackjack': 'aprender/blackjack',
   'learn-ocho': 'aprender/ocho-loco',
   'learn-hearts': 'aprender/corazones',
+  'learn-spades': 'aprender/picas',
   'digital-blackjack': 'digital/blackjack',
   'digital-ocho': 'digital/ocho-loco',
   'digital-hearts': 'digital/corazones',
+  'digital-spades': 'digital/picas',
   'physical-mus': 'fisico/mus',
   'learn-mus': 'aprender/mus',
   'poker-local': 'dispositivo/poker',
