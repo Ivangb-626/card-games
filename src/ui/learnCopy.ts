@@ -78,6 +78,7 @@ const es: LearnCopy = {
     ocho: { title: 'Ocho loco', text: 'Baraja americana: jugar del mismo palo o número y usar los ochos.' },
     hearts: { title: 'Corazones', text: 'Baraja americana: bazas, pase de cartas y evitar la dama de picas.' },
     spades: { title: 'Picas', text: 'Baraja americana: pujar bazas, triunfo de picas y jugar por parejas.' },
+    gin: { title: 'Gin Rummy', text: 'Baraja americana: combinar, robar, descartar y cerrar con pocos puntos sueltos.' },
     mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
@@ -280,6 +281,11 @@ const es: LearnCopy = {
       tricks: { title: 'Las bazas', summary: 'Triunfo y compañero.', steps: { trump: { text: 'Ha salido el as de corazones y el siguiente ha fallado con un 2 de picas. Tú tienes el rey de corazones, un 5 de picas y un 9 de tréboles. ¿Qué juegas?', why: 'Hay que seguir el palo: el rey de corazones es tu única opción legal.' }, partner: { text: 'Ha salido el rey de diamantes y tu compañero va ganando la baza. ¿Qué juegas?', why: 'No gastes el as: tu compañero ya gana, así que suelta la carta más baja que sigue el palo.' } } },
       scoring: { title: 'Los puntos', summary: 'Contratos, bolsas y nil.', steps: { contract: { text: 'Tu pareja pujó 7 y ganó 8 bazas. ¿Cuántos puntos suma?', why: '7 bazas × 10 = 70 y la baza de más es una bolsa: +1.' }, end: { text: 'Si no cumplís, perdéis 10 por baza pujada. Un nil que se cumple da +100 y si falla, −100. Cada 10 bolsas restan 100. Gana la primera pareja que llega a 250.' } } },
     },
+    gin: {
+      basics: { title: 'Combinaciones', summary: 'Grupos y escaleras.', steps: { goal: { text: 'En el Gin Rummy se combinan las cartas en grupos de 3 o 4 del mismo número y escaleras de 3 o más del mismo palo. Las cartas que no entran en ninguna son los puntos sueltos.' }, melds: { text: 'Tienes una escalera de picas, tres sietes, un 9 y un rey sueltos. ¿Cuántos puntos sueltos tienes?', why: 'El 9 vale 9 y el rey 10: 19 puntos. El as vale 1 y las figuras 10.' } } },
+      turn: { title: 'Tu turno', summary: 'Robar y descartar.', steps: { draw: { text: 'Tienes el 2 y el 3 de picas y en el descarte hay un 4 de picas. ¿Qué haces?', why: 'Con el 4 de picas completas la escalera 2-3-4.' }, discard: { text: 'Con esta mano, ¿qué carta descartas?', why: 'El rey suelto es la carta que más puntos sueltos te deja: descártala.' } } },
+      knocking: { title: 'Cerrar', summary: 'Cuándo cerrar y cuánto se gana.', steps: { knock: { text: 'Tras descartar te quedan combinadas todas las cartas menos un 6 de corazones. ¿Puedes cerrar?', why: 'Puedes cerrar con 10 puntos sueltos o menos; con 6 puedes.' }, score: { text: 'Cierras con 4 puntos sueltos y tu rival se queda con 20. ¿Cuántos puntos te anotas?', why: 'Te anotas la diferencia: 20 − 4 = 16.' }, end: { text: 'Si no te queda ninguna carta suelta es gin: 25 puntos más los sueltos del rival. Si el rival tiene los mismos o menos puntos que quien cerró, le sorprende y se anota 25 más la diferencia. Gana quien llega antes a 100.' } } },
+    },
     mus: {
       basics: {
         title: 'Cartas y lances',
@@ -359,6 +365,7 @@ const es: LearnCopy = {
   rows: { bank: 'Banca', dealer: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
     'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Victoria normal', blackjack: 'Blackjack', bust: 'Te pasas', hit: 'Pedir carta', stand: 'Plantarse',
+    'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Cerrar', 'knock-no': 'Seguir jugando',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Corazones', 'suit-spades': 'Picas', 'suit-clubs': 'Tréboles', 'points-63': '63', 'points-13': '13', 'points-61': '61',
@@ -444,6 +451,7 @@ const en: LearnCopy = {
     ocho: { title: 'Crazy Eights', text: 'American deck: match suit or rank and use the eights.' },
     hearts: { title: 'Hearts', text: 'American deck: tricks, card passing and avoiding the queen of spades.' },
     spades: { title: 'Spades', text: 'American deck: bidding tricks, spades as trump and playing in pairs.' },
+    gin: { title: 'Gin Rummy', text: 'American deck: melding, drawing, discarding and knocking with little deadwood.' },
     mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
@@ -646,6 +654,11 @@ const en: LearnCopy = {
       tricks: { title: 'Tricks', summary: 'Trump and partner.', steps: { trump: { text: 'The ace of hearts was led and the next player trumped with a 2 of spades. You hold the king of hearts, a 5 of spades and a 9 of clubs. What do you play?', why: 'You must follow suit: the king of hearts is your only legal card.' }, partner: { text: 'The king of diamonds was led and your partner is winning the trick. What do you play?', why: 'Do not waste the ace: your partner already wins, so play the lowest card that follows suit.' } } },
       scoring: { title: 'Scoring', summary: 'Contracts, bags and nil.', steps: { contract: { text: 'Your pair bid 7 and won 8 tricks. How many points is that?', why: '7 tricks × 10 = 70 and the extra trick is a bag: +1.' }, end: { text: 'If you miss the contract you lose 10 per bid trick. A made nil is +100 and a failed one −100. Every 10 bags cost 100. The first pair to reach 250 wins.' } } },
     },
+    gin: {
+      basics: { title: 'Melds', summary: 'Sets and runs.', steps: { goal: { text: 'In Gin Rummy you group cards into sets of 3 or 4 of the same rank and runs of 3 or more of the same suit. Cards that fit nowhere are deadwood.' }, melds: { text: 'You hold a run of spades, three sevens, a 9 and a king left over. How many deadwood points do you have?', why: 'The 9 is worth 9 and the king 10: 19 points. An ace is 1 and face cards are 10.' } } },
+      turn: { title: 'Your turn', summary: 'Draw and discard.', steps: { draw: { text: 'You hold the 2 and 3 of spades and the discard pile shows a 4 of spades. What do you do?', why: 'The 4 of spades completes the 2-3-4 run.' }, discard: { text: 'With this hand, which card do you discard?', why: 'The loose king leaves the most deadwood: discard it.' } } },
+      knocking: { title: 'Knocking', summary: 'When to knock and what you win.', steps: { knock: { text: 'After discarding, every card is melded except a 6 of hearts. Can you knock?', why: 'You can knock with 10 deadwood points or fewer; with 6 you can.' }, score: { text: 'You knock with 4 deadwood points and your opponent is left with 20. How many points do you score?', why: 'You score the difference: 20 − 4 = 16.' }, end: { text: 'If you have no deadwood at all it is gin: 25 points plus the opponent’s deadwood. If the opponent has the same or less deadwood than the knocker they undercut and score 25 plus the difference. The first to 100 wins.' } } },
+    },
     mus: {
       basics: {
         title: 'Cards and rounds',
@@ -725,6 +738,7 @@ const en: LearnCopy = {
   rows: { bank: 'Bank', dealer: 'Dealer', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
     'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Ordinary win', blackjack: 'Blackjack', bust: 'Bust', hit: 'Hit', stand: 'Stand',
+    'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Knock', 'knock-no': 'Keep playing',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Hearts', 'suit-spades': 'Spades', 'suit-clubs': 'Clubs', 'points-63': '63', 'points-13': '13', 'points-61': '61',
@@ -810,6 +824,7 @@ const it: LearnCopy = {
     ocho: { title: 'Otto matto', text: 'Mazzo francese: stesso seme o numero e uso degli otto.' },
     hearts: { title: 'Cuori', text: 'Mazzo francese: prese, passaggio di carte e come evitare la donna di picche.' },
     spades: { title: 'Picche', text: 'Mazzo francese: dichiarare le prese, picche di briscola e gioco a coppie.' },
+    gin: { title: 'Ginnala', text: 'Mazzo francese: combinare, pescare, scartare e chiudere con pochi punti isolati.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -1012,6 +1027,11 @@ const it: LearnCopy = {
       tricks: { title: 'Le prese', summary: 'Briscola e compagno.', steps: { trump: { text: 'È uscito l’asso di cuori e il successivo ha tagliato con un 2 di picche. Tu hai il re di cuori, un 5 di picche e un 9 di fiori. Cosa giochi?', why: 'Bisogna seguire il seme: il re di cuori è la tua unica carta legale.' }, partner: { text: 'È uscito il re di quadri e il tuo compagno sta vincendo la presa. Cosa giochi?', why: 'Non sprecare l’asso: il compagno vince già, quindi gioca la carta più bassa che segue il seme.' } } },
       scoring: { title: 'I punti', summary: 'Contratti, sacchi e nil.', steps: { contract: { text: 'La tua coppia ha dichiarato 7 e ha fatto 8 prese. Quanti punti fa?', why: '7 prese × 10 = 70 e la presa in più è un sacco: +1.' }, end: { text: 'Se non rispettate il contratto perdete 10 per presa dichiarata. Un nil riuscito dà +100 e se fallisce −100. Ogni 10 sacchi tolgono 100. Vince la prima coppia che arriva a 250.' } } },
     },
+    gin: {
+      basics: { title: 'Combinazioni', summary: 'Tris e scale.', steps: { goal: { text: 'A Ginnala si combinano le carte in tris o poker dello stesso numero e scale di 3 o più dello stesso seme. Le carte che non entrano in nessuna sono i punti isolati.' }, melds: { text: 'Hai una scala di picche, tre sette, un 9 e un re isolati. Quanti punti isolati hai?', why: 'Il 9 vale 9 e il re 10: 19 punti. L’asso vale 1 e le figure 10.' } } },
+      turn: { title: 'Il tuo turno', summary: 'Pescare e scartare.', steps: { draw: { text: 'Hai il 2 e il 3 di picche e negli scarti c’è un 4 di picche. Cosa fai?', why: 'Con il 4 di picche completi la scala 2-3-4.' }, discard: { text: 'Con questa mano, quale carta scarti?', why: 'Il re isolato è la carta che lascia più punti isolati: scartalo.' } } },
+      knocking: { title: 'Chiudere', summary: 'Quando chiudere e quanto si vince.', steps: { knock: { text: 'Dopo lo scarto hai tutte le carte combinate tranne un 6 di cuori. Puoi chiudere?', why: 'Puoi chiudere con 10 punti isolati o meno; con 6 puoi.' }, score: { text: 'Chiudi con 4 punti isolati e il rivale ne ha 20. Quanti punti segni?', why: 'Segni la differenza: 20 − 4 = 16.' }, end: { text: 'Se non ti resta nessuna carta isolata è gin: 25 punti più quelli isolati del rivale. Se il rivale ha gli stessi punti isolati o meno di chi ha chiuso, lo sorprende e segna 25 più la differenza. Vince chi arriva prima a 100.' } } },
+    },
     mus: {
       basics: {
         title: 'Carte e fasi',
@@ -1091,6 +1111,7 @@ const it: LearnCopy = {
   rows: { bank: 'Banco', dealer: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
     'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Vittoria normale', blackjack: 'Blackjack', bust: 'Sballo', hit: 'Carta', stand: 'Stai',
+    'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Chiudere', 'knock-no': 'Continuare a giocare',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Cuori', 'suit-spades': 'Picche', 'suit-clubs': 'Fiori', 'points-63': '63', 'points-13': '13', 'points-61': '61',
@@ -1176,6 +1197,7 @@ const eu: LearnCopy = {
     ocho: { title: 'Zortzi eroa', text: 'Karta frantsesak: palu edo zenbaki bera jokatu eta zortziak erabili.' },
     hearts: { title: 'Bihotzak', text: 'Karta frantsesak: bazak, karta-pasea eta pikako erregina saihestea.' },
     spades: { title: 'Pikak', text: 'Karta frantsesak: bazak apustu egin, pikak triunfo eta bikoteka jokatu.' },
+    gin: { title: 'Gin Rummy', text: 'Karta frantsesak: konbinatu, hartu, baztertu eta puntu solte gutxirekin itxi.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1378,6 +1400,11 @@ const eu: LearnCopy = {
       tricks: { title: 'Bazak', summary: 'Triunfoa eta bikotekidea.', steps: { trump: { text: 'Bihotzetako batekoa atera da eta hurrengoak pikako 2arekin hartu du. Zuk bihotzetako erregea, pikako 5a eta hirustetako 9a dituzu. Zer jokatzen duzu?', why: 'Palua jarraitu behar da: bihotzetako erregea da zure karta legal bakarra.' }, partner: { text: 'Diamanteetako erregea atera da eta zure bikotekidea baza irabazten ari da. Zer jokatzen duzu?', why: 'Ez galdu batekoa: bikotekideak irabazten du, beraz bota palua jarraitzen duen karta baxuena.' } } },
       scoring: { title: 'Puntuak', summary: 'Kontratuak, zakuak eta nil.', steps: { contract: { text: 'Zure bikoteak 7 apustu egin zuen eta 8 baza irabazi zituen. Zenbat puntu dira?', why: '7 baza × 10 = 70 eta soberako baza zaku bat da: +1.' }, end: { text: 'Kontratua betetzen ez baduzue, apustu egindako baza bakoitzeko 10 galtzen dituzue. Nil beteak +100 ematen du eta huts egiten badu −100. 10 zaku bakoitzak 100 kentzen ditu. 250 lehenengo lortzen duen bikoteak irabazten du.' } } },
     },
+    gin: {
+      basics: { title: 'Konbinazioak', summary: 'Taldeak eta eskailerak.', steps: { goal: { text: 'Gin Rummyn kartak zenbaki bereko 3 edo 4ko taldeetan eta paluko 3 edo gehiagoko eskaileretan konbinatzen dira. Inon sartzen ez diren kartak puntu solteak dira.' }, melds: { text: 'Pikako eskailera bat, hiru zazpi, 9 bat eta errege bat dituzu soltean. Zenbat puntu solte dituzu?', why: '9ak 9 balio du eta erregeak 10: 19 puntu. Batekoak 1 balio du eta irudiek 10.' } } },
+      turn: { title: 'Zure txanda', summary: 'Hartu eta baztertu.', steps: { draw: { text: 'Pikako 2a eta 3a dituzu eta baztertutakoen artean pikako 4a dago. Zer egiten duzu?', why: 'Pikako 4arekin 2-3-4 eskailera osatzen duzu.' }, discard: { text: 'Esku honekin, zein karta baztertzen duzu?', why: 'Errege soltea da puntu solte gehien uzten dituena: baztertu.' } } },
+      knocking: { title: 'Ixtea', summary: 'Noiz itxi eta zenbat irabazi.', steps: { knock: { text: 'Baztertu ondoren karta guztiak konbinatuta daude bihotzetako 6 bat izan ezik. Itxi dezakezu?', why: '10 puntu solte edo gutxiagorekin itxi dezakezu; 6rekin bai.' }, score: { text: '4 puntu solterekin ixten duzu eta zure arerioak 20 ditu. Zenbat puntu lortzen dituzu?', why: 'Aldea lortzen duzu: 20 − 4 = 16.' }, end: { text: 'Karta solterik ez baduzu gin da: 25 puntu gehi arerioaren solteak. Arerioak itxi duenak adina puntu solte edo gutxiago baditu, gainditu egiten du eta 25 gehi aldea lortzen du. 100 lehenengo lortzen duenak irabazten du.' } } },
+    },
     mus: {
       basics: {
         title: 'Kartak eta jokaldiak',
@@ -1457,6 +1484,7 @@ const eu: LearnCopy = {
   rows: { bank: 'Banka', dealer: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
     'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Garaipen arrunta', blackjack: 'Blackjacka', bust: 'Pasatu', hit: 'Eskatu karta', stand: 'Gelditu',
+    'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Itxi', 'knock-no': 'Jokatzen jarraitu',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Bihotzak', 'suit-spades': 'Pikak', 'suit-clubs': 'Hirustak', 'points-63': '63', 'points-13': '13', 'points-61': '61',

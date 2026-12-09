@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'gin' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -90,6 +90,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Si la pareja cumple, suma 10 por baza pujada y 1 por cada baza de más (bolsa); si no, resta 10 por baza pujada. Un nil cumplido da +100 y fallado −100. Cada 10 bolsas restan 100.',
       'Gana la primera pareja que llega a 250 puntos.',
     ],
+    gin: [
+      'Baraja americana de 52 cartas y 2 jugadores con 10 cartas cada uno; se descubre una carta en el descarte.',
+      'Combina tus cartas en grupos de 3 o 4 del mismo número y en escaleras de 3 o más del mismo palo (el as solo va por debajo del 2). Las demás son puntos sueltos: as 1, figuras 10 y el resto su número.',
+      'En tu turno robas del mazo o coges el descarte y descartas una carta (no la que acabas de coger del descarte).',
+      'Puedes cerrar al descartar si te quedan 10 puntos sueltos o menos. Si ninguna carta queda suelta es gin. El rival puede añadir sus cartas sueltas a tus combinaciones (menos si es gin).',
+      'Quien cierra gana la diferencia de puntos sueltos; con gin, 25 más los del rival; si el rival tiene los mismos o menos puntos, le sorprende y gana 25 más la diferencia. Gana quien llega a 100. Si el mazo se acaba, la mano es nula.',
+    ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
       'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
@@ -177,6 +184,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'The highest trump wins the trick or, if none, the highest card of the suit led.',
       'If the pair makes its contract it scores 10 per bid trick and 1 per extra trick (a bag); otherwise it loses 10 per bid trick. A made nil is +100 and a failed one −100. Every 10 bags cost 100.',
       'The first pair to reach 250 points wins.',
+    ],
+    gin: [
+      'American deck of 52 cards and 2 players with 10 cards each; one card is turned up as the discard.',
+      'Group your cards into sets of 3 or 4 of the same rank and runs of 3 or more of the same suit (the ace is only low). The rest are deadwood: ace 1, face cards 10, the rest their number.',
+      'On your turn, draw from the stock or take the discard, then discard a card (not the one you just took from the discard).',
+      'You may knock when discarding if you have 10 deadwood points or fewer. With no deadwood at all it is gin. The opponent can lay off their deadwood onto your melds (not against gin).',
+      'The knocker wins the difference in deadwood; with gin, 25 plus the opponent’s; if the opponent has the same or less, they undercut and win 25 plus the difference. First to 100 wins. If the stock runs out, the hand is void.',
     ],
     mus: [
       'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
@@ -273,6 +287,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Se la coppia rispetta il contratto fa 10 per presa dichiarata e 1 per ogni presa in più (un sacco); altrimenti perde 10 per presa dichiarata. Un nil riuscito dà +100 e fallito −100. Ogni 10 sacchi tolgono 100.',
       'Vince la prima coppia che arriva a 250 punti.',
     ],
+    gin: [
+      'Mazzo francese di 52 carte e 2 giocatori con 10 carte ciascuno; si scopre una carta negli scarti.',
+      'Combina le carte in tris o poker dello stesso numero e in scale di 3 o più dello stesso seme (l’asso va solo sotto il 2). Le altre sono punti isolati: asso 1, figure 10 e il resto il suo numero.',
+      'Al tuo turno peschi dal mazzo o prendi lo scarto e scarti una carta (non quella appena presa dagli scarti).',
+      'Puoi chiudere scartando se hai 10 punti isolati o meno. Se nessuna carta resta isolata è gin. L’avversario può aggiungere le sue carte isolate alle tue combinazioni (non con il gin).',
+      'Chi chiude vince la differenza di punti isolati; con il gin, 25 più quelli dell’avversario; se l’avversario ne ha uguali o meno, lo sorprende e vince 25 più la differenza. Vince chi arriva a 100. Se il mazzo finisce, la mano è nulla.',
+    ],
     mus: [
       'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
       'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
@@ -367,6 +388,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Triunfo altuenak irabazten du baza edo, ez badago, hasierako paluko karta altuenak.',
       'Bikoteak kontratua betetzen badu, apustu egindako baza bakoitzeko 10 eta soberako bakoitzeko 1 (zaku bat) lortzen ditu; bestela apustu egindako baza bakoitzeko 10 galtzen ditu. Nil beteak +100 ematen du eta huts eginak −100. 10 zaku bakoitzak 100 kentzen ditu.',
       '250 puntu lehenengo lortzen dituen bikoteak irabazten du.',
+    ],
+    gin: [
+      '52 karta dituen karta frantsesak eta 2 jokalari, bakoitzak 10 karta; karta bat agerian uzten da baztertutakoetan.',
+      'Konbinatu zure kartak zenbaki bereko 3 edo 4ko taldeetan eta paluko 3 edo gehiagoko eskaileretan (batekoa 2aren azpian bakarrik doa). Gainerakoak puntu solteak dira: batekoa 1, irudiak 10 eta besteak beren zenbakia.',
+      'Zure txandan mazotik hartzen duzu edo baztertutakoa hartzen duzu eta karta bat baztertzen duzu (ez baztertutakoetatik hartu berri duzuna).',
+      'Baztertzean itxi dezakezu 10 puntu solte edo gutxiago badituzu. Karta solterik ez badago, gin da. Arerioak bere karta solteak gehitu ditzake zure konbinazioetara (gin-arekin ez).',
+      'Ixten duenak puntu solteen aldea irabazten du; gin-arekin, 25 gehi arerioarenak; arerioak berdinak edo gutxiago baditu, gainditu egiten du eta 25 gehi aldea irabazten du. 100 lortzen duenak irabazten du. Mazoa agortzen bada, eskua baliogabea da.',
     ],
     mus: [
       '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',

@@ -308,7 +308,7 @@ Juegos nuevos:
 - [x] Corazones (baraja americana, 4 jugadores): Todo en uno, Salas con código, Contadores y Aprender (Fase 22). Motor compartido, pase de cartas, bots, marcador por manos hasta 100 y Edge Function `hearts-game`.
 - [x] Picas (baraja americana, 4 jugadores por parejas): Todo en uno, Salas con código, Contadores y Aprender (Fase 23). Motor compartido, pujas, bots, marcador por equipos hasta 250 y Edge Function `spades-game`.
 - [ ] Solitario Klondike (baraja americana, 1 jugador).
-- [ ] Gin Rummy (baraja americana, 2 jugadores), aprovechando el motor del Chinchón.
+- [x] Gin Rummy (baraja americana, 2 jugadores): Todo en uno, Salas con código, Contadores y Aprender (Fase 24). Motor propio con combinación óptima, bots, marcador por manos hasta 100 y Edge Function `gin-game`.
 
 ### Cuentas y técnica
 
