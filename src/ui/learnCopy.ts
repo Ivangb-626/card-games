@@ -76,6 +76,7 @@ const es: LearnCopy = {
     sieteymedio: { title: 'Siete y medio', text: 'Baraja española: acercarse a siete y medio sin pasarse, contra la banca.' },
     blackjack: { title: 'Blackjack', text: 'Baraja americana: acercarse a 21 contra la banca.' },
     ocho: { title: 'Ocho loco', text: 'Baraja americana: jugar del mismo palo o número y usar los ochos.' },
+    hearts: { title: 'Corazones', text: 'Baraja americana: bazas, pase de cartas y evitar la dama de picas.' },
     mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
@@ -268,6 +269,11 @@ const es: LearnCopy = {
       eights: { title: 'Los ochos', summary: 'Valen para cualquier palo.', steps: { wild: { text: 'Un 8 se puede jugar sobre cualquier carta y quien lo juega elige el palo que sigue.' }, keep: { text: 'Tienes un 8, un 5 y un 9. ¿Qué juegas sobre el 5 de corazones?', why: 'Conviene guardar el 8 para cuando no tengas otra carta: el 5 de tréboles también vale.' }, choose: { text: 'Juegas el 8 y te quedan tres corazones. ¿Qué palo eliges?', why: 'Elige el palo del que más cartas tienes para poder seguir jugando.' } } },
       scoring: { title: 'Los puntos', summary: 'Cuánto cuestan las cartas que quedan.', steps: { points: { text: 'Se te quedan un 8, un rey y un 3. ¿Cuántos puntos sumas?', why: 'El 8 vale 50, las figuras y el 10 valen 10, el as 1 y el resto su número: 50 + 10 + 3.' }, end: { text: 'Quien se queda sin cartas gana la mano y los demás suman las suyas. Al llegar alguien a 100 acaba la partida y gana quien menos puntos tiene.' } } },
     },
+    hearts: {
+      basics: { title: 'Los puntos', summary: 'Qué cartas hay que evitar.', steps: { goal: { text: 'En Corazones se evita llevarse puntos: cada corazón vale 1 y la dama de picas 13. Gana quien menos puntos tiene.' }, points: { text: 'Te llevas una baza con la dama de picas, un 5 de corazones y un 9 de tréboles. ¿Cuántos puntos sumas?', why: 'La dama de picas son 13 y el corazón 1: 14 puntos.' } } },
+      tricks: { title: 'Las bazas', summary: 'Seguir el palo y librarse de puntos.', steps: { follow: { text: 'Ha salido un 7 de diamantes. ¿Qué juegas?', why: 'Hay que seguir el palo; con el 3 no te llevas la baza.' }, void: { text: 'Ha salido un 7 de diamantes y no tienes diamantes. ¿Qué juegas?', why: 'Si no tienes el palo puedes soltar la dama de picas y quitarte 13 puntos de encima.' } } },
+      passing: { title: 'Pasar cartas', summary: 'Qué cartas dar al de al lado.', steps: { queen: { text: 'Antes de jugar pasas 3 cartas. ¿Cuál conviene pasar primero?', why: 'La dama de picas es la carta más peligrosa: mejor que la tenga otro.' }, moon: { text: 'Si un jugador se lleva todos los corazones y la dama de picas dispara a la luna: se apunta 0 y los demás suman 26. Al llegar alguien a 100, gana quien menos puntos tiene.' } } },
+    },
     mus: {
       basics: {
         title: 'Cartas y lances',
@@ -347,6 +353,7 @@ const es: LearnCopy = {
   rows: { bank: 'Banca', dealer: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
     'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Victoria normal', blackjack: 'Blackjack', bust: 'Te pasas', hit: 'Pedir carta', stand: 'Plantarse',
+    'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Corazones', 'suit-spades': 'Picas', 'suit-clubs': 'Tréboles', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
@@ -428,6 +435,7 @@ const en: LearnCopy = {
     sieteymedio: { title: 'Seven and a half', text: 'Spanish deck: get close to seven and a half without going over, against the bank.' },
     blackjack: { title: 'Blackjack', text: 'American deck: get close to 21 against the dealer.' },
     ocho: { title: 'Crazy Eights', text: 'American deck: match suit or rank and use the eights.' },
+    hearts: { title: 'Hearts', text: 'American deck: tricks, card passing and avoiding the queen of spades.' },
     mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
@@ -620,6 +628,11 @@ const en: LearnCopy = {
       eights: { title: 'The eights', summary: 'They are wild.', steps: { wild: { text: 'An 8 can be played on any card, and whoever plays it chooses the next suit.' }, keep: { text: 'You hold an 8, a 5 and a 9. What do you play on the 5 of hearts?', why: 'Keep the 8 for when you have nothing else: the 5 of clubs works too.' }, choose: { text: 'You play the 8 and keep three hearts. Which suit do you choose?', why: 'Pick the suit you hold the most of, so you can keep playing.' } } },
       scoring: { title: 'Scoring', summary: 'What the cards left are worth.', steps: { points: { text: 'You are left with an 8, a king and a 3. How many points do you score?', why: 'An 8 is worth 50, face cards and 10 are worth 10, an ace 1 and the rest their number: 50 + 10 + 3.' }, end: { text: 'Whoever runs out of cards wins the hand and the others add up theirs. When someone reaches 100 the match ends and the lowest score wins.' } } },
     },
+    hearts: {
+      basics: { title: 'Points', summary: 'Which cards to avoid.', steps: { goal: { text: 'In Hearts you avoid taking points: each heart is worth 1 and the queen of spades 13. The lowest score wins.' }, points: { text: 'You take a trick with the queen of spades, a 5 of hearts and a 9 of clubs. How many points do you score?', why: 'The queen of spades is 13 and the heart 1: 14 points.' } } },
+      tricks: { title: 'Tricks', summary: 'Follow suit and dump points.', steps: { follow: { text: 'A 7 of diamonds has been led. What do you play?', why: 'You must follow suit; with the 3 you do not win the trick.' }, void: { text: 'A 7 of diamonds has been led and you have no diamonds. What do you play?', why: 'With no cards of the suit you can dump the queen of spades and get rid of 13 points.' } } },
+      passing: { title: 'Passing cards', summary: 'What to hand to your neighbour.', steps: { queen: { text: 'Before playing you pass 3 cards. Which is best to pass first?', why: 'The queen of spades is the most dangerous card: better in someone else’s hand.' }, moon: { text: 'If one player takes all the hearts and the queen of spades they shoot the moon: they score 0 and the others get 26. When someone reaches 100, the lowest score wins.' } } },
+    },
     mus: {
       basics: {
         title: 'Cards and rounds',
@@ -699,6 +712,7 @@ const en: LearnCopy = {
   rows: { bank: 'Bank', dealer: 'Dealer', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
     'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Ordinary win', blackjack: 'Blackjack', bust: 'Bust', hit: 'Hit', stand: 'Stand',
+    'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Hearts', 'suit-spades': 'Spades', 'suit-clubs': 'Clubs', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
@@ -780,6 +794,7 @@ const it: LearnCopy = {
     sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
     blackjack: { title: 'Blackjack', text: 'Mazzo francese: avvicinarsi a 21 contro il banco.' },
     ocho: { title: 'Otto matto', text: 'Mazzo francese: stesso seme o numero e uso degli otto.' },
+    hearts: { title: 'Cuori', text: 'Mazzo francese: prese, passaggio di carte e come evitare la donna di picche.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -972,6 +987,11 @@ const it: LearnCopy = {
       eights: { title: 'Gli otto', summary: 'Valgono per qualsiasi seme.', steps: { wild: { text: 'Un 8 si può giocare su qualsiasi carta e chi lo gioca sceglie il seme successivo.' }, keep: { text: 'Hai un 8, un 5 e un 9. Cosa giochi sul 5 di cuori?', why: 'Conviene tenere l’8 per quando non hai altro: anche il 5 di fiori va bene.' }, choose: { text: 'Giochi l’8 e ti restano tre cuori. Che seme scegli?', why: 'Scegli il seme di cui hai più carte per poter continuare a giocare.' } } },
       scoring: { title: 'I punti', summary: 'Quanto valgono le carte rimaste.', steps: { points: { text: 'Ti restano un 8, un re e un 3. Quanti punti fai?', why: 'L’8 vale 50, le figure e il 10 valgono 10, l’asso 1 e il resto il suo numero: 50 + 10 + 3.' }, end: { text: 'Chi finisce le carte vince la mano e gli altri sommano le loro. Quando qualcuno arriva a 100 la partita finisce e vince chi ha meno punti.' } } },
     },
+    hearts: {
+      basics: { title: 'I punti', summary: 'Quali carte evitare.', steps: { goal: { text: 'A Cuori si evita di prendere punti: ogni cuore vale 1 e la donna di picche 13. Vince chi ha meno punti.' }, points: { text: 'Prendi una mano con la donna di picche, un 5 di cuori e un 9 di fiori. Quanti punti fai?', why: 'La donna di picche vale 13 e il cuore 1: 14 punti.' } } },
+      tricks: { title: 'Le prese', summary: 'Seguire il seme e liberarsi dei punti.', steps: { follow: { text: 'È uscito un 7 di quadri. Cosa giochi?', why: 'Bisogna seguire il seme; con il 3 non prendi la mano.' }, void: { text: 'È uscito un 7 di quadri e non hai quadri. Cosa giochi?', why: 'Se non hai il seme puoi scartare la donna di picche e toglierti 13 punti.' } } },
+      passing: { title: 'Passare le carte', summary: 'Cosa dare al vicino.', steps: { queen: { text: 'Prima di giocare passi 3 carte. Quale conviene passare per prima?', why: 'La donna di picche è la carta più pericolosa: meglio che l’abbia un altro.' }, moon: { text: 'Se un giocatore prende tutti i cuori e la donna di picche spara alla luna: segna 0 e gli altri fanno 26. Quando qualcuno arriva a 100, vince chi ha meno punti.' } } },
+    },
     mus: {
       basics: {
         title: 'Carte e fasi',
@@ -1051,6 +1071,7 @@ const it: LearnCopy = {
   rows: { bank: 'Banco', dealer: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
     'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Vittoria normale', blackjack: 'Blackjack', bust: 'Sballo', hit: 'Carta', stand: 'Stai',
+    'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Cuori', 'suit-spades': 'Picche', 'suit-clubs': 'Fiori', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
@@ -1132,6 +1153,7 @@ const eu: LearnCopy = {
     sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
     blackjack: { title: 'Blackjack', text: 'Karta frantsesak: 21era hurbildu bankaren aurka.' },
     ocho: { title: 'Zortzi eroa', text: 'Karta frantsesak: palu edo zenbaki bera jokatu eta zortziak erabili.' },
+    hearts: { title: 'Bihotzak', text: 'Karta frantsesak: bazak, karta-pasea eta pikako erregina saihestea.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1324,6 +1346,11 @@ const eu: LearnCopy = {
       eights: { title: 'Zortziak', summary: 'Edozein palutarako balio dute.', steps: { wild: { text: 'Zortzi bat edozein kartaren gainean jokatu daiteke eta jokatzen duenak aukeratzen du hurrengo palua.' }, keep: { text: 'Zortzi bat, 5 bat eta 9 bat dituzu. Zer jokatzen duzu bihotzetako 5aren gainean?', why: 'Komeni da zortzia gordetzea beste kartarik ez duzunerako: hirustetako 5ak ere balio du.' }, choose: { text: 'Zortzia jokatzen duzu eta hiru bihotz geratzen zaizkizu. Zein palu aukeratzen duzu?', why: 'Aukeratu karta gehien dituzun palua, jokatzen jarraitu ahal izateko.' } } },
       scoring: { title: 'Puntuak', summary: 'Geratzen diren kartek zenbat balio duten.', steps: { points: { text: 'Zortzi bat, errege bat eta 3 bat geratzen zaizkizu. Zenbat puntu egiten dituzu?', why: 'Zortziak 50 balio du, irudiek eta 10ak 10, batekoak 1 eta gainerakoek beren zenbakia: 50 + 10 + 3.' }, end: { text: 'Kartarik gabe geratzen denak irabazten du eskua eta besteek beren puntuak gehitzen dituzte. Norbaitek 100 lortzean partida amaitzen da eta puntu gutxien dituenak irabazten du.' } } },
     },
+    hearts: {
+      basics: { title: 'Puntuak', summary: 'Zein karta saihestu.', steps: { goal: { text: 'Bihotzetan puntuak ez hartzea bilatzen da: bihotz bakoitzak 1 balio du eta pikako erreginak 13. Puntu gutxien dituenak irabazten du.' }, points: { text: 'Baza bat hartzen duzu pikako erreginarekin, bihotzetako 5ekin eta hirustetako 9rekin. Zenbat puntu egiten dituzu?', why: 'Pikako erreginak 13 balio du eta bihotzak 1: 14 puntu.' } } },
+      tricks: { title: 'Bazak', summary: 'Palua jarraitu eta puntuak kendu.', steps: { follow: { text: 'Diamanteetako 7a atera da. Zer jokatzen duzu?', why: 'Palua jarraitu behar da; 3arekin ez duzu baza hartzen.' }, void: { text: 'Diamanteetako 7a atera da eta ez daukazu diamanterik. Zer jokatzen duzu?', why: 'Palurik ez baduzu, pikako erregina bota dezakezu eta 13 puntu kendu.' } } },
+      passing: { title: 'Kartak pasatzea', summary: 'Zer eman albokoari.', steps: { queen: { text: 'Jokatu aurretik 3 karta pasatzen dituzu. Zein da onena lehenik pasatzeko?', why: 'Pikako erregina da karta arriskutsuena: hobe beste norbaitek izatea.' }, moon: { text: 'Jokalari batek bihotz guztiak eta pikako erregina hartzen baditu, ilargira tiro egiten du: 0 egiten du eta besteek 26. Norbaitek 100 lortzean, puntu gutxien dituenak irabazten du.' } } },
+    },
     mus: {
       basics: {
         title: 'Kartak eta jokaldiak',
@@ -1403,6 +1430,7 @@ const eu: LearnCopy = {
   rows: { bank: 'Banka', dealer: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
     'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Garaipen arrunta', blackjack: 'Blackjacka', bust: 'Pasatu', hit: 'Eskatu karta', stand: 'Gelditu',
+    'points-14': '14', 'points-1': '1', 'points-27': '27',
     'suit-hearts': 'Bihotzak', 'suit-spades': 'Pikak', 'suit-clubs': 'Hirustak', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',

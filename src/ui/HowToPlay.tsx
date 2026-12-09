@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -76,6 +76,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'La mano acaba cuando alguien se queda sin cartas; los demás suman las suyas: 8 = 50, figuras y 10 = 10, as = 1 y el resto su número.',
       'Al llegar alguien a 100 puntos acaba la partida y gana quien menos tiene.',
     ],
+    hearts: [
+      'Baraja americana de 52 cartas, 4 jugadores y 13 cartas cada uno. Gana quien menos puntos tiene.',
+      'Cada mano se pasan 3 cartas a la izquierda, a la derecha, al de enfrente o a nadie, por turnos. Sale el 2 de tréboles.',
+      'Hay que seguir el palo; si no se tiene, se puede soltar cualquier carta (no puntos en la primera baza). No se sale con corazones hasta que se hayan roto. Se lleva la baza la carta más alta del palo.',
+      'Cada corazón vale 1 punto y la dama de picas 13. Si un jugador se lleva todos, dispara a la luna: se apunta 0 y los demás 26.',
+      'La partida acaba cuando alguien llega a 100 puntos.',
+    ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
       'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
@@ -149,6 +156,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'If you cannot play, draw until you get a playable card. With an empty stock you pass.',
       'The hand ends when someone runs out of cards; the others add up theirs: 8 = 50, face cards and 10 = 10, ace = 1, the rest their number.',
       'When someone reaches 100 points the match ends and the lowest score wins.',
+    ],
+    hearts: [
+      'American deck of 52 cards, 4 players and 13 cards each. The lowest score wins.',
+      'Each hand, 3 cards are passed left, right, across or not at all, in turn. The 2 of clubs leads.',
+      'You must follow suit; if you cannot, you may play any card (no points on the first trick). You cannot lead hearts until they are broken. The highest card of the suit takes the trick.',
+      'Each heart is worth 1 point and the queen of spades 13. If one player takes them all they shoot the moon: they score 0 and the others 26.',
+      'The match ends when someone reaches 100 points.',
     ],
     mus: [
       'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
@@ -231,6 +245,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'La mano finisce quando qualcuno finisce le carte; gli altri sommano le loro: 8 = 50, figure e 10 = 10, asso = 1 e il resto il suo numero.',
       'Quando qualcuno arriva a 100 punti la partita finisce e vince chi ha meno punti.',
     ],
+    hearts: [
+      'Mazzo francese di 52 carte, 4 giocatori e 13 carte ciascuno. Vince chi ha meno punti.',
+      'A ogni mano si passano 3 carte a sinistra, a destra, di fronte o a nessuno, a turno. Esce il 2 di fiori.',
+      'Bisogna seguire il seme; se non si ha, si può giocare qualsiasi carta (niente punti nella prima presa). Non si esce con i cuori finché non sono stati rotti. La carta più alta del seme prende.',
+      'Ogni cuore vale 1 punto e la donna di picche 13. Se un giocatore li prende tutti spara alla luna: segna 0 e gli altri 26.',
+      'La partita finisce quando qualcuno arriva a 100 punti.',
+    ],
     mus: [
       'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
       'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
@@ -311,6 +332,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Jokatu ezin baduzu, balio duen karta bat atera arte hartzen duzu. Mazoa hutsik badago, pasatu egiten da.',
       'Eskua norbait kartarik gabe geratzean amaitzen da; besteek beren puntuak gehitzen dituzte: 8 = 50, irudiak eta 10 = 10, batekoa = 1 eta gainerakoak beren zenbakia.',
       'Norbaitek 100 puntu lortzean partida amaitzen da eta puntu gutxien dituenak irabazten du.',
+    ],
+    hearts: [
+      '52 karta dituen karta frantsesak, 4 jokalari eta bakoitzak 13 karta. Puntu gutxien dituenak irabazten du.',
+      'Esku bakoitzean 3 karta pasatzen dira ezkerrera, eskuinera, aurrekoari edo inori ez, txandaka. Hirustetako 2a ateratzen da.',
+      'Palua jarraitu behar da; ez baduzu, edozein karta bota dezakezu (lehen bazan punturik ez). Bihotzekin ezin da atera hautsi arte. Paluko karta altuenak hartzen du baza.',
+      'Bihotz bakoitzak puntu 1 balio du eta pikako erreginak 13. Jokalari batek guztiak hartzen baditu, ilargira tiro egiten du: 0 egiten du eta besteek 26.',
+      'Partida norbaitek 100 puntu lortzean amaitzen da.',
     ],
     mus: [
       '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',

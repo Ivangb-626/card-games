@@ -75,6 +75,7 @@ import {
 } from './sieteYMedio.ts'
 import { nextSieteBotAction } from './sieteYMedioBot.ts'
 import { applyOchoAction, nextOchoBotMove, ochoPublicView, OCHO_MAX_PLAYERS, OCHO_MIN_PLAYERS, startOcho, type OchoAction, type OchoError, type OchoPublicView, type OchoState } from './ocho.ts'
+import { applyHeartsAction, heartsPublicView, HEARTS_PLAYERS, nextHeartsBotMove, startHearts, type HeartsAction, type HeartsError, type HeartsPublicView, type HeartsState } from './hearts.ts'
 import {
   applyBlackjackAction,
   blackjackPublicView,
@@ -576,6 +577,36 @@ export const ochoEngine: GameEngine<OchoState, OchoAction, OchoPublicView, impor
   }),
   waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
   nextBotMove: (state, _context, autoPlay) => nextOchoBotMove(state, autoPlay),
+}
+
+// Corazones
+
+const heartsTurnKey = (state: HeartsState) => state.phase === 'playing' || state.phase === 'passing'
+  ? `${state.hand}-${state.phase}-${state.activePlayerId}-${state.tricksPlayed}-${state.trick.length}-${Object.keys(state.passes).length}`
+  : null
+
+export const heartsEngine: GameEngine<HeartsState, HeartsAction, HeartsPublicView, import('./pokerCards.ts').PokerCard[], HeartsError, Record<string, never>> = {
+  game: 'hearts',
+  minPlayers: HEARTS_PLAYERS,
+  maxPlayers: HEARTS_PLAYERS,
+  start: (seats, _setup, context) => {
+    const started = startHearts(seats, context.random)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, heartsTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyHeartsAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, heartsTurnKey, context.now) } : result
+  },
+  publicView: heartsPublicView,
+  privateHands: (state) => state.hands,
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' || state.phase === 'passing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.scores[seat.id] ?? 0, out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' || state.phase === 'passing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, _context, autoPlay) => nextHeartsBotMove(state, autoPlay),
 }
 
 // Marcadores de Contadores

@@ -52,6 +52,9 @@ import { LocalSiete } from './ui/LocalSiete'
 import { SieteCounter } from './ui/SieteCounter'
 import { LocalBlackjack } from './ui/LocalBlackjack'
 import { BlackjackCounter } from './ui/BlackjackCounter'
+import { LocalHearts } from './ui/LocalHearts'
+import { HeartsCounter } from './ui/HeartsCounter'
+import { DigitalHeartsRoom } from './ui/DigitalHeartsRoom'
 import { LocalOcho } from './ui/LocalOcho'
 import { OchoCounter } from './ui/OchoCounter'
 import { DigitalOchoRoom } from './ui/DigitalOchoRoom'
@@ -881,10 +884,11 @@ function App() {
     : digitalRoom?.gameType === 'cinquillo' ? 'digital-cinquillo'
     : digitalRoom?.gameType === 'sieteymedio' ? 'digital-sieteymedio'
     : digitalRoom?.gameType === 'blackjack' ? 'digital-blackjack'
-    : digitalRoom?.gameType === 'ocho' ? 'digital-ocho' : 'digital'
+    : digitalRoom?.gameType === 'ocho' ? 'digital-ocho'
+    : digitalRoom?.gameType === 'hearts' ? 'digital-hearts' : 'digital'
   const view: View = route.name === 'room' ? roomView : route.name
-  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew' || view === 'digital-brisca' || view === 'digital-escoba' || view === 'digital-tute' || view === 'digital-cinquillo' || view === 'digital-sieteymedio' || view === 'digital-blackjack' || view === 'digital-ocho' || view === 'physical-poker-room'
-  const digitalGameType = view === 'digital-poker' || view === 'physical-poker-room' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : view === 'digital-brisca' ? 'brisca' : view === 'digital-escoba' ? 'escoba' : view === 'digital-tute' ? 'tute' : view === 'digital-cinquillo' ? 'cinquillo' : view === 'digital-sieteymedio' ? 'sieteymedio' : view === 'digital-blackjack' ? 'blackjack' : view === 'digital-ocho' ? 'ocho' : 'chinchon'
+  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew' || view === 'digital-brisca' || view === 'digital-escoba' || view === 'digital-tute' || view === 'digital-cinquillo' || view === 'digital-sieteymedio' || view === 'digital-blackjack' || view === 'digital-ocho' || view === 'digital-hearts' || view === 'physical-poker-room'
+  const digitalGameType = view === 'digital-poker' || view === 'physical-poker-room' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : view === 'digital-brisca' ? 'brisca' : view === 'digital-escoba' ? 'escoba' : view === 'digital-tute' ? 'tute' : view === 'digital-cinquillo' ? 'cinquillo' : view === 'digital-sieteymedio' ? 'sieteymedio' : view === 'digital-blackjack' ? 'blackjack' : view === 'digital-ocho' ? 'ocho' : view === 'digital-hearts' ? 'hearts' : 'chinchon'
   // Sala de póker con cartas reales: se crea desde el modo físico.
   const physicalPokerEntry = view === 'physical-poker-room'
   const mainRef = useRef<HTMLElement>(null)
@@ -954,15 +958,19 @@ function App() {
       'digital-sieteymedio': `${gameCopy[language].games['digital-sieteymedio'].title} · ${t.digital}`,
       'digital-blackjack': `${gameCopy[language].games['digital-blackjack'].title} · ${t.digital}`,
       'digital-ocho': `${gameCopy[language].games['digital-ocho'].title} · ${t.digital}`,
+      'digital-hearts': `${gameCopy[language].games['digital-hearts'].title} · ${t.digital}`,
       'sieteymedio-local': `${gameCopy[language].games['sieteymedio-local'].title} · ${t.local}`,
       'blackjack-local': `${gameCopy[language].games['blackjack-local'].title} · ${t.local}`,
       'ocho-local': `${gameCopy[language].games['ocho-local'].title} · ${t.local}`,
+      'hearts-local': `${gameCopy[language].games['hearts-local'].title} · ${t.local}`,
       'physical-sieteymedio': `${gameCopy[language].games['physical-sieteymedio'].title} · ${t.physical}`,
       'physical-blackjack': `${gameCopy[language].games['physical-blackjack'].title} · ${t.physical}`,
       'physical-ocho': `${gameCopy[language].games['physical-ocho'].title} · ${t.physical}`,
+      'physical-hearts': `${gameCopy[language].games['physical-hearts'].title} · ${t.physical}`,
       'learn-sieteymedio': `${gameCopy[language].games['sieteymedio-local'].title} · ${learnCopy[language].title}`,
       'learn-blackjack': `${gameCopy[language].games['blackjack-local'].title} · ${learnCopy[language].title}`,
       'learn-ocho': `${gameCopy[language].games['ocho-local'].title} · ${learnCopy[language].title}`,
+      'learn-hearts': `${gameCopy[language].games['hearts-local'].title} · ${learnCopy[language].title}`,
       'physical-mus': `${gameCopy[language].games['physical-mus'].title} · ${t.physical}`,
       'learn-mus': `${gameCopy[language].games['physical-mus'].title} · ${learnCopy[language].title}`,
       'cinquillo-local': `Cinquillo · ${t.local}`,
@@ -1069,7 +1077,8 @@ function App() {
       : route.name === 'digital-cinquillo' ? 'cinquillo'
       : route.name === 'digital-sieteymedio' ? 'sieteymedio'
       : route.name === 'digital-blackjack' ? 'blackjack'
-      : route.name === 'digital-ocho' ? 'ocho' : null
+      : route.name === 'digital-ocho' ? 'ocho'
+      : route.name === 'digital-hearts' ? 'hearts' : null
     // El póker con cartas reales y el digital son salas distintas.
     const samePokerKind = roomGame !== 'poker' || (digitalRoom?.physical === true) === (route.name === 'physical-poker-room')
     if (digitalRoom && routeGame === roomGame && samePokerKind) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
@@ -1351,7 +1360,7 @@ function App() {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
     // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
-    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' || target === 'digital-brisca' || target === 'digital-escoba' || target === 'digital-tute' || target === 'digital-cinquillo' || target === 'digital-sieteymedio' || target === 'digital-blackjack' || target === 'digital-ocho' || target === 'physical-poker-room' })
+    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' || target === 'digital-brisca' || target === 'digital-escoba' || target === 'digital-tute' || target === 'digital-cinquillo' || target === 'digital-sieteymedio' || target === 'digital-blackjack' || target === 'digital-ocho' || target === 'digital-hearts' || target === 'physical-poker-room' })
   }
 
   const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
@@ -1514,10 +1523,10 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({
-                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-blackjack' || view === 'physical-ocho' || view === 'physical-mus' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
+                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-blackjack' || view === 'physical-ocho' || view === 'physical-hearts' || view === 'physical-mus' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
-                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'escoba-local' || view === 'tute-local' || view === 'cinquillo-local' || view === 'sieteymedio-local' || view === 'blackjack-local' || view === 'ocho-local' || view === 'poker-local' ? 'local-games'
-                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-ocho' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
+                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'escoba-local' || view === 'tute-local' || view === 'cinquillo-local' || view === 'sieteymedio-local' || view === 'blackjack-local' || view === 'ocho-local' || view === 'hearts-local' || view === 'poker-local' ? 'local-games'
+                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-ocho' || view === 'learn-hearts' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
                     : digitalView ? 'digital-games' : 'home',
                 })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn' ? t.back : t.backToMode}</span></a>
@@ -1632,8 +1641,8 @@ function App() {
               </>
             ) : view === 'learn' ? (
               <LearnHub language={language} linkProps={linkProps} />
-            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-ocho' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
-              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-blackjack' ? 'blackjack' : view === 'learn-ocho' ? 'ocho' : view === 'learn-mus' ? 'mus' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
+            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-ocho' || view === 'learn-hearts' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
+              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-blackjack' ? 'blackjack' : view === 'learn-ocho' ? 'ocho' : view === 'learn-hearts' ? 'hearts' : view === 'learn-mus' ? 'mus' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
             ) : view === 'learn-gallery' ? (
               <CardGallery language={language} />
             ) : view === 'brisca-local' ? (
@@ -1689,6 +1698,10 @@ function App() {
               <LocalOcho language={language} profile={accountProfile} />
             ) : view === 'physical-ocho' ? (
               <OchoCounter language={language} defaultName={accountProfile?.displayName} />
+            ) : view === 'hearts-local' ? (
+              <LocalHearts language={language} profile={accountProfile} />
+            ) : view === 'physical-hearts' ? (
+              <HeartsCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'physical-mus' ? (
               <MusCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'chinchon-local' ? (
@@ -2059,6 +2072,15 @@ function App() {
                     onRoomChange={setDigitalRoom}
                     signedIn={signedIn}
                   />
+              ) : showingRoom && digitalRoom?.gameType === 'hearts' ? (
+                  <DigitalHeartsRoom
+                    room={digitalRoom}
+                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
+                    language={language}
+                    onLeave={() => leaveDigitalRoom('digital-hearts')}
+                    onRoomChange={setDigitalRoom}
+                    signedIn={signedIn}
+                  />
               ) : showingRoom && digitalRoom?.gameType === 'cinquillo' ? (
                   <DigitalCinquilloRoom
                     room={digitalRoom}
@@ -2118,9 +2140,9 @@ function App() {
                   />
               ) : (
                   <div className="digital-room-panel">
-                    <p className="eyebrow">{physicalPokerEntry ? `01 · ${t.physical}` : `02 · ${t.digital}`}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : digitalGameType === 'brisca' ? gameCopy[language].games['digital-brisca'].title : digitalGameType === 'escoba' ? gameCopy[language].games['digital-escoba'].title : digitalGameType === 'tute' ? 'Tute' : digitalGameType === 'cinquillo' ? 'Cinquillo' : digitalGameType === 'sieteymedio' ? gameCopy[language].games['digital-sieteymedio'].title : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].title : digitalGameType === 'ocho' ? gameCopy[language].games['digital-ocho'].title : 'Chinchón'}`}</p>
+                    <p className="eyebrow">{physicalPokerEntry ? `01 · ${t.physical}` : `02 · ${t.digital}`}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : digitalGameType === 'brisca' ? gameCopy[language].games['digital-brisca'].title : digitalGameType === 'escoba' ? gameCopy[language].games['digital-escoba'].title : digitalGameType === 'tute' ? 'Tute' : digitalGameType === 'cinquillo' ? 'Cinquillo' : digitalGameType === 'sieteymedio' ? gameCopy[language].games['digital-sieteymedio'].title : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].title : digitalGameType === 'ocho' ? gameCopy[language].games['digital-ocho'].title : digitalGameType === 'hearts' ? gameCopy[language].games['digital-hearts'].title : 'Chinchón'}`}</p>
                     <h1>{physicalPokerEntry ? t.pokerRoomTitle : t.digitalEntryTitle}</h1>
-                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : physicalPokerEntry ? t.pokerPhysicalEntryIntro : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : digitalGameType === 'brisca' ? t.briscaEntryIntro : digitalGameType === 'escoba' ? t.escobaEntryIntro : digitalGameType === 'tute' ? t.tuteEntryIntro : digitalGameType === 'cinquillo' ? t.cinquilloEntryIntro : digitalGameType === 'sieteymedio' ? t.sieteEntryIntro : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].text : digitalGameType === 'ocho' ? gameCopy[language].games['digital-ocho'].text : t.digitalEntryIntro}</p>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : physicalPokerEntry ? t.pokerPhysicalEntryIntro : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : digitalGameType === 'brisca' ? t.briscaEntryIntro : digitalGameType === 'escoba' ? t.escobaEntryIntro : digitalGameType === 'tute' ? t.tuteEntryIntro : digitalGameType === 'cinquillo' ? t.cinquilloEntryIntro : digitalGameType === 'sieteymedio' ? t.sieteEntryIntro : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].text : digitalGameType === 'ocho' ? gameCopy[language].games['digital-ocho'].text : digitalGameType === 'hearts' ? gameCopy[language].games['digital-hearts'].text : t.digitalEntryIntro}</p>
                     {!routeRoomCode && <HowToPlay game={digitalGameType} language={language} />}
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
