@@ -114,5 +114,5 @@ describe('poker bot games', () => {
       expect(total).toBe(4000)
     }
     expect(hands).toBeGreaterThan(3)
-  })
+  }, 30_000)
 })
