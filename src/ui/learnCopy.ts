@@ -59,6 +59,7 @@ export type LearnCopy = {
     tuteTute: string
     cinquillo: (type: 'only-option' | 'unlock' | 'safe', card: string) => string
     cinquilloPass: string
+    siete: (type: 'hit' | 'stand', total: string, percent: number) => string
   }
 }
 
@@ -72,6 +73,7 @@ const es: LearnCopy = {
     escoba: { title: 'Escoba', text: 'Baraja española: sumar 15, hacer escobas y contar los puntos.' },
     tute: { title: 'Tute', text: 'Baraja española: bazas, cantes de 20 y 40 y el arrastre.' },
     cinquillo: { title: 'Cinquillo', text: 'Baraja española: abrir con los cincos y deshacerse antes de las cartas.' },
+    sieteymedio: { title: 'Siete y medio', text: 'Baraja española: acercarse a siete y medio sin pasarse, contra la banca.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -226,6 +228,33 @@ const es: LearnCopy = {
         },
       },
     },
+    sieteymedio: {
+      basics: {
+        title: 'Valores',
+        summary: 'Lo que vale cada carta y cuándo te pasas.',
+        steps: {
+          deck: { text: 'Se juega con la baraja española de 40 cartas. Del as al 7 valen su número; la sota, el caballo y el rey valen medio punto.' },
+          value: { text: 'Tienes un 4 y un caballo. ¿Cuánto sumas?', why: 'El 4 vale 4 y el caballo, medio: 4 y medio.' },
+          bust: { text: 'Quien pasa de siete y medio pierde. ¿Cuál de estas manos se pasa?', why: 'Dos cuatros suman 8: te pasas. El 7 con una figura es justo siete y medio, la mejor jugada.' },
+        },
+      },
+      bank: {
+        title: 'La banca',
+        summary: 'Contra quién juegas y cómo se puntúa.',
+        steps: {
+          rules: { text: 'Juegas contra la banca, que siempre lleva la máquina. Al empezar recibes una carta tapada y la banca, una a la vista. Cuando todos han jugado, la banca pide carta mientras tenga menos de seis y medio.' },
+          points: { text: 'Si te acercas más que la banca sin pasarte, ganas 1 punto; con siete y medio justo, 2. Si empatas con la banca, gana la banca. Si la banca se pasa, ganan todos los que no se pasaron.' },
+        },
+      },
+      strategy: {
+        title: 'Estrategia',
+        summary: 'Cuándo pedir y cuándo plantarse.',
+        steps: {
+          low: { text: 'Llevas 3 y medio. ¿Pides carta o te plantas?', why: 'Con 3 y medio no te pasas con ninguna carta de 4 o menos: merece la pena pedir.' },
+          high: { text: 'Llevas 6. ¿Pides carta o te plantas?', why: 'Con 6 solo no te pasas con un as o una figura: casi siempre conviene plantarse.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cartas y mesa',
@@ -276,8 +305,9 @@ const es: LearnCopy = {
       },
     },
   },
-  rows: { table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
+  rows: { bank: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
+    'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', hit: 'Pedir carta', stand: 'Plantarse',
     'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
     fold: 'Retirarse', call: 'Igualar', raise: 'Subir', check: 'Pasar', bet: 'Apostar', slap: '¡Golpe!', wait: 'Esperar',
@@ -341,6 +371,7 @@ const es: LearnCopy = {
       safe: `Pon ${card}: es la que menos camino abre a los demás.`,
     })[type],
     cinquilloPass: 'No tienes ninguna carta que poner: pasa.',
+    siete: (type, total, percent) => type === 'hit' ? `Llevas ${total}: pide carta (te pasarías con un ${percent} % de probabilidad).` : `Llevas ${total}: plántate (te pasarías con un ${percent} % de probabilidad).`,
   },
 }
 
@@ -354,6 +385,7 @@ const en: LearnCopy = {
     escoba: { title: 'Escoba', text: 'Spanish deck: making 15, sweeps and counting the points.' },
     tute: { title: 'Tute', text: 'Spanish deck: tricks, 20 and 40 declarations and must-follow.' },
     cinquillo: { title: 'Cinquillo', text: 'Spanish deck: open with the fives and get rid of your cards first.' },
+    sieteymedio: { title: 'Seven and a half', text: 'Spanish deck: get close to seven and a half without going over, against the bank.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -508,6 +540,33 @@ const en: LearnCopy = {
         },
       },
     },
+    sieteymedio: {
+      basics: {
+        title: 'Values',
+        summary: 'What each card is worth and when you go bust.',
+        steps: {
+          deck: { text: 'It is played with the 40-card Spanish deck. Ace to 7 are worth their number; the jack, the knight and the king are worth half a point.' },
+          value: { text: 'You hold a 4 and a knight. How much do you have?', why: 'The 4 is worth 4 and the knight a half: 4 and a half.' },
+          bust: { text: 'Going over seven and a half loses. Which of these hands is bust?', why: 'Two fours make 8: bust. The 7 with a face card is exactly seven and a half, the best hand.' },
+        },
+      },
+      bank: {
+        title: 'The bank',
+        summary: 'Who you play against and how scoring works.',
+        steps: {
+          rules: { text: 'You play against the bank, always run by the machine. At the start you get a face-down card and the bank one face up. When everyone has played, the bank draws while it has less than six and a half.' },
+          points: { text: 'If you get closer than the bank without going bust, you score 1 point; with exactly seven and a half, 2. Ties go to the bank. If the bank goes bust, everyone who did not go bust wins.' },
+        },
+      },
+      strategy: {
+        title: 'Strategy',
+        summary: 'When to hit and when to stand.',
+        steps: {
+          low: { text: 'You have 3 and a half. Hit or stand?', why: 'With 3 and a half no card of 4 or less makes you bust: hitting is worth it.' },
+          high: { text: 'You have 6. Hit or stand?', why: 'With 6 only an ace or a face card keeps you in: it is almost always better to stand.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cards and table',
@@ -558,8 +617,9 @@ const en: LearnCopy = {
       },
     },
   },
-  rows: { table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
+  rows: { bank: 'Bank', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
+    'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', hit: 'Hit', stand: 'Stand',
     'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
     fold: 'Fold', call: 'Call', raise: 'Raise', check: 'Check', bet: 'Bet', slap: 'Slap!', wait: 'Wait',
@@ -623,6 +683,7 @@ const en: LearnCopy = {
       safe: `Place ${card}: it opens the least for the others.`,
     })[type],
     cinquilloPass: 'You have no card to place: pass.',
+    siete: (type, total, percent) => type === 'hit' ? `You have ${total}: hit (a ${percent}% chance of going bust).` : `You have ${total}: stand (hitting would bust you ${percent}% of the time).`,
   },
 }
 
@@ -636,6 +697,7 @@ const it: LearnCopy = {
     escoba: { title: 'Scopa del 15', text: 'Mazzo spagnolo: fare 15, fare scopa e contare i punti.' },
     tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
     cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
+    sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -790,6 +852,33 @@ const it: LearnCopy = {
         },
       },
     },
+    sieteymedio: {
+      basics: {
+        title: 'Valori',
+        summary: 'Quanto vale ogni carta e quando sballi.',
+        steps: {
+          deck: { text: 'Si gioca con il mazzo spagnolo da 40 carte. Dall’asso al 7 valgono il loro numero; fante, cavallo e re valgono mezzo punto.' },
+          value: { text: 'Hai un 4 e un cavallo. Quanto fai?', why: 'Il 4 vale 4 e il cavallo mezzo: 4 e mezzo.' },
+          bust: { text: 'Chi supera sette e mezzo perde. Quale di queste mani sballa?', why: 'Due quattro fanno 8: sballi. Il 7 con una figura fa esattamente sette e mezzo, la mano migliore.' },
+        },
+      },
+      bank: {
+        title: 'Il banco',
+        summary: 'Contro chi giochi e come si contano i punti.',
+        steps: {
+          rules: { text: 'Giochi contro il banco, che lo fa sempre la macchina. All’inizio ricevi una carta coperta e il banco una scoperta. Quando tutti hanno giocato, il banco chiede carta finché ha meno di sei e mezzo.' },
+          points: { text: 'Se ti avvicini più del banco senza sballare, fai 1 punto; con sette e mezzo esatto, 2. In caso di pareggio vince il banco. Se il banco sballa, vincono tutti quelli che non hanno sballato.' },
+        },
+      },
+      strategy: {
+        title: 'Strategia',
+        summary: 'Quando chiedere carta e quando stare.',
+        steps: {
+          low: { text: 'Hai 3 e mezzo. Chiedi carta o stai?', why: 'Con 3 e mezzo nessuna carta da 4 in giù ti fa sballare: conviene chiedere.' },
+          high: { text: 'Hai 6. Chiedi carta o stai?', why: 'Con 6 solo un asso o una figura non ti fanno sballare: quasi sempre conviene stare.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Carte e tavolo',
@@ -840,8 +929,9 @@ const it: LearnCopy = {
       },
     },
   },
-  rows: { table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
+  rows: { bank: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
+    'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', hit: 'Carta', stand: 'Stai',
     'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
     fold: 'Lascia', call: 'Vedi', raise: 'Rilancia', check: 'Check', bet: 'Punta', slap: 'Schiaffo!', wait: 'Aspetta',
@@ -905,6 +995,7 @@ const it: LearnCopy = {
       safe: `Metti ${card}: è quella che apre meno strada agli altri.`,
     })[type],
     cinquilloPass: 'Non hai nessuna carta da mettere: passa.',
+    siete: (type, total, percent) => type === 'hit' ? `Hai ${total}: chiedi carta (sballi con una probabilità del ${percent} %).` : `Hai ${total}: stai (chiedendo sballeresti con una probabilità del ${percent} %).`,
   },
 }
 
@@ -918,6 +1009,7 @@ const eu: LearnCopy = {
     escoba: { title: 'Escoba', text: 'Karta espainiarrak: 15 batu, escobak egin eta puntuak zenbatu.' },
     tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
     cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
+    sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -1072,6 +1164,33 @@ const eu: LearnCopy = {
         },
       },
     },
+    sieteymedio: {
+      basics: {
+        title: 'Balioak',
+        summary: 'Karta bakoitzak zer balio duen eta noiz pasatzen zaren.',
+        steps: {
+          deck: { text: '40 kartako sorta espainiarrarekin jokatzen da. Batekotik 7ra beren zenbakia balio dute; sotak, zaldiak eta erregeak puntu erdi.' },
+          value: { text: '4 bat eta zaldi bat dituzu. Zenbat batzen duzu?', why: '4ak 4 balio du eta zaldiak erdi: 4 eta erdi.' },
+          bust: { text: 'Zazpi eta erditik pasatzen dena galtzen du. Esku hauetako zein pasatzen da?', why: 'Bi laukok 8 egiten dute: pasatu egiten zara. 7a irudi batekin zazpi eta erdi justua da, eskurik onena.' },
+        },
+      },
+      bank: {
+        title: 'Banka',
+        summary: 'Noren aurka jokatzen duzun eta nola puntuatzen den.',
+        steps: {
+          rules: { text: 'Bankaren aurka jokatzen duzu, eta makinak eramaten du beti. Hasieran karta estali bat jasotzen duzu eta bankak bat agerian. Denek jokatu dutenean, bankak karta eskatzen du sei eta erdi baino gutxiago duen bitartean.' },
+          points: { text: 'Bankak baino gehiago hurbiltzen bazara pasatu gabe, puntu 1 irabazten duzu; zazpi eta erdi justuarekin, 2. Bankarekin berdintzen baduzu, bankak irabazten du. Banka pasatzen bada, pasatu ez diren guztiek irabazten dute.' },
+        },
+      },
+      strategy: {
+        title: 'Estrategia',
+        summary: 'Noiz eskatu eta noiz gelditu.',
+        steps: {
+          low: { text: '3 eta erdi dituzu. Karta eskatu ala gelditu?', why: '3 eta erdirekin 4 edo gutxiagoko kartek ez zaituzte pasatzen: merezi du eskatzea.' },
+          high: { text: '6 dituzu. Karta eskatu ala gelditu?', why: '6rekin batekoak edo irudi batek bakarrik ez zaituzte pasatzen: ia beti hobe da gelditzea.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Kartak eta mahaia',
@@ -1122,8 +1241,9 @@ const eu: LearnCopy = {
       },
     },
   },
-  rows: { table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
+  rows: { bank: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
+    'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', hit: 'Eskatu karta', stand: 'Gelditu',
     'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',
     fold: 'Erretiratu', call: 'Berdindu', raise: 'Igo', check: 'Pasa', bet: 'Apustu egin', slap: 'Kolpea!', wait: 'Itxaron',
@@ -1187,6 +1307,7 @@ const eu: LearnCopy = {
       safe: `Jarri ${card}: besteei bide gutxien irekitzen diena.`,
     })[type],
     cinquilloPass: 'Ez duzu jartzeko kartarik: pasatu.',
+    siete: (type, total, percent) => type === 'hit' ? `${total} dituzu: eskatu karta (% ${percent}eko probabilitatea pasatzeko).` : `${total} dituzu: gelditu (eskatuz gero, % ${percent}eko probabilitatea pasatzeko).`,
   },
 }
 

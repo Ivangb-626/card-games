@@ -23,6 +23,8 @@ export const SHARED_DOMAIN_FILES = [
   'tuteBot.ts',
   'cinquillo.ts',
   'cinquilloBot.ts',
+  'sieteYMedio.ts',
+  'sieteYMedioBot.ts',
   'gameEngine.ts',
   'engines.ts',
   'variants.ts',

@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -53,6 +53,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Si puedes poner una carta, estás obligado a hacerlo; si no, pasas.',
       'La mano acaba cuando alguien se queda sin cartas. Los demás suman un punto por cada carta que les queda.',
       'Cuando alguien llega a 25 puntos (o al objetivo elegido), gana quien menos puntos tiene.',
+    ],
+    sieteymedio: [
+      'Baraja española de 40 cartas, de 1 a 6 jugadores contra la banca, que lleva la máquina. Del as al 7 valen su número; las figuras, medio punto.',
+      'Cada jugador recibe una carta tapada y la banca, una a la vista. Por turnos, cada uno pide cartas (boca arriba) o se planta.',
+      'Quien pasa de siete y medio pierde la mano. Al llegar justo a siete y medio ya no se pide más.',
+      'Cuando todos han jugado, la banca pide carta mientras tenga menos de seis y medio.',
+      'Ganar a la banca da 1 punto y hacerlo con siete y medio justo, 2. El empate es para la banca; si la banca se pasa, ganan todos los que no se pasaron.',
+      'Tras 10 manos (o las elegidas), gana quien más puntos suma.',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -106,6 +114,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'The hand ends when someone runs out of cards. Everyone else scores one point per card left.',
       'When someone reaches 25 points (or the chosen target), whoever has the fewest points wins.',
     ],
+    sieteymedio: [
+      'Spanish 40-card deck, 1 to 6 players against the bank, run by the machine. Ace to 7 are worth their number; face cards, half a point.',
+      'Each player gets a face-down card and the bank one face up. Taking turns, everyone hits (face up) or stands.',
+      'Going over seven and a half loses the hand. On exactly seven and a half you stop drawing.',
+      'When everyone has played, the bank draws while it has less than six and a half.',
+      'Beating the bank scores 1 point, and with exactly seven and a half, 2. Ties go to the bank; if the bank busts, everyone who did not bust wins.',
+      'After 10 hands (or the chosen number), whoever has the most points wins.',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -158,6 +174,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'La mano finisce quando qualcuno resta senza carte. Gli altri segnano un punto per ogni carta rimasta.',
       'Quando qualcuno arriva a 25 punti (o all’obiettivo scelto), vince chi ha meno punti.',
     ],
+    sieteymedio: [
+      'Mazzo spagnolo da 40 carte, da 1 a 6 giocatori contro il banco, che fa la macchina. Dall’asso al 7 valgono il loro numero; le figure, mezzo punto.',
+      'Ogni giocatore riceve una carta coperta e il banco una scoperta. A turno, ognuno chiede carta (scoperta) o sta.',
+      'Chi supera sette e mezzo perde la mano. Con sette e mezzo esatto non si chiede più.',
+      'Quando tutti hanno giocato, il banco chiede carta finché ha meno di sei e mezzo.',
+      'Battere il banco vale 1 punto, e con sette e mezzo esatto 2. Il pareggio è del banco; se il banco sballa, vincono tutti quelli che non hanno sballato.',
+      'Dopo 10 mani (o quelle scelte), vince chi ha più punti.',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -209,6 +233,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Karta bat jar badezakezu, jarri egin behar duzu; bestela, pasatu.',
       'Eskua norbait kartarik gabe geratzean amaitzen da. Besteek geratzen zaien karta bakoitzeko puntu bat batzen dute.',
       'Norbait 25 puntura (edo aukeratutako helburura) iristean, puntu gutxien dituenak irabazten du.',
+    ],
+    sieteymedio: [
+      '40 kartako sorta espainiarra, 1etik 6ra jokalari bankaren aurka, makinak eramaten duena. Batekotik 7ra beren zenbakia balio dute; irudiek, puntu erdi.',
+      'Jokalari bakoitzak karta estali bat jasotzen du eta bankak bat agerian. Txandaka, bakoitzak karta eskatzen du (agerian) edo gelditzen da.',
+      'Zazpi eta erditik pasatzen denak eskua galtzen du. Zazpi eta erdi justura iristean ez da gehiago eskatzen.',
+      'Denek jokatu dutenean, bankak karta eskatzen du sei eta erdi baino gutxiago duen bitartean.',
+      'Bankari irabazteak puntu 1 ematen du, eta zazpi eta erdi justuarekin, 2. Berdinketa bankarentzat da; banka pasatzen bada, pasatu ez diren guztiek irabazten dute.',
+      '10 eskuren ondoren (edo aukeratutakoen ondoren), puntu gehien dituenak irabazten du.',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

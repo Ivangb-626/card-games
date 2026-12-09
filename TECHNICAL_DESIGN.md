@@ -337,6 +337,18 @@ Decisiones del 2026-12-08.
 - Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
 - La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
 
+## Siete y medio (Fase 18)
+
+Decisiones del 2026-12-09: la banca siempre la lleva la máquina, puntos por mano, en los cuatro modos y de 1 a 6 jugadores.
+
+- Motor (`src/domain/sieteYMedio.ts`), compartido con la Edge Function. Los valores van en medios puntos para no usar decimales: del as al 7, el doble de su número; las figuras, 1; siete y medio son 15 (`formatHalves` los escribe).
+- En cada mano se baraja de nuevo: cada jugador recibe una carta tapada y la banca, una a la vista. Por turnos, cada uno pide (`hit`) o se planta (`stand`); al pasarse o llegar justo a siete y medio, su turno acaba solo. Cuando todos han jugado, la banca pide mientras tenga menos de seis y medio (`BANK_STANDS_AT`), salvo que todos se hayan pasado.
+- Resultado (`outcomeFor`): pasarse pierde; el empate es para la banca; si la banca se pasa, gana quien no se pasó. Ganar da 1 punto y con siete y medio justo, 2. Tras `hands` manos (5, 10 o 15; 10 por defecto) ganan los que más suman, con empate compartido.
+- Vista pública: sin el mazo; de cada jugador, las cartas boca arriba y, si se ha pasado o acabó la mano, también la tapada. `bustChance` calcula la probabilidad de pasarse con lo que ve quien juega (sus cartas, las de los demás a la vista y la banca); la mesa la enseña y las pistas la usan.
+- Bot (`sieteYMedioBot.ts`): pide con 5 o menos y se planta desde 5 y medio; el fácil se planta antes (4 y medio) y a veces arriesga una carta más.
+- Salas con código: Edge Function `sieteymedio-game` y migración `20261209150000_sieteymedio_rooms.sql` (tipo `sieteymedio`, hasta 6 miembros, se puede jugar solo contra la banca y solo se entra antes de empezar). El historial de eventos no guarda cartas.
+- Contadores (`sieteScore.ts`, `SieteCounter`): la banca la lleva alguien de la mesa y no puntúa; por mano se marca a cada jugador pierde, gana o siete y medio, durante las manos elegidas.
+
 ## Cinquillo (Fase 17)
 
 Decisiones del 2026-12-09: en los cuatro modos, de 3 a 6 jugadores, puntos por cartas y se pasa sin más.

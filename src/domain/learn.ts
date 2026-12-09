@@ -5,12 +5,12 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'poker', 'ratscrew']
 
-/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute y el Cinquillo, y americanas en el póker y el Egyptian Ratscrew. */
-export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' ? ChinchonCard : PokerCard
+/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute, el Cinquillo y el Siete y medio, y americanas en el póker y el Egyptian Ratscrew. */
+export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' ? ChinchonCard : PokerCard
 
 /** Fila de cartas en la mesa (la mano, el descarte, el montón…); `id` da su título. */
 export type LessonRow<C> = { id: string; cards: C[] }
@@ -39,10 +39,13 @@ export type LessonChoice<C> = { id: string; cards?: C[]; label?: string }
  * - `tute-sing`: el cante válido que más vale con ese triunfo.
  * - `cinquillo-legal`: la única carta que se puede poner con las de la fila `table` en la mesa.
  * - `cinquillo-bot`: la carta que pondría el bot normal con esa mano.
+ * - `siete-value`: cuánto suman las cartas de la fila `hand` (la opción `halves-N` son N medios puntos).
+ * - `siete-bust`: la mano que se pasa de siete y medio.
+ * - `siete-bot`: pedir o plantarse como el bot normal con la fila `hand`.
  * - `tute-follow`: la única carta que se puede jugar sin mazo (asistir y ganar, o fallar).
  * - `strategy`: un consejo de juego, sin una regla que lo decida.
  */
-export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'cinquillo-legal' | 'cinquillo-bot' | 'strategy'
+export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'cinquillo-legal' | 'cinquillo-bot' | 'siete-value' | 'siete-bust' | 'siete-bot' | 'strategy'
 
 export type LessonStep<C> = {
   id: string
@@ -330,12 +333,44 @@ const CINQUILLO_LESSONS: Lesson<ChinchonCard>[] = [
   },
 ]
 
+const SIETE_LESSONS: Lesson<ChinchonCard>[] = [
+  {
+    id: 'basics',
+    steps: [
+      { id: 'deck', rows: [{ id: 'deck', cards: [sp('oros', 1), sp('copas', 7), sp('espadas', 10), sp('bastos', 11), sp('oros', 12)] }], choices: [] },
+      { id: 'value', rule: 'siete-value', rows: [{ id: 'hand', cards: [sp('oros', 4), sp('copas', 11)] }], choices: [{ id: 'halves-8' }, { id: 'halves-9' }, { id: 'halves-10' }], answer: 'halves-9' },
+      {
+        id: 'bust',
+        rule: 'siete-bust',
+        rows: [],
+        choices: [{ id: 'hand-1', cards: [sp('oros', 5), sp('copas', 2)] }, { id: 'hand-2', cards: [sp('oros', 7), sp('copas', 12)] }, { id: 'hand-3', cards: [sp('oros', 4), sp('copas', 4)] }],
+        answer: 'hand-3',
+      },
+    ],
+  },
+  {
+    id: 'bank',
+    steps: [
+      { id: 'rules', rows: [{ id: 'bank', cards: [sp('bastos', 6), sp('oros', 10)] }], choices: [] },
+      { id: 'points', rows: [{ id: 'hand', cards: [sp('copas', 7), sp('espadas', 11)] }], choices: [] },
+    ],
+  },
+  {
+    id: 'strategy',
+    steps: [
+      { id: 'low', rule: 'siete-bot', rows: [{ id: 'hand', cards: [sp('oros', 3), sp('copas', 10)] }], choices: [{ id: 'hit' }, { id: 'stand' }], answer: 'hit' },
+      { id: 'high', rule: 'siete-bot', rows: [{ id: 'hand', cards: [sp('oros', 6)] }], choices: [{ id: 'hit' }, { id: 'stand' }], answer: 'stand' },
+    ],
+  },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
   brisca: BRISCA_LESSONS,
   escoba: ESCOBA_LESSONS,
   tute: TUTE_LESSONS,
   cinquillo: CINQUILLO_LESSONS,
+  sieteymedio: SIETE_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,
 }

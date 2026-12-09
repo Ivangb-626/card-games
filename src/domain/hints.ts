@@ -7,6 +7,8 @@ import type { EscobaState } from './escoba.ts'
 import { chooseEscobaPlay, type EscobaReason } from './escobaBot.ts'
 import type { TuteState } from './tute.ts'
 import type { CinquilloState } from './cinquillo.ts'
+import { bustChance, sietePublicView, type SieteState } from './sieteYMedio.ts'
+import { chooseSietePlay } from './sieteYMedioBot.ts'
 import { chooseCinquilloPlay, type CinquilloReason } from './cinquilloBot.ts'
 import { chooseTutePlay } from './tuteBot.ts'
 import { nextChinchonBotAction } from './chinchonBot.ts'
@@ -133,4 +135,13 @@ export function cinquilloHint(state: CinquilloState, playerId: string): Cinquill
   const choice = chooseCinquilloPlay(state, playerId, 'normal')
   if (!choice) return { type: 'wait' }
   return choice.reason === 'pass' ? { type: 'pass' } : { type: choice.reason, card: choice.card! }
+}
+
+export type SieteHint = { type: 'hit' | 'stand'; total: number; percent: number } | { type: 'wait' }
+
+/** Pista del Siete y medio: pedir o plantarse como el bot normal, con la probabilidad de pasarse al pedir. */
+export function sieteHint(state: SieteState, playerId: string): SieteHint {
+  const choice = chooseSietePlay(state, playerId, 'normal')
+  if (!choice || choice.action.type === 'next-hand') return { type: 'wait' }
+  return { type: choice.action.type, total: choice.total, percent: Math.round(bustChance(sietePublicView(state), state.hands[playerId]) * 100) }
 }

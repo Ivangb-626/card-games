@@ -24,13 +24,15 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Salas de Escoba | `supabase/migrations/20261209120000_escoba_rooms.sql` | Tipo de juego `escoba`, hasta 4 jugadores (con 4, por parejas) y entrada solo antes de empezar. |
 | Salas de Tute | `supabase/migrations/20261209130000_tute_rooms.sql` | Tipo de juego `tute`, hasta 4 jugadores (con 4, por parejas) y entrada solo antes de empezar. |
 | Salas de Cinquillo | `supabase/migrations/20261209140000_cinquillo_rooms.sql` | Tipo de juego `cinquillo`, hasta 6 jugadores y entrada solo antes de empezar. |
+| Salas de Siete y medio | `supabase/migrations/20261209150000_sieteymedio_rooms.sql` | Tipo de juego `sieteymedio`, hasta 6 jugadores contra la banca y entrada solo antes de empezar. |
+| Edge Function | `supabase/functions/sieteymedio-game/` | Árbitro del Siete y medio: reparte, juega la banca y los bots y guarda las manos privadas. |
 | Edge Function | `supabase/functions/cinquillo-game/` | Árbitro del Cinquillo: valida cada carta y cada pase, guarda las manos privadas y juega por los bots. |
 | Edge Function | `supabase/functions/tute-game/` | Árbitro del Tute: valida jugadas y cantes, guarda las manos privadas y juega por los bots. |
 | Edge Function | `supabase/functions/escoba-game/` | Árbitro de la Escoba: valida cada jugada y lo que se lleva, guarda las manos privadas y juega por los bots. |
 | Edge Function | `supabase/functions/ratscrew-game/` | Árbitro del Egyptian Ratscrew: aplica jugadas y golpes en orden de llegada y juega por los bots. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
-| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`, más `roomGameServer.ts`, el árbitro común de las siete funciones, que solo existe aquí. |
+| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`, más `roomGameServer.ts`, el árbitro común de las ocho funciones, que solo existe aquí. |
 
 ## Paso 1 · Comprobar el acceso anónimo
 
@@ -129,6 +131,7 @@ npx supabase functions deploy brisca-game --use-api
 npx supabase functions deploy escoba-game --use-api
 npx supabase functions deploy tute-game --use-api
 npx supabase functions deploy cinquillo-game --use-api
+npx supabase functions deploy sieteymedio-game --use-api
 ```
 
 - La función usa la verificación JWT por defecto: solo responde a usuarios con sesión, que en esta aplicación son los invitados anónimos.

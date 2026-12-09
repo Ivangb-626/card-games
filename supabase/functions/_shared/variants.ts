@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba' | 'tute' | 'cinquillo'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio'
 
 /** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
 export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
@@ -187,6 +187,23 @@ export const CLASSIC_CINQUILLO: CinquilloVariants = {
   turnTimer: 0,
 }
 
+/** Manos de una partida de Siete y medio. */
+export const SIETE_HANDS = [5, 10, 15] as const
+export type SieteHands = (typeof SIETE_HANDS)[number]
+
+/** Siete y medio (Fase 18, decisión del 2026-12-09). */
+export type SieteYMedioVariants = {
+  hands: SieteHands
+  botLevel: BotLevel
+  turnTimer: TurnTimer
+}
+
+export const CLASSIC_SIETE_Y_MEDIO: SieteYMedioVariants = {
+  hands: 10,
+  botLevel: 'normal',
+  turnTimer: 0,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
@@ -195,6 +212,7 @@ export type GameVariants = {
   escoba: EscobaVariants
   tute: TuteVariants
   cinquillo: CinquilloVariants
+  sieteymedio: SieteYMedioVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
@@ -205,6 +223,7 @@ export const CLASSIC_VARIANTS: GameVariants = {
   escoba: CLASSIC_ESCOBA,
   tute: CLASSIC_TUTE,
   cinquillo: CLASSIC_CINQUILLO,
+  sieteymedio: CLASSIC_SIETE_Y_MEDIO,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -297,6 +316,15 @@ export function readCinquilloVariants(value: unknown): CinquilloVariants {
   }
 }
 
+export function readSieteYMedioVariants(value: unknown): SieteYMedioVariants {
+  if (!isRecord(value)) return CLASSIC_SIETE_Y_MEDIO
+  return {
+    hands: SIETE_HANDS.find((count) => count === value.hands) ?? CLASSIC_SIETE_Y_MEDIO.hands,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
@@ -305,6 +333,7 @@ const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   escoba: readEscobaVariants,
   tute: readTuteVariants,
   cinquillo: readCinquilloVariants,
+  sieteymedio: readSieteYMedioVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

@@ -300,7 +300,7 @@ Juegos nuevos:
 - [x] Tute (baraja española, 2–4 jugadores): Tute con robo en Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 16). Falta la prueba visual en el navegador.
 - [x] Escoba del 15 (baraja española, 2–4 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 15). Falta la prueba visual en el navegador.
 - [x] Cinquillo (baraja española, 3–6 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 17). Falta la prueba visual en el navegador y desplegar sus salas.
-- [ ] Siete y medio (baraja española, contra la banca).
+- [x] Siete y medio (baraja española, contra la banca de la máquina): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 18). Falta la prueba visual en el navegador y desplegar sus salas.
 - [ ] Mus (baraja española, 4 jugadores por parejas), empezando por el contador de piedras.
 - [ ] Blackjack (baraja americana, contra la banca).
 - [ ] Ocho loco (baraja americana, 2–6 jugadores).

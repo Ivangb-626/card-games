@@ -1464,3 +1464,11 @@ a.button.primary { color: #17191f; }
 @media (max-width: 560px) {
   .cinquillo-cards .dc-card { width: 30px; height: 44px; }
 }
+
+/* Siete y medio (Fase 18) */
+.siete-bank { flex-direction: column; align-items: flex-start; gap: 8px; }
+.siete-bank h2 { margin: 0; font-size: 16px; }
+.siete-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.siete-cards .dc-card { width: 56px; height: 80px; }
+.siete-cards.is-small .dc-card { width: 40px; height: 58px; }
+.siete-bank .brisca-note { margin: 0; color: var(--ink); }

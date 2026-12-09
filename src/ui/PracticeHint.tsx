@@ -6,7 +6,9 @@ import type { BriscaState } from '../domain/brisca'
 import type { EscobaState } from '../domain/escoba'
 import type { TuteState } from '../domain/tute'
 import type { CinquilloState } from '../domain/cinquillo'
-import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint, tuteHint, cinquilloHint } from '../domain/hints'
+import { formatHalves, type SieteState } from '../domain/sieteYMedio'
+import { sieteCopy } from './SieteTable'
+import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint, tuteHint, cinquilloHint, sieteHint } from '../domain/hints'
 import { briscaSuitName } from './BriscaTable'
 import type { RatscrewState } from '../domain/ratscrew'
 import { cardName } from './DigitalChinchonRoom'
@@ -59,6 +61,13 @@ export function briscaHintText(state: BriscaState, playerId: string, language: L
   const hint = briscaHint(state, playerId)
   if (hint.type === 'wait') return t.wait
   return t.brisca(hint.type, inSentence(hint.card, language), hint.type === 'swap-seven' ? 0 : hint.trickPoints)
+}
+
+/** Pista del Siete y medio en palabras. */
+export function sieteHintText(state: SieteState, playerId: string, language: Language): string {
+  const t = learnCopy[language].hints
+  const hint = sieteHint(state, playerId)
+  return hint.type === 'wait' ? t.wait : t.siete(hint.type, formatHalves(hint.total, sieteCopy[language].half), hint.percent)
 }
 
 /** Pista del Cinquillo en palabras. */

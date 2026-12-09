@@ -61,6 +61,20 @@ import {
 } from './cinquillo.ts'
 import { nextCinquilloBotAction } from './cinquilloBot.ts'
 import {
+  applySieteAction,
+  SIETE_MAX_PLAYERS,
+  SIETE_MIN_PLAYERS,
+  sietePublicView,
+  sieteVariantsOf,
+  startSiete,
+  type SieteAction,
+  type SieteCard,
+  type SieteError,
+  type SietePublicView,
+  type SieteState,
+} from './sieteYMedio.ts'
+import { nextSieteBotAction } from './sieteYMedioBot.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -86,7 +100,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, CLASSIC_TUTE, CLASSIC_CINQUILLO, type BriscaVariants, type TuteVariants, type CinquilloVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, CLASSIC_TUTE, CLASSIC_CINQUILLO, CLASSIC_SIETE_Y_MEDIO, type BriscaVariants, type SieteYMedioVariants, type TuteVariants, type CinquilloVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -451,6 +465,42 @@ export const cinquilloEngine: GameEngine<CinquilloState, CinquilloAction, Cinqui
   nextBotMove: (state, context, autoPlay) => {
     const expired = expiredTurn(cinquilloTurnKey(state) && state.activePlayerId, state.turnStartedAt, cinquilloVariantsOf(state).turnTimer, context.now)
     const move = nextCinquilloBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
+    return move && { actorId: move.botId, action: move.action }
+  },
+}
+
+// Siete y medio
+
+export type SieteSetup = { variants?: SieteYMedioVariants }
+
+const sieteTurnKey = (state: SieteState) => state.phase === 'playing'
+  ? `${state.hand}-${state.activePlayerId}-${state.hands[state.activePlayerId]?.length ?? 0}`
+  : null
+
+export const sieteEngine: GameEngine<SieteState, SieteAction, SietePublicView, SieteCard[], SieteError, SieteSetup> = {
+  game: 'sieteymedio',
+  minPlayers: SIETE_MIN_PLAYERS,
+  maxPlayers: SIETE_MAX_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startSiete(seats, context.random, setup.variants ?? CLASSIC_SIETE_Y_MEDIO)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, sieteTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applySieteAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, sieteTurnKey, context.now) } : result
+  },
+  publicView: sietePublicView,
+  privateHands: (state) => state.hands,
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.scores[seat.id] ?? 0, out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(sieteTurnKey(state) && state.activePlayerId, state.turnStartedAt, sieteVariantsOf(state).turnTimer, context.now)
+    const move = nextSieteBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
 }

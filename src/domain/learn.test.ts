@@ -6,6 +6,8 @@ import { chooseEscobaPlay } from './escobaBot'
 import { legalCardsFor, songPoints } from './tute'
 import { emptyTable, legalCinquilloCards, placeCard, startCinquillo, type CinquilloState } from './cinquillo'
 import { chooseCinquilloPlay } from './cinquilloBot'
+import { handTotal, isBust, startSiete } from './sieteYMedio'
+import { chooseSietePlay } from './sieteYMedioBot'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -205,6 +207,22 @@ describe('cinquillo lessons', () => {
         if (!started.ok) throw new Error(started.error)
         const state: CinquilloState = { ...started.state, hands: { me: handOf(step), b: [], c: [] }, table, activePlayerId: 'me' }
         expect(chooseCinquilloPlay(state, 'me')?.card?.id).toBe(step.answer)
+      }
+    }
+  })
+})
+
+describe('siete y medio lessons', () => {
+  it('agree with the rules and the bot', () => {
+    for (const step of LESSONS.sieteymedio.flatMap((lesson) => lesson.steps)) {
+      if (step.rule === 'siete-value') {
+        for (const choice of step.choices) expect(Number(choice.id.replace('halves-', '')) === handTotal(rowOf(step, 'hand'))).toBe(choice.id === step.answer)
+      }
+      if (step.rule === 'siete-bust') for (const choice of step.choices) expect(isBust(choice.cards!)).toBe(choice.id === step.answer)
+      if (step.rule === 'siete-bot') {
+        const started = startSiete([{ id: 'me', name: 'Yo' }], () => 0.3)
+        if (!started.ok) throw new Error(started.error)
+        expect(chooseSietePlay({ ...started.state, hands: { me: rowOf(step, 'hand') } }, 'me')?.action.type).toBe(step.answer)
       }
     }
   })
