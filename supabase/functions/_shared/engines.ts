@@ -74,6 +74,7 @@ import {
   type SieteState,
 } from './sieteYMedio.ts'
 import { nextSieteBotAction } from './sieteYMedioBot.ts'
+import { applyOchoAction, nextOchoBotMove, ochoPublicView, OCHO_MAX_PLAYERS, OCHO_MIN_PLAYERS, startOcho, type OchoAction, type OchoError, type OchoPublicView, type OchoState } from './ocho.ts'
 import {
   applyBlackjackAction,
   blackjackPublicView,
@@ -545,6 +546,36 @@ export const blackjackEngine: GameEngine<BlackjackState, BlackjackAction, Blackj
   }),
   waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
   nextBotMove: (state, _context, autoPlay) => nextBlackjackBotMove(state, autoPlay),
+}
+
+// Ocho loco
+
+const ochoTurnKey = (state: OchoState) => state.phase === 'playing'
+  ? `${state.hand}-${state.activePlayerId}-${state.hands[state.activePlayerId]?.length ?? 0}-${state.discard.length}`
+  : null
+
+export const ochoEngine: GameEngine<OchoState, OchoAction, OchoPublicView, import('./pokerCards.ts').PokerCard[], OchoError, Record<string, never>> = {
+  game: 'ocho',
+  minPlayers: OCHO_MIN_PLAYERS,
+  maxPlayers: OCHO_MAX_PLAYERS,
+  start: (seats, _setup, context) => {
+    const started = startOcho(seats, context.random)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, ochoTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyOchoAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, ochoTurnKey, context.now) } : result
+  },
+  publicView: ochoPublicView,
+  privateHands: (state) => state.hands,
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.scores[seat.id] ?? 0, out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, _context, autoPlay) => nextOchoBotMove(state, autoPlay),
 }
 
 // Marcadores de Contadores

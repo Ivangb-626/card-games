@@ -75,6 +75,7 @@ const es: LearnCopy = {
     cinquillo: { title: 'Cinquillo', text: 'Baraja española: abrir con los cincos y deshacerse antes de las cartas.' },
     sieteymedio: { title: 'Siete y medio', text: 'Baraja española: acercarse a siete y medio sin pasarse, contra la banca.' },
     blackjack: { title: 'Blackjack', text: 'Baraja americana: acercarse a 21 contra la banca.' },
+    ocho: { title: 'Ocho loco', text: 'Baraja americana: jugar del mismo palo o número y usar los ochos.' },
     mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
@@ -262,6 +263,11 @@ const es: LearnCopy = {
       turn: { title: 'Tu turno', summary: 'Pedir o plantarse.', steps: { hit: { text: 'Con 11 puntos conviene pedir carta para acercarse a 21.', why: 'Con 11 no puedes pasarte con una sola carta.' }, stand: { text: 'Con 17 puedes plantarte: la banca pide hasta 17.', why: 'Plantarse protege un total fuerte.' } } },
       dealer: { title: 'La banca', summary: 'Cómo termina la mano.', steps: { rules: { text: 'La banca descubre su carta tapada y pide hasta llegar a 17.' }, result: { text: 'Gana quien tenga más puntos sin pasarse. El empate no suma.' } } },
     },
+    ocho: {
+      basics: { title: 'Jugar cartas', summary: 'Mismo palo o mismo número.', steps: { goal: { text: 'Gana la mano quien se queda antes sin cartas. En tu turno juegas una carta de la mesa o robas.' }, match: { text: 'En la mesa hay un 5 de corazones. ¿Qué carta puedes jugar?', why: 'El 5 de tréboles tiene el mismo número que el de la mesa.' }, suit: { text: 'En la mesa hay un 5 de corazones. ¿Qué carta puedes jugar?', why: 'El 2 de corazones tiene el mismo palo.' } } },
+      eights: { title: 'Los ochos', summary: 'Valen para cualquier palo.', steps: { wild: { text: 'Un 8 se puede jugar sobre cualquier carta y quien lo juega elige el palo que sigue.' }, keep: { text: 'Tienes un 8, un 5 y un 9. ¿Qué juegas sobre el 5 de corazones?', why: 'Conviene guardar el 8 para cuando no tengas otra carta: el 5 de tréboles también vale.' }, choose: { text: 'Juegas el 8 y te quedan tres corazones. ¿Qué palo eliges?', why: 'Elige el palo del que más cartas tienes para poder seguir jugando.' } } },
+      scoring: { title: 'Los puntos', summary: 'Cuánto cuestan las cartas que quedan.', steps: { points: { text: 'Se te quedan un 8, un rey y un 3. ¿Cuántos puntos sumas?', why: 'El 8 vale 50, las figuras y el 10 valen 10, el as 1 y el resto su número: 50 + 10 + 3.' }, end: { text: 'Quien se queda sin cartas gana la mano y los demás suman las suyas. Al llegar alguien a 100 acaba la partida y gana quien menos puntos tiene.' } } },
+    },
     mus: {
       basics: {
         title: 'Cartas y lances',
@@ -341,6 +347,7 @@ const es: LearnCopy = {
   rows: { bank: 'Banca', dealer: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
     'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Victoria normal', blackjack: 'Blackjack', bust: 'Te pasas', hit: 'Pedir carta', stand: 'Plantarse',
+    'suit-hearts': 'Corazones', 'suit-spades': 'Picas', 'suit-clubs': 'Tréboles', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
     fold: 'Retirarse', call: 'Igualar', raise: 'Subir', check: 'Pasar', bet: 'Apostar', slap: '¡Golpe!', wait: 'Esperar',
@@ -420,6 +427,7 @@ const en: LearnCopy = {
     cinquillo: { title: 'Cinquillo', text: 'Spanish deck: open with the fives and get rid of your cards first.' },
     sieteymedio: { title: 'Seven and a half', text: 'Spanish deck: get close to seven and a half without going over, against the bank.' },
     blackjack: { title: 'Blackjack', text: 'American deck: get close to 21 against the dealer.' },
+    ocho: { title: 'Crazy Eights', text: 'American deck: match suit or rank and use the eights.' },
     mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
@@ -607,6 +615,11 @@ const en: LearnCopy = {
       turn: { title: 'Your turn', summary: 'Hit or stand.', steps: { hit: { text: 'With 11 points, hit to get closer to 21.', why: 'You cannot bust with one card from 11.' }, stand: { text: 'With 17 you can stand: the dealer hits until 17.', why: 'Standing protects a strong total.' } } },
       dealer: { title: 'The dealer', summary: 'How the hand ends.', steps: { rules: { text: 'The dealer reveals the hole card and hits until reaching 17.' }, result: { text: 'The highest total without busting wins. A push scores nothing.' } } },
     },
+    ocho: {
+      basics: { title: 'Playing cards', summary: 'Same suit or same rank.', steps: { goal: { text: 'The first player to get rid of all their cards wins the hand. On your turn you play a card onto the pile or draw.' }, match: { text: 'The top card is the 5 of hearts. Which card can you play?', why: 'The 5 of clubs has the same rank as the top card.' }, suit: { text: 'The top card is the 5 of hearts. Which card can you play?', why: 'The 2 of hearts has the same suit.' } } },
+      eights: { title: 'The eights', summary: 'They are wild.', steps: { wild: { text: 'An 8 can be played on any card, and whoever plays it chooses the next suit.' }, keep: { text: 'You hold an 8, a 5 and a 9. What do you play on the 5 of hearts?', why: 'Keep the 8 for when you have nothing else: the 5 of clubs works too.' }, choose: { text: 'You play the 8 and keep three hearts. Which suit do you choose?', why: 'Pick the suit you hold the most of, so you can keep playing.' } } },
+      scoring: { title: 'Scoring', summary: 'What the cards left are worth.', steps: { points: { text: 'You are left with an 8, a king and a 3. How many points do you score?', why: 'An 8 is worth 50, face cards and 10 are worth 10, an ace 1 and the rest their number: 50 + 10 + 3.' }, end: { text: 'Whoever runs out of cards wins the hand and the others add up theirs. When someone reaches 100 the match ends and the lowest score wins.' } } },
+    },
     mus: {
       basics: {
         title: 'Cards and rounds',
@@ -686,6 +699,7 @@ const en: LearnCopy = {
   rows: { bank: 'Bank', dealer: 'Dealer', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
     'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Ordinary win', blackjack: 'Blackjack', bust: 'Bust', hit: 'Hit', stand: 'Stand',
+    'suit-hearts': 'Hearts', 'suit-spades': 'Spades', 'suit-clubs': 'Clubs', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
     fold: 'Fold', call: 'Call', raise: 'Raise', check: 'Check', bet: 'Bet', slap: 'Slap!', wait: 'Wait',
@@ -765,6 +779,7 @@ const it: LearnCopy = {
     cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
     sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
     blackjack: { title: 'Blackjack', text: 'Mazzo francese: avvicinarsi a 21 contro il banco.' },
+    ocho: { title: 'Otto matto', text: 'Mazzo francese: stesso seme o numero e uso degli otto.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -952,6 +967,11 @@ const it: LearnCopy = {
       turn: { title: 'Il tuo turno', summary: 'Chiedere o stare.', steps: { hit: { text: 'Con 11 punti conviene chiedere carta.', why: 'Con 11 non puoi sballare con una carta.' }, stand: { text: 'Con 17 puoi stare: il banco chiede fino a 17.', why: 'Stare protegge un totale forte.' } } },
       dealer: { title: 'Il banco', summary: 'Come finisce la mano.', steps: { rules: { text: 'Il banco scopre la carta coperta e chiede fino a 17.' }, result: { text: 'Vince il totale più alto senza sballare. Il pareggio non dà punti.' } } },
     },
+    ocho: {
+      basics: { title: 'Giocare le carte', summary: 'Stesso seme o stesso numero.', steps: { goal: { text: 'Vince la mano chi finisce prima le carte. Al tuo turno giochi una carta sul mazzo o peschi.' }, match: { text: 'In tavola c’è il 5 di cuori. Quale carta puoi giocare?', why: 'Il 5 di fiori ha lo stesso numero della carta in tavola.' }, suit: { text: 'In tavola c’è il 5 di cuori. Quale carta puoi giocare?', why: 'Il 2 di cuori ha lo stesso seme.' } } },
+      eights: { title: 'Gli otto', summary: 'Valgono per qualsiasi seme.', steps: { wild: { text: 'Un 8 si può giocare su qualsiasi carta e chi lo gioca sceglie il seme successivo.' }, keep: { text: 'Hai un 8, un 5 e un 9. Cosa giochi sul 5 di cuori?', why: 'Conviene tenere l’8 per quando non hai altro: anche il 5 di fiori va bene.' }, choose: { text: 'Giochi l’8 e ti restano tre cuori. Che seme scegli?', why: 'Scegli il seme di cui hai più carte per poter continuare a giocare.' } } },
+      scoring: { title: 'I punti', summary: 'Quanto valgono le carte rimaste.', steps: { points: { text: 'Ti restano un 8, un re e un 3. Quanti punti fai?', why: 'L’8 vale 50, le figure e il 10 valgono 10, l’asso 1 e il resto il suo numero: 50 + 10 + 3.' }, end: { text: 'Chi finisce le carte vince la mano e gli altri sommano le loro. Quando qualcuno arriva a 100 la partita finisce e vince chi ha meno punti.' } } },
+    },
     mus: {
       basics: {
         title: 'Carte e fasi',
@@ -1031,6 +1051,7 @@ const it: LearnCopy = {
   rows: { bank: 'Banco', dealer: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
     'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Vittoria normale', blackjack: 'Blackjack', bust: 'Sballo', hit: 'Carta', stand: 'Stai',
+    'suit-hearts': 'Cuori', 'suit-spades': 'Picche', 'suit-clubs': 'Fiori', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
     fold: 'Lascia', call: 'Vedi', raise: 'Rilancia', check: 'Check', bet: 'Punta', slap: 'Schiaffo!', wait: 'Aspetta',
@@ -1110,6 +1131,7 @@ const eu: LearnCopy = {
     cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
     sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
     blackjack: { title: 'Blackjack', text: 'Karta frantsesak: 21era hurbildu bankaren aurka.' },
+    ocho: { title: 'Zortzi eroa', text: 'Karta frantsesak: palu edo zenbaki bera jokatu eta zortziak erabili.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1297,6 +1319,11 @@ const eu: LearnCopy = {
       turn: { title: 'Zure txanda', summary: 'Eskatu edo gelditu.', steps: { hit: { text: '11 punturekin karta eskatzea komeni da.', why: '11rekin ezin zara karta bakarrarekin pasatu.' }, stand: { text: '17rekin gelditu zaitezke: bankak 17ra arte eskatzen du.', why: 'Gelditzeak guztizko ona babesten du.' } } },
       dealer: { title: 'Banka', summary: 'Eskua nola amaitzen den.', steps: { rules: { text: 'Bankak karta estalia erakutsi eta 17ra arte eskatzen du.' }, result: { text: 'Pasatu gabe guztizko handiena duenak irabazten du. Berdinketak ez du punturik ematen.' } } },
     },
+    ocho: {
+      basics: { title: 'Kartak jokatzea', summary: 'Palu bera edo zenbaki bera.', steps: { goal: { text: 'Kartak lehenengo amaitzen dituenak irabazten du eskua. Zure txandan karta bat jokatzen duzu edo hartu egiten duzu.' }, match: { text: 'Mahaian bihotzetako 5a dago. Zein karta jokatu dezakezu?', why: 'Hirustetako 5ak mahaiko kartaren zenbaki bera du.' }, suit: { text: 'Mahaian bihotzetako 5a dago. Zein karta jokatu dezakezu?', why: 'Bihotzetako 2ak palu bera du.' } } },
+      eights: { title: 'Zortziak', summary: 'Edozein palutarako balio dute.', steps: { wild: { text: 'Zortzi bat edozein kartaren gainean jokatu daiteke eta jokatzen duenak aukeratzen du hurrengo palua.' }, keep: { text: 'Zortzi bat, 5 bat eta 9 bat dituzu. Zer jokatzen duzu bihotzetako 5aren gainean?', why: 'Komeni da zortzia gordetzea beste kartarik ez duzunerako: hirustetako 5ak ere balio du.' }, choose: { text: 'Zortzia jokatzen duzu eta hiru bihotz geratzen zaizkizu. Zein palu aukeratzen duzu?', why: 'Aukeratu karta gehien dituzun palua, jokatzen jarraitu ahal izateko.' } } },
+      scoring: { title: 'Puntuak', summary: 'Geratzen diren kartek zenbat balio duten.', steps: { points: { text: 'Zortzi bat, errege bat eta 3 bat geratzen zaizkizu. Zenbat puntu egiten dituzu?', why: 'Zortziak 50 balio du, irudiek eta 10ak 10, batekoak 1 eta gainerakoek beren zenbakia: 50 + 10 + 3.' }, end: { text: 'Kartarik gabe geratzen denak irabazten du eskua eta besteek beren puntuak gehitzen dituzte. Norbaitek 100 lortzean partida amaitzen da eta puntu gutxien dituenak irabazten du.' } } },
+    },
     mus: {
       basics: {
         title: 'Kartak eta jokaldiak',
@@ -1376,6 +1403,7 @@ const eu: LearnCopy = {
   rows: { bank: 'Banka', dealer: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
     'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Garaipen arrunta', blackjack: 'Blackjacka', bust: 'Pasatu', hit: 'Eskatu karta', stand: 'Gelditu',
+    'suit-hearts': 'Bihotzak', 'suit-spades': 'Pikak', 'suit-clubs': 'Hirustak', 'points-63': '63', 'points-13': '13', 'points-61': '61',
     'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',
     fold: 'Erretiratu', call: 'Berdindu', raise: 'Igo', check: 'Pasa', bet: 'Apustu egin', slap: 'Kolpea!', wait: 'Itxaron',

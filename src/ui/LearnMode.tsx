@@ -27,6 +27,7 @@ import { LocalTute } from './LocalTute'
 import { LocalCinquillo } from './LocalCinquillo'
 import { LocalSiete } from './LocalSiete'
 import { LocalBlackjack } from './LocalBlackjack'
+import { LocalOcho } from './LocalOcho'
 import { LocalChinchon } from './LocalChinchon'
 import { LocalPoker } from './LocalPoker'
 import { RatscrewLocal } from './RatscrewLocal'
@@ -44,11 +45,12 @@ const GAME_ROUTES: Record<LearnGame, Route> = {
   cinquillo: { name: 'learn-cinquillo' },
   sieteymedio: { name: 'learn-sieteymedio' },
   blackjack: { name: 'learn-blackjack' },
+  ocho: { name: 'learn-ocho' },
   mus: { name: 'learn-mus' },
   poker: { name: 'learn-poker' },
   ratscrew: { name: 'learn-ratscrew' },
 }
-const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', tute: '♧', cinquillo: '♧', sieteymedio: '♧', blackjack: '♠', mus: '♧', poker: '♠', ratscrew: '✋' }
+const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', tute: '♧', cinquillo: '♧', sieteymedio: '♧', blackjack: '♠', ocho: '♠', mus: '♧', poker: '♠', ratscrew: '✋' }
 
 const isSpanish = (card: AnyCard): card is ChinchonCard => typeof card.suit === 'string' && ['oros', 'copas', 'espadas', 'bastos', 'comodin'].includes(card.suit)
 const nameOf = (card: AnyCard, language: Language) => isSpanish(card) ? cardName(card, language) : americanCardName(card, language)
@@ -140,6 +142,7 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
     return game === 'chinchon' ? <LocalChinchon language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'brisca' ? <LocalBrisca language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'sieteymedio' ? <LocalSiete language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
+      : game === 'ocho' ? <LocalOcho language={language} profile={profile} practice={practice} />
       : game === 'blackjack' ? <LocalBlackjack language={language} profile={profile} practice={practice} />
       : game === 'cinquillo' ? <LocalCinquillo language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'tute' ? <LocalTute language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />

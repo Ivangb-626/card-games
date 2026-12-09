@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -69,6 +69,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'La banca descubre su carta tapada y pide hasta llegar a 17. Si se pasa, ganan quienes no se pasaron.',
       'El blackjack gana 2 puntos; una victoria normal, 1; el empate no suma. Tras 10 manos gana quien más puntos tiene.',
     ],
+    ocho: [
+      'Baraja americana de 52 cartas. Cada jugador recibe 7 cartas (5 si son tres o más) y se vuelve una carta a la mesa.',
+      'En tu turno juegas una carta del mismo palo o del mismo número que la de la mesa. Los 8 valen siempre y eliges el palo que sigue.',
+      'Si no puedes jugar, robas hasta sacar una carta que sirva. Con el mazo vacío se pasa.',
+      'La mano acaba cuando alguien se queda sin cartas; los demás suman las suyas: 8 = 50, figuras y 10 = 10, as = 1 y el resto su número.',
+      'Al llegar alguien a 100 puntos acaba la partida y gana quien menos tiene.',
+    ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
       'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
@@ -135,6 +142,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'When everyone has played, the bank draws while it has less than six and a half.',
       'Beating the bank scores 1 point, and with exactly seven and a half, 2. Ties go to the bank; if the bank busts, everyone who did not bust wins.',
       'After 10 hands (or the chosen number), whoever has the most points wins.',
+    ],
+    ocho: [
+      'American deck of 52 cards. Each player gets 7 cards (5 with three or more) and one card is turned up.',
+      'On your turn, play a card of the same suit or rank as the top card. Eights are always playable and you choose the next suit.',
+      'If you cannot play, draw until you get a playable card. With an empty stock you pass.',
+      'The hand ends when someone runs out of cards; the others add up theirs: 8 = 50, face cards and 10 = 10, ace = 1, the rest their number.',
+      'When someone reaches 100 points the match ends and the lowest score wins.',
     ],
     mus: [
       'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
@@ -210,6 +224,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Battere il banco vale 1 punto, e con sette e mezzo esatto 2. Il pareggio è del banco; se il banco sballa, vincono tutti quelli che non hanno sballato.',
       'Dopo 10 mani (o quelle scelte), vince chi ha più punti.',
     ],
+    ocho: [
+      'Mazzo francese di 52 carte. Ogni giocatore riceve 7 carte (5 se sono tre o più) e si scopre una carta.',
+      'Al tuo turno giochi una carta dello stesso seme o numero di quella in tavola. Gli 8 valgono sempre e scegli il seme successivo.',
+      'Se non puoi giocare, peschi finché esce una carta utile. Con il mazzo vuoto si passa.',
+      'La mano finisce quando qualcuno finisce le carte; gli altri sommano le loro: 8 = 50, figure e 10 = 10, asso = 1 e il resto il suo numero.',
+      'Quando qualcuno arriva a 100 punti la partita finisce e vince chi ha meno punti.',
+    ],
     mus: [
       'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
       'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
@@ -283,6 +304,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Denek jokatu dutenean, bankak karta eskatzen du sei eta erdi baino gutxiago duen bitartean.',
       'Bankari irabazteak puntu 1 ematen du, eta zazpi eta erdi justuarekin, 2. Berdinketa bankarentzat da; banka pasatzen bada, pasatu ez diren guztiek irabazten dute.',
       '10 eskuren ondoren (edo aukeratutakoen ondoren), puntu gehien dituenak irabazten du.',
+    ],
+    ocho: [
+      '52 karta dituen karta frantsesak. Jokalari bakoitzak 7 karta jasotzen ditu (hiru edo gehiago badira, 5) eta karta bat mahaira ateratzen da.',
+      'Zure txandan, mahaiko kartaren palu edo zenbaki bereko karta bat jokatzen duzu. Zortziak beti balio dute eta hurrengo palua zuk aukeratzen duzu.',
+      'Jokatu ezin baduzu, balio duen karta bat atera arte hartzen duzu. Mazoa hutsik badago, pasatu egiten da.',
+      'Eskua norbait kartarik gabe geratzean amaitzen da; besteek beren puntuak gehitzen dituzte: 8 = 50, irudiak eta 10 = 10, batekoa = 1 eta gainerakoak beren zenbakia.',
+      'Norbaitek 100 puntu lortzean partida amaitzen da eta puntu gutxien dituenak irabazten du.',
     ],
     mus: [
       '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',

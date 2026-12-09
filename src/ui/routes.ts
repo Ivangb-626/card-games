@@ -34,9 +34,13 @@ export type StaticRouteName =
   | 'learn-sieteymedio'
   | 'digital-sieteymedio'
   | 'blackjack-local'
+  | 'ocho-local'
   | 'physical-blackjack'
+  | 'physical-ocho'
   | 'learn-blackjack'
+  | 'learn-ocho'
   | 'digital-blackjack'
+  | 'digital-ocho'
   | 'physical-mus'
   | 'learn-mus'
   | 'poker-local'
@@ -86,9 +90,13 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'learn-sieteymedio': 'aprender/siete-y-medio',
   'digital-sieteymedio': 'digital/siete-y-medio',
   'blackjack-local': 'dispositivo/blackjack',
+  'ocho-local': 'dispositivo/ocho-loco',
   'physical-blackjack': 'fisico/blackjack',
+  'physical-ocho': 'fisico/ocho-loco',
   'learn-blackjack': 'aprender/blackjack',
+  'learn-ocho': 'aprender/ocho-loco',
   'digital-blackjack': 'digital/blackjack',
+  'digital-ocho': 'digital/ocho-loco',
   'physical-mus': 'fisico/mus',
   'learn-mus': 'aprender/mus',
   'poker-local': 'dispositivo/poker',

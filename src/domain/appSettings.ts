@@ -25,7 +25,7 @@ export const DECKS = ['spanish', 'english', 'any'] as const
 export type DeckGroup = typeof DECKS[number]
 
 /** Juegos de la aplicación (cada uno es una pantalla). También son los que se pueden marcar como favoritos. */
-export const GAMES = ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute', 'physical-cinquillo', 'physical-sieteymedio', 'physical-mus', 'physical-blackjack', 'physical-poker', 'physical-counter', 'digital', 'digital-brisca', 'digital-escoba', 'digital-tute', 'digital-cinquillo', 'digital-sieteymedio', 'digital-blackjack', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'brisca-local', 'escoba-local', 'tute-local', 'cinquillo-local', 'sieteymedio-local', 'blackjack-local', 'poker-local', 'ratscrew-local'] as const
+export const GAMES = ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute', 'physical-cinquillo', 'physical-sieteymedio', 'physical-mus', 'physical-blackjack', 'physical-ocho', 'physical-poker', 'physical-counter', 'digital', 'digital-brisca', 'digital-escoba', 'digital-tute', 'digital-cinquillo', 'digital-sieteymedio', 'digital-blackjack', 'digital-ocho', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'brisca-local', 'escoba-local', 'tute-local', 'cinquillo-local', 'sieteymedio-local', 'blackjack-local', 'ocho-local', 'poker-local', 'ratscrew-local'] as const
 export type GameId = typeof GAMES[number]
 /** Se mantiene el nombre anterior: los favoritos son juegos. */
 export const FAVORITE_GAMES = GAMES
@@ -40,6 +40,7 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'physical-cinquillo', mode: 'physical', deck: 'spanish' },
   { id: 'physical-sieteymedio', mode: 'physical', deck: 'spanish' },
   { id: 'physical-blackjack', mode: 'physical', deck: 'english' },
+  { id: 'physical-ocho', mode: 'physical', deck: 'english' },
   { id: 'physical-mus', mode: 'physical', deck: 'spanish' },
   { id: 'physical-poker', mode: 'physical', deck: 'english' },
   { id: 'physical-counter', mode: 'physical', deck: 'any' },
@@ -50,6 +51,7 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'digital-cinquillo', mode: 'digital', deck: 'spanish' },
   { id: 'digital-sieteymedio', mode: 'digital', deck: 'spanish' },
   { id: 'digital-blackjack', mode: 'digital', deck: 'english' },
+  { id: 'digital-ocho', mode: 'digital', deck: 'english' },
   { id: 'digital-poker', mode: 'digital', deck: 'english' },
   { id: 'digital-ratscrew', mode: 'digital', deck: 'english' },
   { id: 'chinchon-local', mode: 'local', deck: 'spanish' },
@@ -59,6 +61,7 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'cinquillo-local', mode: 'local', deck: 'spanish' },
   { id: 'sieteymedio-local', mode: 'local', deck: 'spanish' },
   { id: 'blackjack-local', mode: 'local', deck: 'english' },
+  { id: 'ocho-local', mode: 'local', deck: 'english' },
   { id: 'poker-local', mode: 'local', deck: 'english' },
   { id: 'ratscrew-local', mode: 'local', deck: 'english' },
 ]

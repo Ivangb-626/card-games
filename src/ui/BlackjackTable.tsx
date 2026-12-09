@@ -13,16 +13,17 @@ export const blackjackCopy = {
 } as const
 const copy = blackjackCopy
 
-type Props = { view: BlackjackPublicView; hand: PokerCard[]; meId: string; language: Language; onHit: () => void; onStand: () => void; onNextHand: () => void; label: string; actions?: ReactNode }
+type Props = { view: BlackjackPublicView; hand: PokerCard[]; meId: string; language: Language; onHit: () => void; onStand: () => void; onNextHand: () => void; label: string; actions?: ReactNode; top?: ReactNode }
 const Card = ({ card, language }: { card: PokerCard; language: Language }) => <span className="dc-card pk-card" role="img" aria-label={`${card.rank} ${card.suit}`}><AmericanCardFace card={card} /></span>
 
-export function BlackjackTable({ view, hand, meId, language, onHit, onStand, onNextHand, label, actions }: Props) {
+export function BlackjackTable({ view, hand, meId, language, onHit, onStand, onNextHand, label, actions, top }: Props) {
   const t = copy[language]
   const nameOf = (id: string) => view.seats.find((seat) => seat.id === id)?.name ?? '?'
   const myTurn = view.phase === 'playing' && view.activePlayerId === meId
   const winners = view.winners.map(nameOf).join(t.and)
   return <div className="digital-room-panel brisca-table">
     <div className="brisca-head"><div><p className="eyebrow">{t.title} · {label}</p><h1>{t.hand(view.hand)}</h1></div></div>
+    {top}
     <section className="brisca-felt siete-bank" aria-label={t.dealer}>
       <h2>{t.dealer}</h2><div className="siete-cards">{view.dealerHidden > 0 && <span className="dc-card"><CardBack /> </span>}{view.dealerShown.map((card) => <Card key={card.id} card={card} language={language} />)}</div>
       {view.phase !== 'playing' && <p className="brisca-note">{t.total(view.lastHand?.dealerTotal ?? 0)}</p>}

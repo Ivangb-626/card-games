@@ -88,7 +88,7 @@ export function AmericanCardFace({ card }: { card: PokerCard }) {
   )
 }
 
-const SUIT_GLYPHS: Record<PokerSuit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
+export const SUIT_GLYPHS: Record<PokerSuit, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }
 
 const RANK_NAMES: Record<Language, Record<number, string>> = {
   es: { 11: 'Jota', 12: 'Reina', 13: 'Rey', 14: 'As' },
@@ -103,6 +103,8 @@ const SUIT_NAMES: Record<Language, Record<PokerSuit, string>> = {
   it: { spades: 'picche', hearts: 'cuori', diamonds: 'quadri', clubs: 'fiori' },
   eu: { spades: 'pikak', hearts: 'bihotzak', diamonds: 'diamanteak', clubs: 'hirustak' },
 }
+
+export const americanSuitName = (suit: PokerSuit, language: Language): string => SUIT_NAMES[language][suit]
 
 export function americanCardName(card: PokerCard, language: Language): string {
   const rank = RANK_NAMES[language][card.rank] ?? String(card.rank)

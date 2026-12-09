@@ -304,7 +304,7 @@ Juegos nuevos:
 - [x] Mus (baraja española, 4 jugadores por parejas): contador de piedras en Contadores y lecciones en Aprender (Fase 19). Falta la prueba visual en el navegador.
 - [ ] Mus digital (lances, envites y órdagos con bots y en salas).
 - [x] Blackjack (baraja americana, contra la banca): Todo en uno, Salas con código, Contadores y Aprender (Fase 20). Motor compartido, bots, marcador de 10 manos y Edge Function `blackjack-game`.
-- [ ] Ocho loco (baraja americana, 2–6 jugadores).
+- [x] Ocho loco (baraja americana, 2–6 jugadores): Todo en uno, Salas con código, Contadores y Aprender (Fase 21). Motor compartido, bots, marcador por manos hasta 100 y Edge Function `ocho-game`.
 - [ ] Corazones y Picas (baraja americana, 4 jugadores).
 - [ ] Solitario Klondike (baraja americana, 1 jugador).
 - [ ] Gin Rummy (baraja americana, 2 jugadores), aprovechando el motor del Chinchón.
