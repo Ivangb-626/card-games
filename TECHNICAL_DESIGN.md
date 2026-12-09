@@ -324,6 +324,19 @@ Decisiones del 2026-12-07.
 - Idiomas: `Language = 'es' | 'en' | 'it' | 'eu'`. Cada objeto de textos tiene los cuatro bloques y TypeScript avisa si falta alguno. El idioma inicial sale de lo guardado o del navegador (`resolveInitialLanguage`); si no, castellano. El italiano y el euskera los tradujo el agente y están pendientes de revisión nativa.
 - Contador genérico (`src/domain/genericCounter.ts`, `GenericCounter`, ruta `fisico/contador`, grupo de baraja `any`): nombre del juego opcional, 2 o más jugadores, rondas con historial y deshacer la última, objetivo opcional, gana el que más o el que menos puntos y puntos negativos opcionales. Se guarda en el dispositivo y funciona sin conexión.
 
+## Brisca (Fase 14)
+
+Decisiones del 2026-12-08.
+
+- Motor (`src/domain/brisca.ts`), compartido con la Edge Function. El mazo se roba por el principio y su última carta es la de triunfo, boca arriba. Con 3 jugadores se quita el 2 de oros (no vale puntos, así que siguen siendo 120) y el reparto sale exacto. Con 4 hay parejas fijas por asiento (1 y 3, 2 y 4) y se suman sus puntos.
+- Gana la baza el triunfo más alto o, si no hay, la más alta del palo que salió (as, tres, rey, caballo, sota, 7…2). Quien la gana roba primero y sale. La mano la gana el bando que más puntos suma; con empate, nadie. La partida, quien gana antes la mitad más una de `bestOf` manos.
+- Variantes (`BriscaVariants`): `arrastre` (con el mazo acabado hay que asistir y ganar si se puede; sin el palo, fallar con triunfo; con parejas se aplica igual aunque gane el compañero), `sevenSwap` (activado en las clásicas: cambiar el 7 de triunfo por la carta de triunfo mientras quede mazo además de ella), `sixCards`, `bestOf`, dificultad de los bots y temporizador. `legalCardsFor` y `canSwapSevenWith` funcionan con la vista pública más la mano propia, para que el móvil marque lo que se puede jugar.
+- Bot (`briscaBot.ts`): cambia el 7 solo si la carta de triunfo es mejor; al salir, suelta la carta que menos cuesta; al seguir, gana con la más barata del palo, falla con triunfo si la baza vale 10 puntos o más, carga puntos al compañero si va ganando y es el último, y si no, suelta lo que menos cuesta. El fácil juega al azar la mitad de las veces; el difícil, de momento, como el normal. Las pistas de «Aprender» usan su decisión y su motivo.
+- Vista pública: sin mazo ni manos; cuántas cartas tiene cada uno, la carta de triunfo, la baza en curso, la última baza y las bazas ganadas (los puntos solo se ven al acabar la mano).
+- Salas con código: Edge Function `brisca-game` sobre `roomGameServer.ts` y migración `20261208120000_brisca_rooms.sql` (tipo `brisca`, hasta 4 miembros, solo se entra antes de empezar). Expulsar a alguien con la partida empezada pasa su asiento a la máquina hasta el final (`briscaSeatToBot`): quitarlo rompería las parejas y el reparto.
+- Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
+- La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
+
 ## Modo «Aprender» (Fase 12)
 
 Decisiones del 2026-12-08.

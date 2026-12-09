@@ -296,7 +296,7 @@ Comprobaciones manuales (antes repartidas por las Fases 1, 2, 5 y las secciones 
 
 Juegos nuevos:
 
-- [ ] Brisca (baraja española, 2–4 jugadores).
+- [x] Brisca (baraja española, 2–4 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 14).
 - [ ] Tute (baraja española, 2–4 jugadores).
 - [ ] Escoba del 15 (baraja española, 2–4 jugadores).
 - [ ] Cinquillo (baraja española, 3–6 jugadores).
