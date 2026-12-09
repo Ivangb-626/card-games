@@ -314,7 +314,7 @@ Juegos nuevos:
 ### Cuentas y técnica
 
 - [ ] ⚠️ Amigos e invitación a contactos.
-- [ ] ⚠️ Tests de extremo a extremo y monitorización de errores (dependencias nuevas). Hecho (2026-12-09): Playwright (`npm run e2e`) con el Chrome instalado, 9 pruebas de Todo en uno, Contadores y Aprender de los juegos nuevos. Pendiente: monitorización de errores (hace falta elegir servicio y cuenta).
+- [ ] ⚠️ Tests de extremo a extremo y monitorización de errores (dependencias nuevas). Hecho (2026-12-09): Playwright (`npm run e2e`) con el Chrome instalado, 9 pruebas de Todo en uno, Contadores y Aprender de los juegos nuevos. Monitorización de errores con Sentry (proyecto `naipza-frontend`, SDK `@sentry/react`, solo errores y trazas, sin Session Replay ni comentarios por privacidad): activa en local con `VITE_SENTRY_DSN` en `.env.local`, error de prueba confirmado. Pendiente: poner `VITE_SENTRY_DSN` en Vercel, `release` y los source maps de producción (necesitan `SENTRY_AUTH_TOKEN`).
 - [x] ⚠️ Nombre definitivo: Naipza (sustituye a Card Games). Solo cambia el nombre visible; los identificadores técnicos siguen siendo `card-games`.
 
 ## Preguntas abiertas que bloquean inicio

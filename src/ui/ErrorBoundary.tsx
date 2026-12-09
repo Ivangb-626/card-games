@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { clearSavedDigitalRoom } from '../infrastructure/storage/digitalRoomStorage'
 import { isLanguage } from './language'
@@ -48,6 +49,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[Naipza]', error, info.componentStack)
+    Sentry.captureException(error, { contexts: { react: { componentStack: info.componentStack } } })
   }
 
   render() {
