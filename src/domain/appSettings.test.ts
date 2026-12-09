@@ -69,19 +69,19 @@ describe('ordering', () => {
     const order = moveGame(base.gameOrder, 'digital-ratscrew', -1)
     expect(gamesByDeck({ ...base, gameOrder: order }, 'digital')).toEqual([
       { deck: 'spanish', games: ['digital', 'digital-brisca', 'digital-escoba', 'digital-tute', 'digital-cinquillo', 'digital-sieteymedio'] },
-      { deck: 'english', games: ['digital-ratscrew', 'digital-poker'] },
+      { deck: 'english', games: ['digital-blackjack', 'digital-ratscrew', 'digital-poker'] },
     ])
     expect(moveGame(base.gameOrder, 'digital', -1)).toEqual(base.gameOrder)
   })
 
   it('groups the games of a mode by deck in the chosen deck order', () => {
     expect(gamesByDeck({ ...base, deckOrder: ['english', 'spanish'] }, 'physical')).toEqual([
-      { deck: 'english', games: ['physical-poker'] },
+      { deck: 'english', games: ['physical-blackjack', 'physical-poker'] },
       { deck: 'spanish', games: ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute', 'physical-cinquillo', 'physical-sieteymedio', 'physical-mus'] },
     ])
     expect(gamesByDeck(base, 'local')).toEqual([
       { deck: 'spanish', games: ['chinchon-local', 'brisca-local', 'escoba-local', 'tute-local', 'cinquillo-local', 'sieteymedio-local'] },
-      { deck: 'english', games: ['poker-local', 'ratscrew-local'] },
+      { deck: 'english', games: ['blackjack-local', 'poker-local', 'ratscrew-local'] },
     ])
   })
 })

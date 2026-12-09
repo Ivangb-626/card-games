@@ -74,6 +74,7 @@ const es: LearnCopy = {
     tute: { title: 'Tute', text: 'Baraja española: bazas, cantes de 20 y 40 y el arrastre.' },
     cinquillo: { title: 'Cinquillo', text: 'Baraja española: abrir con los cincos y deshacerse antes de las cartas.' },
     sieteymedio: { title: 'Siete y medio', text: 'Baraja española: acercarse a siete y medio sin pasarse, contra la banca.' },
+    blackjack: { title: 'Blackjack', text: 'Baraja americana: acercarse a 21 contra la banca.' },
     mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
@@ -256,6 +257,11 @@ const es: LearnCopy = {
         },
       },
     },
+    blackjack: {
+      basics: { title: 'Valores', summary: 'Ases, figuras y blackjack.', steps: { deck: { text: 'Las cartas del 2 al 10 valen su número, las figuras 10 y el as 1 u 11.' }, ace: { text: 'Un as y un 9 suman 20: el as vale 11 sin pasarse.', why: 'El as puede valer 1 u 11.' }, blackjack: { text: 'As y rey hacen 21 con las dos primeras cartas: es blackjack.', why: 'El blackjack suma 2 puntos.' } } },
+      turn: { title: 'Tu turno', summary: 'Pedir o plantarse.', steps: { hit: { text: 'Con 11 puntos conviene pedir carta para acercarse a 21.', why: 'Con 11 no puedes pasarte con una sola carta.' }, stand: { text: 'Con 17 puedes plantarte: la banca pide hasta 17.', why: 'Plantarse protege un total fuerte.' } } },
+      dealer: { title: 'La banca', summary: 'Cómo termina la mano.', steps: { rules: { text: 'La banca descubre su carta tapada y pide hasta llegar a 17.' }, result: { text: 'Gana quien tenga más puntos sin pasarse. El empate no suma.' } } },
+    },
     mus: {
       basics: {
         title: 'Cartas y lances',
@@ -332,9 +338,9 @@ const es: LearnCopy = {
       },
     },
   },
-  rows: { bank: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
+  rows: { bank: 'Banca', dealer: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
-    'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', hit: 'Pedir carta', stand: 'Plantarse',
+    'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Victoria normal', blackjack: 'Blackjack', bust: 'Te pasas', hit: 'Pedir carta', stand: 'Plantarse',
     'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
     fold: 'Retirarse', call: 'Igualar', raise: 'Subir', check: 'Pasar', bet: 'Apostar', slap: '¡Golpe!', wait: 'Esperar',
@@ -413,6 +419,7 @@ const en: LearnCopy = {
     tute: { title: 'Tute', text: 'Spanish deck: tricks, 20 and 40 declarations and must-follow.' },
     cinquillo: { title: 'Cinquillo', text: 'Spanish deck: open with the fives and get rid of your cards first.' },
     sieteymedio: { title: 'Seven and a half', text: 'Spanish deck: get close to seven and a half without going over, against the bank.' },
+    blackjack: { title: 'Blackjack', text: 'American deck: get close to 21 against the dealer.' },
     mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
@@ -595,6 +602,11 @@ const en: LearnCopy = {
         },
       },
     },
+    blackjack: {
+      basics: { title: 'Values', summary: 'Aces, face cards and blackjack.', steps: { deck: { text: 'Cards 2 to 10 are worth their number, face cards 10 and an ace 1 or 11.' }, ace: { text: 'An ace and a 9 make 20: the ace is worth 11 without going over.', why: 'An ace can be worth 1 or 11.' }, blackjack: { text: 'An ace and a king make 21 with the first two cards: blackjack.', why: 'Blackjack scores 2 points.' } } },
+      turn: { title: 'Your turn', summary: 'Hit or stand.', steps: { hit: { text: 'With 11 points, hit to get closer to 21.', why: 'You cannot bust with one card from 11.' }, stand: { text: 'With 17 you can stand: the dealer hits until 17.', why: 'Standing protects a strong total.' } } },
+      dealer: { title: 'The dealer', summary: 'How the hand ends.', steps: { rules: { text: 'The dealer reveals the hole card and hits until reaching 17.' }, result: { text: 'The highest total without busting wins. A push scores nothing.' } } },
+    },
     mus: {
       basics: {
         title: 'Cards and rounds',
@@ -671,9 +683,9 @@ const en: LearnCopy = {
       },
     },
   },
-  rows: { bank: 'Bank', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
+  rows: { bank: 'Bank', dealer: 'Dealer', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
-    'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', hit: 'Hit', stand: 'Stand',
+    'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Ordinary win', blackjack: 'Blackjack', bust: 'Bust', hit: 'Hit', stand: 'Stand',
     'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
     fold: 'Fold', call: 'Call', raise: 'Raise', check: 'Check', bet: 'Bet', slap: 'Slap!', wait: 'Wait',
@@ -752,6 +764,7 @@ const it: LearnCopy = {
     tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
     cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
     sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
+    blackjack: { title: 'Blackjack', text: 'Mazzo francese: avvicinarsi a 21 contro il banco.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -934,6 +947,11 @@ const it: LearnCopy = {
         },
       },
     },
+    blackjack: {
+      basics: { title: 'Valori', summary: 'Assi, figure e blackjack.', steps: { deck: { text: 'Le carte dal 2 al 10 valgono il numero, le figure 10 e l’asso 1 o 11.' }, ace: { text: 'Un asso e un 9 fanno 20: l’asso vale 11 senza sballare.', why: 'L’asso può valere 1 o 11.' }, blackjack: { text: 'Asso e re fanno 21 con le prime due carte: blackjack.', why: 'Il blackjack vale 2 punti.' } } },
+      turn: { title: 'Il tuo turno', summary: 'Chiedere o stare.', steps: { hit: { text: 'Con 11 punti conviene chiedere carta.', why: 'Con 11 non puoi sballare con una carta.' }, stand: { text: 'Con 17 puoi stare: il banco chiede fino a 17.', why: 'Stare protegge un totale forte.' } } },
+      dealer: { title: 'Il banco', summary: 'Come finisce la mano.', steps: { rules: { text: 'Il banco scopre la carta coperta e chiede fino a 17.' }, result: { text: 'Vince il totale più alto senza sballare. Il pareggio non dà punti.' } } },
+    },
     mus: {
       basics: {
         title: 'Carte e fasi',
@@ -1010,9 +1028,9 @@ const it: LearnCopy = {
       },
     },
   },
-  rows: { bank: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
+  rows: { bank: 'Banco', dealer: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
-    'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', hit: 'Carta', stand: 'Stai',
+    'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Vittoria normale', blackjack: 'Blackjack', bust: 'Sballo', hit: 'Carta', stand: 'Stai',
     'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
     fold: 'Lascia', call: 'Vedi', raise: 'Rilancia', check: 'Check', bet: 'Punta', slap: 'Schiaffo!', wait: 'Aspetta',
@@ -1091,6 +1109,7 @@ const eu: LearnCopy = {
     tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
     cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
     sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
+    blackjack: { title: 'Blackjack', text: 'Karta frantsesak: 21era hurbildu bankaren aurka.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1273,6 +1292,11 @@ const eu: LearnCopy = {
         },
       },
     },
+    blackjack: {
+      basics: { title: 'Balioak', summary: 'Batekoak, irudiak eta blackjacka.', steps: { deck: { text: '2tik 10era beren zenbakia dute, irudiek 10 eta batekoak 1 edo 11.' }, ace: { text: 'Bateko batek eta 9 batek 20 egiten dute: batekoak 11 balio du pasatu gabe.', why: 'Batekoak 1 edo 11 izan daitezke.' }, blackjack: { text: 'Batekoak eta erregeak 21 egiten dute lehen bi kartekin: blackjacka.', why: 'Blackjackak 2 puntu ematen ditu.' } } },
+      turn: { title: 'Zure txanda', summary: 'Eskatu edo gelditu.', steps: { hit: { text: '11 punturekin karta eskatzea komeni da.', why: '11rekin ezin zara karta bakarrarekin pasatu.' }, stand: { text: '17rekin gelditu zaitezke: bankak 17ra arte eskatzen du.', why: 'Gelditzeak guztizko ona babesten du.' } } },
+      dealer: { title: 'Banka', summary: 'Eskua nola amaitzen den.', steps: { rules: { text: 'Bankak karta estalia erakutsi eta 17ra arte eskatzen du.' }, result: { text: 'Pasatu gabe guztizko handiena duenak irabazten du. Berdinketak ez du punturik ematen.' } } },
+    },
     mus: {
       basics: {
         title: 'Kartak eta jokaldiak',
@@ -1349,9 +1373,9 @@ const eu: LearnCopy = {
       },
     },
   },
-  rows: { bank: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
+  rows: { bank: 'Banka', dealer: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
-    'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', hit: 'Eskatu karta', stand: 'Gelditu',
+    'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Garaipen arrunta', blackjack: 'Blackjacka', bust: 'Pasatu', hit: 'Eskatu karta', stand: 'Gelditu',
     'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',
     fold: 'Erretiratu', call: 'Berdindu', raise: 'Igo', check: 'Pasa', bet: 'Apustu egin', slap: 'Kolpea!', wait: 'Itxaron',

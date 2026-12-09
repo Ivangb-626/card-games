@@ -75,6 +75,18 @@ import {
 } from './sieteYMedio.ts'
 import { nextSieteBotAction } from './sieteYMedioBot.ts'
 import {
+  applyBlackjackAction,
+  blackjackPublicView,
+  BLACKJACK_MAX_PLAYERS,
+  BLACKJACK_MIN_PLAYERS,
+  nextBlackjackBotMove,
+  startBlackjack,
+  type BlackjackAction,
+  type BlackjackError,
+  type BlackjackPublicView,
+  type BlackjackState,
+} from './blackjack.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -503,6 +515,36 @@ export const sieteEngine: GameEngine<SieteState, SieteAction, SietePublicView, S
     const move = nextSieteBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
+}
+
+// Blackjack
+
+const blackjackTurnKey = (state: BlackjackState) => state.phase === 'playing'
+  ? `${state.hand}-${state.activePlayerId}-${state.hands[state.activePlayerId]?.length ?? 0}`
+  : null
+
+export const blackjackEngine: GameEngine<BlackjackState, BlackjackAction, BlackjackPublicView, import('./pokerCards.ts').PokerCard[], BlackjackError, Record<string, never>> = {
+  game: 'blackjack',
+  minPlayers: BLACKJACK_MIN_PLAYERS,
+  maxPlayers: BLACKJACK_MAX_PLAYERS,
+  start: (seats, _setup, context) => {
+    const started = startBlackjack(seats, context.random)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, blackjackTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyBlackjackAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, blackjackTurnKey, context.now) } : result
+  },
+  publicView: blackjackPublicView,
+  privateHands: (state) => state.hands,
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.scores[seat.id] ?? 0, out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, _context, autoPlay) => nextBlackjackBotMove(state, autoPlay),
 }
 
 // Marcadores de Contadores

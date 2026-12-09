@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -61,6 +61,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Cuando todos han jugado, la banca pide carta mientras tenga menos de seis y medio.',
       'Ganar a la banca da 1 punto y hacerlo con siete y medio justo, 2. El empate es para la banca; si la banca se pasa, ganan todos los que no se pasaron.',
       'Tras 10 manos (o las elegidas), gana quien más puntos suma.',
+    ],
+    blackjack: [
+      'Baraja americana de 52 cartas. Cada jugador recibe dos cartas y la banca recibe dos, una tapada.',
+      'Las cartas del 2 al 10 valen su número, las figuras 10 y el as 1 u 11. El objetivo es acercarse a 21 sin pasarse.',
+      'Por turnos puedes pedir carta o plantarte. Con 21 en las dos primeras cartas tienes blackjack.',
+      'La banca descubre su carta tapada y pide hasta llegar a 17. Si se pasa, ganan quienes no se pasaron.',
+      'El blackjack gana 2 puntos; una victoria normal, 1; el empate no suma. Tras 10 manos gana quien más puntos tiene.',
     ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
@@ -136,6 +143,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Points are counted with stones; each amarraco is worth 5. A game goes to whoever reaches 40 (or 30) first or wins an órdago.',
       'The match is best of 3 games. The counter only keeps score: dealing and betting happen at the table.',
     ],
+    blackjack: [
+      '52-card American deck. Each player gets two cards and the dealer gets two, one face down.',
+      'Cards 2 to 10 are worth their number, face cards 10, and an ace 1 or 11. Get as close to 21 as possible without going over.',
+      'On your turn you can hit or stand. 21 in the first two cards is blackjack.',
+      'The dealer reveals the hole card and hits until reaching 17. If the dealer busts, every player who did not bust wins.',
+      'Blackjack scores 2 points, a normal win 1, and a push scores 0. After 10 hands, the highest score wins.',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -203,6 +217,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'I punti si contano con le pietre; ogni amarraco vale 5. Vince il gioco chi arriva prima a 40 (o 30) o vince un órdago.',
       'La partita è al meglio di 3 giochi. Il segnapunti segna soltanto: la distribuzione e le puntate si fanno al tavolo.',
     ],
+    blackjack: [
+      'Mazzo francese da 52 carte. Ogni giocatore riceve due carte e il banco due, una coperta.',
+      'Le carte dal 2 al 10 valgono il loro numero, le figure 10 e l’asso 1 o 11. Bisogna avvicinarsi a 21 senza sballare.',
+      'A turno si chiede carta o si sta. 21 con le prime due carte è blackjack.',
+      'Il banco scopre la carta coperta e chiede fino a 17. Se sballa, vincono i giocatori che non hanno sballato.',
+      'Il blackjack vale 2 punti, una vittoria normale 1 e il pareggio 0. Dopo 10 mani vince chi ha più punti.',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -269,6 +290,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Jokorako, irudiek eta hirukoek 10 balio dute, batekoek eta bikoek 1 eta gainerakoek beren zenbakia; 31 edo gehiagorekin jokoa dago.',
       'Tantoak harriekin zenbatzen dira; hamarreko bakoitzak 5 balio du. Jokoa lehenik 40ra (edo 30era) iristen denarena edo hordagoa irabazten duenarena da.',
       'Partida 3 jokotik onena da. Kontagailuak idatzi besterik ez du egiten: banaketa eta enbidoak mahaian egiten dira.',
+    ],
+    blackjack: [
+      '52 kartako sorta frantsesa. Jokalari bakoitzak bi karta jasotzen ditu eta bankak bi, bat estalita.',
+      '2tik 10era bere zenbakia dute, irudiek 10 eta batekoak 1 edo 11. 21era hurbildu behar da pasatu gabe.',
+      'Txandan, eskatu karta edo gelditu. Lehen bi kartekin 21 egitea blackjack da.',
+      'Bankak karta estalia erakutsi eta 17ra iritsi arte eskatzen du. Pasatzen bada, pasatu ez diren jokalariek irabazten dute.',
+      'Blackjackak 2 puntu ematen ditu, garaipen arruntak 1 eta berdinketak 0. 10 eskuren ondoren puntu gehien duenak irabazten du.',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

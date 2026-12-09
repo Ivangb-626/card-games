@@ -5,9 +5,9 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'mus' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'mus', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'blackjack', 'mus', 'poker', 'ratscrew']
 
 /** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute, el Cinquillo, el Siete y medio y el Mus, y americanas en el póker y el Egyptian Ratscrew. */
 export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus' ? ChinchonCard : PokerCard
@@ -67,7 +67,7 @@ const pick = <C extends { id: string }>(card: C): LessonChoice<C> => ({ id: card
 const SUITS: Record<string, PokerSuit> = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' }
 const RANKS: Record<string, PokerRank> = { A: 14, K: 13, Q: 12, J: 11, T: 10, 9: 9, 8: 8, 7: 7, 6: 6, 5: 5, 4: 4, 3: 3, 2: 2 }
 /** Cartas americanas en notación corta: `As Kh Td` es as de picas, rey de corazones y diez de diamantes. */
-const am = (cards: string): PokerCard[] => cards.split(' ').map((code) => pokerCard(RANKS[code[0]], SUITS[code[1]]))
+const am = (cards: string): PokerCard[] => cards.split(' ').map((code) => { const rankCode = code.length === 3 ? code.slice(0, 2) : code[0]; return pokerCard(RANKS[rankCode], SUITS[code[code.length - 1]]) })
 
 const turnHand = [sp('oros', 1), sp('oros', 2), sp('copas', 5), sp('copas', 6), sp('espadas', 12), sp('bastos', 3), sp('bastos', 11)]
 const discardHand = [sp('copas', 5), sp('copas', 6), sp('copas', 7), sp('oros', 1), sp('espadas', 1), sp('bastos', 1), sp('oros', 12), sp('espadas', 6)]
@@ -400,6 +400,22 @@ const MUS_LESSONS: Lesson<ChinchonCard>[] = [
   },
 ]
 
+const BLACKJACK_LESSONS: Lesson<PokerCard>[] = [
+  { id: 'basics', steps: [
+    { id: 'deck', rows: [{ id: 'deck', cards: am('As Kh 7d 2c') }], choices: [] },
+    { id: 'ace', rule: 'strategy', rows: [{ id: 'hand', cards: am('As 9h') }], choices: [{ id: 'total-10' }, { id: 'total-20' }, { id: 'total-21' }], answer: 'total-20' },
+    { id: 'blackjack', rule: 'strategy', rows: [{ id: 'hand', cards: am('As Kh') }], choices: [{ id: 'ordinary' }, { id: 'blackjack' }, { id: 'bust' }], answer: 'blackjack' },
+  ] },
+  { id: 'turn', steps: [
+    { id: 'hit', rule: 'strategy', rows: [{ id: 'hand', cards: am('8s 3h') }], choices: [{ id: 'hit' }, { id: 'stand' }], answer: 'hit' },
+    { id: 'stand', rule: 'strategy', rows: [{ id: 'hand', cards: am('Ts 7h') }], choices: [{ id: 'hit' }, { id: 'stand' }], answer: 'stand' },
+  ] },
+  { id: 'dealer', steps: [
+    { id: 'rules', rows: [{ id: 'dealer', cards: am('9s 7h') }], choices: [] },
+    { id: 'result', rows: [], choices: [] },
+  ] },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
   brisca: BRISCA_LESSONS,
@@ -407,6 +423,7 @@ export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   tute: TUTE_LESSONS,
   cinquillo: CINQUILLO_LESSONS,
   sieteymedio: SIETE_LESSONS,
+  blackjack: BLACKJACK_LESSONS,
   mus: MUS_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,

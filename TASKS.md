@@ -303,7 +303,7 @@ Juegos nuevos:
 - [x] Siete y medio (baraja española, contra la banca de la máquina): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 18). Falta la prueba visual en el navegador.
 - [x] Mus (baraja española, 4 jugadores por parejas): contador de piedras en Contadores y lecciones en Aprender (Fase 19). Falta la prueba visual en el navegador.
 - [ ] Mus digital (lances, envites y órdagos con bots y en salas).
-- [ ] Blackjack (baraja americana, contra la banca).
+- [x] Blackjack (baraja americana, contra la banca): Todo en uno, Salas con código, Contadores y Aprender (Fase 20). Motor compartido, bots, marcador de 10 manos y Edge Function `blackjack-game`.
 - [ ] Ocho loco (baraja americana, 2–6 jugadores).
 - [ ] Corazones y Picas (baraja americana, 4 jugadores).
 - [ ] Solitario Klondike (baraja americana, 1 jugador).

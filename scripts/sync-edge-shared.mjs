@@ -25,6 +25,7 @@ export const SHARED_DOMAIN_FILES = [
   'cinquilloBot.ts',
   'sieteYMedio.ts',
   'sieteYMedioBot.ts',
+  'blackjack.ts',
   'gameEngine.ts',
   'engines.ts',
   'variants.ts',

@@ -38,6 +38,7 @@ import { DigitalEscobaRoom } from './ui/DigitalEscobaRoom'
 import { DigitalTuteRoom } from './ui/DigitalTuteRoom'
 import { DigitalCinquilloRoom } from './ui/DigitalCinquilloRoom'
 import { DigitalSieteRoom } from './ui/DigitalSieteRoom'
+import { DigitalBlackjackRoom } from './ui/DigitalBlackjackRoom'
 import { RatscrewLocal } from './ui/RatscrewLocal'
 import { LocalBrisca } from './ui/LocalBrisca'
 import { BriscaCounter } from './ui/BriscaCounter'
@@ -49,6 +50,8 @@ import { LocalCinquillo } from './ui/LocalCinquillo'
 import { CinquilloCounter } from './ui/CinquilloCounter'
 import { LocalSiete } from './ui/LocalSiete'
 import { SieteCounter } from './ui/SieteCounter'
+import { LocalBlackjack } from './ui/LocalBlackjack'
+import { BlackjackCounter } from './ui/BlackjackCounter'
 import { MusCounter } from './ui/MusCounter'
 import { LocalChinchon } from './ui/LocalChinchon'
 import { LocalPoker } from './ui/LocalPoker'
@@ -873,10 +876,11 @@ function App() {
     : digitalRoom?.gameType === 'escoba' ? 'digital-escoba'
     : digitalRoom?.gameType === 'tute' ? 'digital-tute'
     : digitalRoom?.gameType === 'cinquillo' ? 'digital-cinquillo'
-    : digitalRoom?.gameType === 'sieteymedio' ? 'digital-sieteymedio' : 'digital'
+    : digitalRoom?.gameType === 'sieteymedio' ? 'digital-sieteymedio'
+    : digitalRoom?.gameType === 'blackjack' ? 'digital-blackjack' : 'digital'
   const view: View = route.name === 'room' ? roomView : route.name
-  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew' || view === 'digital-brisca' || view === 'digital-escoba' || view === 'digital-tute' || view === 'digital-cinquillo' || view === 'digital-sieteymedio' || view === 'physical-poker-room'
-  const digitalGameType = view === 'digital-poker' || view === 'physical-poker-room' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : view === 'digital-brisca' ? 'brisca' : view === 'digital-escoba' ? 'escoba' : view === 'digital-tute' ? 'tute' : view === 'digital-cinquillo' ? 'cinquillo' : view === 'digital-sieteymedio' ? 'sieteymedio' : 'chinchon'
+  const digitalView = view === 'digital' || view === 'digital-poker' || view === 'digital-ratscrew' || view === 'digital-brisca' || view === 'digital-escoba' || view === 'digital-tute' || view === 'digital-cinquillo' || view === 'digital-sieteymedio' || view === 'digital-blackjack' || view === 'physical-poker-room'
+  const digitalGameType = view === 'digital-poker' || view === 'physical-poker-room' ? 'poker' : view === 'digital-ratscrew' ? 'ratscrew' : view === 'digital-brisca' ? 'brisca' : view === 'digital-escoba' ? 'escoba' : view === 'digital-tute' ? 'tute' : view === 'digital-cinquillo' ? 'cinquillo' : view === 'digital-sieteymedio' ? 'sieteymedio' : view === 'digital-blackjack' ? 'blackjack' : 'chinchon'
   // Sala de póker con cartas reales: se crea desde el modo físico.
   const physicalPokerEntry = view === 'physical-poker-room'
   const mainRef = useRef<HTMLElement>(null)
@@ -944,9 +948,13 @@ function App() {
       'digital-tute': `Tute · ${t.digital}`,
       'digital-cinquillo': `Cinquillo · ${t.digital}`,
       'digital-sieteymedio': `${gameCopy[language].games['digital-sieteymedio'].title} · ${t.digital}`,
+      'digital-blackjack': `${gameCopy[language].games['digital-blackjack'].title} · ${t.digital}`,
       'sieteymedio-local': `${gameCopy[language].games['sieteymedio-local'].title} · ${t.local}`,
+      'blackjack-local': `${gameCopy[language].games['blackjack-local'].title} · ${t.local}`,
       'physical-sieteymedio': `${gameCopy[language].games['physical-sieteymedio'].title} · ${t.physical}`,
+      'physical-blackjack': `${gameCopy[language].games['physical-blackjack'].title} · ${t.physical}`,
       'learn-sieteymedio': `${gameCopy[language].games['sieteymedio-local'].title} · ${learnCopy[language].title}`,
+      'learn-blackjack': `${gameCopy[language].games['blackjack-local'].title} · ${learnCopy[language].title}`,
       'physical-mus': `${gameCopy[language].games['physical-mus'].title} · ${t.physical}`,
       'learn-mus': `${gameCopy[language].games['physical-mus'].title} · ${learnCopy[language].title}`,
       'cinquillo-local': `Cinquillo · ${t.local}`,
@@ -1051,7 +1059,8 @@ function App() {
       : route.name === 'digital-escoba' ? 'escoba'
       : route.name === 'digital-tute' ? 'tute'
       : route.name === 'digital-cinquillo' ? 'cinquillo'
-      : route.name === 'digital-sieteymedio' ? 'sieteymedio' : null
+      : route.name === 'digital-sieteymedio' ? 'sieteymedio'
+      : route.name === 'digital-blackjack' ? 'blackjack' : null
     // El póker con cartas reales y el digital son salas distintas.
     const samePokerKind = roomGame !== 'poker' || (digitalRoom?.physical === true) === (route.name === 'physical-poker-room')
     if (digitalRoom && routeGame === roomGame && samePokerKind) goTo({ name: 'room', code: digitalRoom.code }, { replace: true })
@@ -1333,7 +1342,7 @@ function App() {
     setDigitalRoom(null)
     clearSavedDigitalRoom()
     // Desde la sala se vuelve a la entrada del modo digital sin dejar la sala en el historial.
-    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' || target === 'digital-brisca' || target === 'digital-escoba' || target === 'digital-tute' || target === 'digital-cinquillo' || target === 'digital-sieteymedio' || target === 'physical-poker-room' })
+    goTo({ name: target }, { replace: target === 'digital' || target === 'digital-poker' || target === 'digital-ratscrew' || target === 'digital-brisca' || target === 'digital-escoba' || target === 'digital-tute' || target === 'digital-cinquillo' || target === 'digital-sieteymedio' || target === 'digital-blackjack' || target === 'physical-poker-room' })
   }
 
   const roomError = (error: RoomRepositoryError, detail: string | undefined, fallback: string): DigitalError => {
@@ -1496,10 +1505,10 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({
-                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-mus' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
+                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-blackjack' || view === 'physical-mus' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
-                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'escoba-local' || view === 'tute-local' || view === 'cinquillo-local' || view === 'sieteymedio-local' || view === 'poker-local' ? 'local-games'
-                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
+                    : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'escoba-local' || view === 'tute-local' || view === 'cinquillo-local' || view === 'sieteymedio-local' || view === 'blackjack-local' || view === 'poker-local' ? 'local-games'
+                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
                     : digitalView ? 'digital-games' : 'home',
                 })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn' ? t.back : t.backToMode}</span></a>
@@ -1614,8 +1623,8 @@ function App() {
               </>
             ) : view === 'learn' ? (
               <LearnHub language={language} linkProps={linkProps} />
-            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
-              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-mus' ? 'mus' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
+            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-blackjack' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
+              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-blackjack' ? 'blackjack' : view === 'learn-mus' ? 'mus' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
             ) : view === 'learn-gallery' ? (
               <CardGallery language={language} />
             ) : view === 'brisca-local' ? (
@@ -1663,6 +1672,10 @@ function App() {
               />
             ) : view === 'physical-sieteymedio' ? (
               <SieteCounter language={language} defaultName={accountProfile?.displayName} />
+            ) : view === 'blackjack-local' ? (
+              <LocalBlackjack language={language} profile={accountProfile} />
+            ) : view === 'physical-blackjack' ? (
+              <BlackjackCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'physical-mus' ? (
               <MusCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'chinchon-local' ? (
@@ -2015,6 +2028,15 @@ function App() {
                     onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
                     signedIn={signedIn}
                   />
+              ) : showingRoom && digitalRoom?.gameType === 'blackjack' ? (
+                  <DigitalBlackjackRoom
+                    room={digitalRoom}
+                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
+                    language={language}
+                    onLeave={() => leaveDigitalRoom('digital-blackjack')}
+                    onRoomChange={setDigitalRoom}
+                    signedIn={signedIn}
+                  />
               ) : showingRoom && digitalRoom?.gameType === 'cinquillo' ? (
                   <DigitalCinquilloRoom
                     room={digitalRoom}
@@ -2074,9 +2096,9 @@ function App() {
                   />
               ) : (
                   <div className="digital-room-panel">
-                    <p className="eyebrow">{physicalPokerEntry ? `01 · ${t.physical}` : `02 · ${t.digital}`}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : digitalGameType === 'brisca' ? gameCopy[language].games['digital-brisca'].title : digitalGameType === 'escoba' ? gameCopy[language].games['digital-escoba'].title : digitalGameType === 'tute' ? 'Tute' : digitalGameType === 'cinquillo' ? 'Cinquillo' : digitalGameType === 'sieteymedio' ? gameCopy[language].games['digital-sieteymedio'].title : 'Chinchón'}`}</p>
+                    <p className="eyebrow">{physicalPokerEntry ? `01 · ${t.physical}` : `02 · ${t.digital}`}{routeRoomCode ? '' : ` · ${digitalGameType === 'poker' ? t.pokerTitle : digitalGameType === 'ratscrew' ? t.ratscrewTitle : digitalGameType === 'brisca' ? gameCopy[language].games['digital-brisca'].title : digitalGameType === 'escoba' ? gameCopy[language].games['digital-escoba'].title : digitalGameType === 'tute' ? 'Tute' : digitalGameType === 'cinquillo' ? 'Cinquillo' : digitalGameType === 'sieteymedio' ? gameCopy[language].games['digital-sieteymedio'].title : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].title : 'Chinchón'}`}</p>
                     <h1>{physicalPokerEntry ? t.pokerRoomTitle : t.digitalEntryTitle}</h1>
-                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : physicalPokerEntry ? t.pokerPhysicalEntryIntro : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : digitalGameType === 'brisca' ? t.briscaEntryIntro : digitalGameType === 'escoba' ? t.escobaEntryIntro : digitalGameType === 'tute' ? t.tuteEntryIntro : digitalGameType === 'cinquillo' ? t.cinquilloEntryIntro : digitalGameType === 'sieteymedio' ? t.sieteEntryIntro : t.digitalEntryIntro}</p>
+                    <p>{routeRoomCode ? t.inviteIntro(routeRoomCode) : physicalPokerEntry ? t.pokerPhysicalEntryIntro : digitalGameType === 'poker' ? t.pokerEntryIntro : digitalGameType === 'ratscrew' ? t.ratscrewEntryIntro : digitalGameType === 'brisca' ? t.briscaEntryIntro : digitalGameType === 'escoba' ? t.escobaEntryIntro : digitalGameType === 'tute' ? t.tuteEntryIntro : digitalGameType === 'cinquillo' ? t.cinquilloEntryIntro : digitalGameType === 'sieteymedio' ? t.sieteEntryIntro : digitalGameType === 'blackjack' ? gameCopy[language].games['digital-blackjack'].text : t.digitalEntryIntro}</p>
                     {!routeRoomCode && <HowToPlay game={digitalGameType} language={language} />}
                     {!supabaseConfiguration.ok && (
                       <p className="room-config-error" role="alert">{t.supabaseMissing}</p>
