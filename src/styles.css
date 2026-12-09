@@ -1451,3 +1451,16 @@ a.button.primary { color: #17191f; }
 .tute-songs { flex-basis: 100%; }
 .tute-sing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tute-sing .brisca-note { flex-basis: 100%; }
+
+/* Cinquillo (Fase 17): una línea por palo */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cinquillo-felt { flex-direction: column; align-items: stretch; gap: 10px; }
+.cinquillo-line { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.cinquillo-suit { display: inline-flex; flex: none; width: 28px; justify-content: center; }
+.cinquillo-suit .suit-icon { width: 22px; height: 22px; }
+.cinquillo-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+.cinquillo-cards .dc-card { width: 40px; height: 58px; }
+.cinquillo-line .brisca-note { margin: 0; }
+@media (max-width: 560px) {
+  .cinquillo-cards .dc-card { width: 30px; height: 44px; }
+}

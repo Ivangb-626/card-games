@@ -4,6 +4,8 @@ import { chooseBriscaPlay } from './briscaBot'
 import { captureOptions, escobaValue, startEscoba, sumOf, type EscobaState } from './escoba'
 import { chooseEscobaPlay } from './escobaBot'
 import { legalCardsFor, songPoints } from './tute'
+import { emptyTable, legalCinquilloCards, placeCard, startCinquillo, type CinquilloState } from './cinquillo'
+import { chooseCinquilloPlay } from './cinquilloBot'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -187,6 +189,22 @@ describe('tute lessons', () => {
       if (step.rule === 'tute-follow') {
         const trick = rowOf(step, 'trick').map((card) => ({ playerId: 'rival', card }))
         expect(legalCardsFor(handOf(step), { trick, trumpSuit: trump, deckCount: 0 }).map((card) => card.id)).toEqual([step.answer])
+      }
+    }
+  })
+})
+
+describe('cinquillo lessons', () => {
+  it('agree with the Cinquillo rules and the bot', () => {
+    for (const step of LESSONS.cinquillo.flatMap((lesson) => lesson.steps)) {
+      if (!step.rule) continue
+      const table = rowOf(step, 'table').reduce(placeCard, emptyTable())
+      if (step.rule === 'cinquillo-legal') expect(legalCinquilloCards(handOf(step), table).map((card) => card.id)).toEqual([step.answer])
+      if (step.rule === 'cinquillo-bot') {
+        const started = startCinquillo([{ id: 'me', name: 'Yo' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], () => 0.3)
+        if (!started.ok) throw new Error(started.error)
+        const state: CinquilloState = { ...started.state, hands: { me: handOf(step), b: [], c: [] }, table, activePlayerId: 'me' }
+        expect(chooseCinquilloPlay(state, 'me')?.card?.id).toBe(step.answer)
       }
     }
   })

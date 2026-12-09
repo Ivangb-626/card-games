@@ -57,6 +57,8 @@ export type LearnCopy = {
     escoba: (type: EscobaHintType, card: string, captured: string) => string
     tuteSing: (suit: string, points: number) => string
     tuteTute: string
+    cinquillo: (type: 'only-option' | 'unlock' | 'safe', card: string) => string
+    cinquilloPass: string
   }
 }
 
@@ -69,6 +71,7 @@ const es: LearnCopy = {
     brisca: { title: 'Brisca', text: 'Baraja española: bazas, triunfo y cuándo gastar las cartas buenas.' },
     escoba: { title: 'Escoba', text: 'Baraja española: sumar 15, hacer escobas y contar los puntos.' },
     tute: { title: 'Tute', text: 'Baraja española: bazas, cantes de 20 y 40 y el arrastre.' },
+    cinquillo: { title: 'Cinquillo', text: 'Baraja española: abrir con los cincos y deshacerse antes de las cartas.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -196,6 +199,33 @@ const es: LearnCopy = {
         },
       },
     },
+    cinquillo: {
+      basics: {
+        title: 'Cómo empieza',
+        summary: 'Los cincos y la primera carta.',
+        steps: {
+          deck: { text: 'Se reparten todas las cartas. Cada palo se juega en una línea que empieza por su 5 y crece hacia abajo (4, 3, 2, as) y hacia arriba (6, 7, sota, caballo, rey).' },
+          first: { text: 'La mesa está vacía. ¿Con qué carta se empieza?', why: 'Siempre empieza el 5 de oros, y lo pone quien lo tiene.' },
+        },
+      },
+      lines: {
+        title: 'Construir las líneas',
+        summary: 'Cartas seguidas y nuevos palos.',
+        steps: {
+          next: { text: 'En oros hay del 4 al 6. ¿Qué carta puedes poner?', why: 'El 7 de oros sigue al 6. El 2 tendría que ir después del 3, y copas aún no se ha abierto.' },
+          open: { text: 'Solo está el 5 de oros. ¿Qué carta puedes poner?', why: 'Un palo nuevo se abre con su 5: el 5 de copas. El 4 de copas tendrá que esperar.' },
+          jump: { text: 'En oros hay del 5 al 7. ¿Qué va después del 7?', why: 'Después del 7 va la sota; luego el caballo y el rey.' },
+        },
+      },
+      strategy: {
+        title: 'Estrategia',
+        summary: 'Qué carta poner y cómo se puntúa.',
+        steps: {
+          unlock: { text: 'Puedes poner el 7 de oros o el 5 de copas, y tienes también el 4 de copas. ¿Qué pones?', why: 'El 5 de copas te deja poner después tu 4 de copas. El 7 de oros solo ayuda a los demás.' },
+          points: { text: 'Si puedes poner carta, tienes que hacerlo; si no, pasas. La mano acaba cuando alguien se queda sin cartas, y los demás suman una por cada carta que les queda. Cuando alguien llega a 25, gana la partida quien menos puntos tiene.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cartas y mesa',
@@ -305,6 +335,12 @@ const es: LearnCopy = {
     })[type],
     tuteSing: (suit, points) => `Acabas de ganar la baza: canta las ${points} en ${suit}.`,
     tuteTute: '¡Tienes tute! Cántalo y ganas la mano.',
+    cinquillo: (type, card) => ({
+      'only-option': `Solo puedes poner ${card}.`,
+      unlock: `Pon ${card}: te deja jugar después otras cartas tuyas.`,
+      safe: `Pon ${card}: es la que menos camino abre a los demás.`,
+    })[type],
+    cinquilloPass: 'No tienes ninguna carta que poner: pasa.',
   },
 }
 
@@ -317,6 +353,7 @@ const en: LearnCopy = {
     brisca: { title: 'Brisca', text: 'Spanish deck: tricks, trumps and when to spend your good cards.' },
     escoba: { title: 'Escoba', text: 'Spanish deck: making 15, sweeps and counting the points.' },
     tute: { title: 'Tute', text: 'Spanish deck: tricks, 20 and 40 declarations and must-follow.' },
+    cinquillo: { title: 'Cinquillo', text: 'Spanish deck: open with the fives and get rid of your cards first.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -444,6 +481,33 @@ const en: LearnCopy = {
         },
       },
     },
+    cinquillo: {
+      basics: {
+        title: 'How it starts',
+        summary: 'The fives and the first card.',
+        steps: {
+          deck: { text: 'All the cards are dealt. Each suit is played in a line that starts with its 5 and grows down (4, 3, 2, ace) and up (6, 7, jack, knight, king).' },
+          first: { text: 'The table is empty. Which card starts?', why: 'The 5 of coins always starts, played by whoever holds it.' },
+        },
+      },
+      lines: {
+        title: 'Building the lines',
+        summary: 'Cards in sequence and new suits.',
+        steps: {
+          next: { text: 'Coins go from 4 to 6. Which card can you place?', why: 'The 7 of coins follows the 6. The 2 would have to come after the 3, and cups is not open yet.' },
+          open: { text: 'Only the 5 of coins is down. Which card can you place?', why: 'A new suit opens with its 5: the 5 of cups. The 4 of cups has to wait.' },
+          jump: { text: 'Coins go from 5 to 7. What comes after the 7?', why: 'After the 7 comes the jack; then the knight and the king.' },
+        },
+      },
+      strategy: {
+        title: 'Strategy',
+        summary: 'Which card to place and how scoring works.',
+        steps: {
+          unlock: { text: 'You can place the 7 of coins or the 5 of cups, and you also hold the 4 of cups. What do you place?', why: 'The 5 of cups lets you place your 4 of cups later. The 7 of coins only helps the others.' },
+          points: { text: 'If you can place a card, you must; otherwise you pass. The hand ends when someone runs out of cards, and everyone else scores one point per card left. When someone reaches 25, whoever has the fewest points wins.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cards and table',
@@ -553,6 +617,12 @@ const en: LearnCopy = {
     })[type],
     tuteSing: (suit, points) => `You just won the trick: declare ${points} in ${suit}.`,
     tuteTute: 'You have tute! Declare it and win the hand.',
+    cinquillo: (type, card) => ({
+      'only-option': `You can only place ${card}.`,
+      unlock: `Place ${card}: it lets you play more of your cards later.`,
+      safe: `Place ${card}: it opens the least for the others.`,
+    })[type],
+    cinquilloPass: 'You have no card to place: pass.',
   },
 }
 
@@ -565,6 +635,7 @@ const it: LearnCopy = {
     brisca: { title: 'Briscola', text: 'Mazzo spagnolo: prese, briscola e quando giocare le carte buone.' },
     escoba: { title: 'Scopa del 15', text: 'Mazzo spagnolo: fare 15, fare scopa e contare i punti.' },
     tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
+    cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -692,6 +763,33 @@ const it: LearnCopy = {
         },
       },
     },
+    cinquillo: {
+      basics: {
+        title: 'Come si comincia',
+        summary: 'I cinque e la prima carta.',
+        steps: {
+          deck: { text: 'Si distribuiscono tutte le carte. Ogni seme si gioca in una fila che comincia dal 5 e cresce verso il basso (4, 3, 2, asso) e verso l’alto (6, 7, fante, cavallo, re).' },
+          first: { text: 'Il tavolo è vuoto. Con quale carta si comincia?', why: 'Si comincia sempre con il 5 di denari, e lo mette chi ce l’ha.' },
+        },
+      },
+      lines: {
+        title: 'Costruire le file',
+        summary: 'Carte in sequenza e semi nuovi.',
+        steps: {
+          next: { text: 'A denari ci sono dal 4 al 6. Quale carta puoi mettere?', why: 'Il 7 di denari segue il 6. Il 2 dovrebbe andare dopo il 3, e coppe non è ancora aperto.' },
+          open: { text: 'C’è solo il 5 di denari. Quale carta puoi mettere?', why: 'Un seme nuovo si apre con il suo 5: il 5 di coppe. Il 4 di coppe dovrà aspettare.' },
+          jump: { text: 'A denari ci sono dal 5 al 7. Cosa va dopo il 7?', why: 'Dopo il 7 va il fante; poi il cavallo e il re.' },
+        },
+      },
+      strategy: {
+        title: 'Strategia',
+        summary: 'Quale carta mettere e come si contano i punti.',
+        steps: {
+          unlock: { text: 'Puoi mettere il 7 di denari o il 5 di coppe, e hai anche il 4 di coppe. Cosa metti?', why: 'Il 5 di coppe ti permette di mettere poi il tuo 4 di coppe. Il 7 di denari aiuta solo gli altri.' },
+          points: { text: 'Se puoi mettere una carta, devi farlo; altrimenti passi. La mano finisce quando qualcuno resta senza carte, e gli altri segnano un punto per ogni carta rimasta. Quando qualcuno arriva a 25, vince chi ha meno punti.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Carte e tavolo',
@@ -801,6 +899,12 @@ const it: LearnCopy = {
     })[type],
     tuteSing: (suit, points) => `Hai appena preso: accusa le ${points} a ${suit}.`,
     tuteTute: 'Hai il tute! Accusalo e vinci la mano.',
+    cinquillo: (type, card) => ({
+      'only-option': `Puoi mettere solo ${card}.`,
+      unlock: `Metti ${card}: dopo ti permette di giocare altre tue carte.`,
+      safe: `Metti ${card}: è quella che apre meno strada agli altri.`,
+    })[type],
+    cinquilloPass: 'Non hai nessuna carta da mettere: passa.',
   },
 }
 
@@ -813,6 +917,7 @@ const eu: LearnCopy = {
     brisca: { title: 'Brisca', text: 'Karta espainiarrak: bazak, triunfoa eta noiz erabili karta onak.' },
     escoba: { title: 'Escoba', text: 'Karta espainiarrak: 15 batu, escobak egin eta puntuak zenbatu.' },
     tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
+    cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -940,6 +1045,33 @@ const eu: LearnCopy = {
         },
       },
     },
+    cinquillo: {
+      basics: {
+        title: 'Nola hasten den',
+        summary: 'Bostekoak eta lehen karta.',
+        steps: {
+          deck: { text: 'Karta guztiak banatzen dira. Palo bakoitza bere 5etik hasten den lerro batean jokatzen da, eta behera (4, 3, 2, batekoa) eta gora (6, 7, sota, zaldia, erregea) hazten da.' },
+          first: { text: 'Mahaia hutsik dago. Zein kartarekin hasten da?', why: 'Beti urreetako 5arekin hasten da, eta hura duenak jartzen du.' },
+        },
+      },
+      lines: {
+        title: 'Lerroak eraiki',
+        summary: 'Segidako kartak eta palo berriak.',
+        steps: {
+          next: { text: 'Urreetan 4tik 6ra daude. Zein karta jar dezakezu?', why: 'Urreetako 7ak 6aren ondoren doa. 2ak 3aren ondoren joan beharko luke, eta kopak oraindik ez dira ireki.' },
+          open: { text: 'Urreetako 5a bakarrik dago. Zein karta jar dezakezu?', why: 'Palo berri bat bere 5arekin irekitzen da: kopako 5a. Kopako 4ak itxaron beharko du.' },
+          jump: { text: 'Urreetan 5etik 7ra daude. Zer doa 7aren ondoren?', why: '7aren ondoren sota doa; gero zaldia eta erregea.' },
+        },
+      },
+      strategy: {
+        title: 'Estrategia',
+        summary: 'Zein karta jarri eta nola puntuatzen den.',
+        steps: {
+          unlock: { text: 'Urreetako 7a edo kopako 5a jar ditzakezu, eta kopako 4a ere baduzu. Zer jartzen duzu?', why: 'Kopako 5ak zure kopako 4a gero jartzen uzten dizu. Urreetako 7ak besteei bakarrik laguntzen die.' },
+          points: { text: 'Karta bat jar badezakezu, jarri egin behar duzu; bestela, pasatu. Eskua norbait kartarik gabe geratzean amaitzen da, eta besteek geratzen zaien karta bakoitzeko puntu bat batzen dute. Norbait 25era iristean, puntu gutxien dituenak irabazten du.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Kartak eta mahaia',
@@ -1049,6 +1181,12 @@ const eu: LearnCopy = {
     })[type],
     tuteSing: (suit, points) => `Baza irabazi berri duzu: kantatu ${points}ko kantua (${suit}).`,
     tuteTute: 'Tutea duzu! Kantatu eta eskua irabaziko duzu.',
+    cinquillo: (type, card) => ({
+      'only-option': `${card} bakarrik jar dezakezu.`,
+      unlock: `Jarri ${card}: gero zure beste karta batzuk jokatzen uzten dizu.`,
+      safe: `Jarri ${card}: besteei bide gutxien irekitzen diena.`,
+    })[type],
+    cinquilloPass: 'Ez duzu jartzeko kartarik: pasatu.',
   },
 }
 

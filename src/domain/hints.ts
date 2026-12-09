@@ -6,6 +6,8 @@ import { bestArrangement, type ChinchonCard } from './chinchon.ts'
 import type { EscobaState } from './escoba.ts'
 import { chooseEscobaPlay, type EscobaReason } from './escobaBot.ts'
 import type { TuteState } from './tute.ts'
+import type { CinquilloState } from './cinquillo.ts'
+import { chooseCinquilloPlay, type CinquilloReason } from './cinquilloBot.ts'
 import { chooseTutePlay } from './tuteBot.ts'
 import { nextChinchonBotAction } from './chinchonBot.ts'
 import { inFirstLap, type DigitalChinchonState } from './digitalChinchon.ts'
@@ -122,4 +124,13 @@ export function tuteHint(state: TuteState, playerId: string): TuteHint {
   if (choice.reason === 'sing') return { type: 'sing', suit: choice.suit!, points: choice.points! }
   if (choice.reason === 'swap-seven') return { type: 'swap-seven', card: state.trumpCard }
   return { type: choice.reason, card: choice.card!, trickPoints: state.trick.reduce((sum, play) => sum + briscaPoints(play.card), 0) }
+}
+
+export type CinquilloHint = { type: Exclude<CinquilloReason, 'pass'>; card: ChinchonCard } | { type: 'pass' } | { type: 'wait' }
+
+/** Pista del Cinquillo: la carta que pondría el bot normal, o pasar. */
+export function cinquilloHint(state: CinquilloState, playerId: string): CinquilloHint {
+  const choice = chooseCinquilloPlay(state, playerId, 'normal')
+  if (!choice) return { type: 'wait' }
+  return choice.reason === 'pass' ? { type: 'pass' } : { type: choice.reason, card: choice.card! }
 }

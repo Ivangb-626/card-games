@@ -5,7 +5,8 @@ import type { DigitalPokerState } from '../domain/digitalPoker'
 import type { BriscaState } from '../domain/brisca'
 import type { EscobaState } from '../domain/escoba'
 import type { TuteState } from '../domain/tute'
-import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint, tuteHint } from '../domain/hints'
+import type { CinquilloState } from '../domain/cinquillo'
+import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint, tuteHint, cinquilloHint } from '../domain/hints'
 import { briscaSuitName } from './BriscaTable'
 import type { RatscrewState } from '../domain/ratscrew'
 import { cardName } from './DigitalChinchonRoom'
@@ -58,6 +59,13 @@ export function briscaHintText(state: BriscaState, playerId: string, language: L
   const hint = briscaHint(state, playerId)
   if (hint.type === 'wait') return t.wait
   return t.brisca(hint.type, inSentence(hint.card, language), hint.type === 'swap-seven' ? 0 : hint.trickPoints)
+}
+
+/** Pista del Cinquillo en palabras. */
+export function cinquilloHintText(state: CinquilloState, playerId: string, language: Language): string {
+  const t = learnCopy[language].hints
+  const hint = cinquilloHint(state, playerId)
+  return hint.type === 'wait' ? t.wait : hint.type === 'pass' ? t.cinquilloPass : t.cinquillo(hint.type, inSentence(hint.card, language))
 }
 
 /** Pista del Tute en palabras: los cantes y, para jugar cartas, las mismas frases que en la Brisca. */

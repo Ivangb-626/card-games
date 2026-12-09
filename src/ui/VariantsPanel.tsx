@@ -4,6 +4,7 @@ import {
   BOT_LEVELS,
   BRISCA_BEST_OF,
   ESCOBA_TARGETS,
+  CINQUILLO_TARGETS,
   ELIMINATION_SCORES,
   isClassic,
   POKER_ANTES,
@@ -21,6 +22,7 @@ import {
   type ChinchonVariants,
   type EscobaVariants,
   type TuteVariants,
+  type CinquilloVariants,
   type GameVariants,
   type PokerVariants,
   type RatscrewVariants,
@@ -102,6 +104,11 @@ const copy = {
       targetHint: (points: number) => `Gana quien llega antes a ${points} puntos.`,
       primera: 'La primera',
       primeraHint: 'En lugar del punto de los sietes, gana un punto quien sume más con su mejor carta de cada palo (7 = 21, 6 = 18, as = 16, 5 = 15…).',
+    },
+    cinquillo: {
+      target: 'Fin de la partida',
+      targetOptions: (points: number) => `Hasta ${points}`,
+      targetHint: (points: number) => `Al llegar alguien a ${points} puntos, gana quien menos tiene.`,
     },
     poker: {
       limit: 'Apuestas',
@@ -209,6 +216,11 @@ const copy = {
       primera: 'Primiera',
       primeraHint: 'Instead of the sevens point, the point goes to whoever adds up most with their best card of each suit (7 = 21, 6 = 18, ace = 16, 5 = 15…).',
     },
+    cinquillo: {
+      target: 'End of the match',
+      targetOptions: (points: number) => `Up to ${points}`,
+      targetHint: (points: number) => `When someone reaches ${points} points, whoever has the fewest wins.`,
+    },
     poker: {
       limit: 'Betting',
       limits: { 'no-limit': 'No limit', 'pot-limit': 'Pot limit', 'fixed-limit': 'Fixed limit' },
@@ -314,6 +326,11 @@ const copy = {
       targetHint: (points: number) => `Vince chi arriva prima a ${points} punti.`,
       primera: 'Primiera',
       primeraHint: 'Invece del punto dei sette, il punto va a chi somma di più con la sua carta migliore di ogni seme (7 = 21, 6 = 18, asso = 16, 5 = 15…).',
+    },
+    cinquillo: {
+      target: 'Fine della partita',
+      targetOptions: (points: number) => `Fino a ${points}`,
+      targetHint: (points: number) => `Quando qualcuno arriva a ${points} punti, vince chi ne ha di meno.`,
     },
     poker: {
       limit: 'Puntate',
@@ -421,6 +438,11 @@ const copy = {
       primera: 'Lehena',
       primeraHint: 'Zazpikoen puntuaren ordez, palo bakoitzeko karta onenarekin gehien batzen duenak irabazten du puntua (7 = 21, 6 = 18, batekoa = 16, 5 = 15…).',
     },
+    cinquillo: {
+      target: 'Partidaren amaiera',
+      targetOptions: (points: number) => `${points} arte`,
+      targetHint: (points: number) => `Norbait ${points} puntura iristean, gutxien duenak irabazten du.`,
+    },
     poker: {
       limit: 'Apustuak',
       limits: { 'no-limit': 'Mugarik gabe', 'pot-limit': 'Poteraino', 'fixed-limit': 'Finkoak' },
@@ -470,6 +492,7 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
     return { ...CLASSIC_VARIANTS.poker, limit: poker.limit, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
   }
   if (game === 'brisca') return { ...CLASSIC_VARIANTS.brisca, bestOf: (value as BriscaVariants).bestOf } as GameVariants[G]
+  if (game === 'cinquillo') return { ...CLASSIC_VARIANTS.cinquillo, target: (value as CinquilloVariants).target } as GameVariants[G]
   if (game === 'tute') return { ...CLASSIC_VARIANTS.tute, bestOf: (value as TuteVariants).bestOf } as GameVariants[G]
   if (game === 'escoba') return { ...CLASSIC_VARIANTS.escoba, target: (value as EscobaVariants).target } as GameVariants[G]
   return value
@@ -498,6 +521,10 @@ function describeOwn<G extends VariantGame>(game: G, variants: GameVariants[G], 
     const b = t.brisca
     const v = variants as BriscaVariants
     return [v.arrastre && b.arrastre, !v.sevenSwap && b.noSevenSwap, v.sixCards && b.sixCards, v.bestOf !== CLASSIC_VARIANTS.brisca.bestOf && b.bestOfShort(v.bestOf)].filter(Boolean).join(' · ')
+  }
+  if (game === 'cinquillo') {
+    const v = variants as CinquilloVariants
+    return v.target !== CLASSIC_VARIANTS.cinquillo.target ? t.cinquillo.targetOptions(v.target) : ''
   }
   if (game === 'tute') {
     const b = t.brisca
@@ -729,6 +756,21 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   </label>
                 ))}
                 <small className="variants-note variants-choice-hint">{t.brisca.bestOfHint((value as BriscaVariants).bestOf)}</small>
+              </fieldset>
+            </div>
+          )}
+
+          {game === 'cinquillo' && (
+            <div className="variants-options">
+              <fieldset className="variants-choice">
+                <legend>{t.cinquillo.target}</legend>
+                {CINQUILLO_TARGETS.map((points) => (
+                  <label key={points} className="variants-chip">
+                    <input type="radio" name={`${id}-cinquillo-target`} checked={(value as CinquilloVariants).target === points} onChange={() => onChange({ ...(value as CinquilloVariants), target: points } as GameVariants[G])} />
+                    <span>{t.cinquillo.targetOptions(points)}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.cinquillo.targetHint((value as CinquilloVariants).target)}</small>
               </fieldset>
             </div>
           )}

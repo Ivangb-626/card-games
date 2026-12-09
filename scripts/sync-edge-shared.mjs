@@ -21,6 +21,8 @@ export const SHARED_DOMAIN_FILES = [
   'escobaBot.ts',
   'tute.ts',
   'tuteBot.ts',
+  'cinquillo.ts',
+  'cinquilloBot.ts',
   'gameEngine.ts',
   'engines.ts',
   'variants.ts',

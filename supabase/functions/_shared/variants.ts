@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba' | 'tute'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba' | 'tute' | 'cinquillo'
 
 /** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
 export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
@@ -170,6 +170,23 @@ export const CLASSIC_TUTE: TuteVariants = {
   turnTimer: 0,
 }
 
+/** Puntos a los que acaba una partida de Cinquillo (gana quien menos tiene). */
+export const CINQUILLO_TARGETS = [15, 25, 50] as const
+export type CinquilloTarget = (typeof CINQUILLO_TARGETS)[number]
+
+/** Cinquillo (Fase 17, decisión del 2026-12-09). */
+export type CinquilloVariants = {
+  target: CinquilloTarget
+  botLevel: BotLevel
+  turnTimer: TurnTimer
+}
+
+export const CLASSIC_CINQUILLO: CinquilloVariants = {
+  target: 25,
+  botLevel: 'normal',
+  turnTimer: 0,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
@@ -177,6 +194,7 @@ export type GameVariants = {
   brisca: BriscaVariants
   escoba: EscobaVariants
   tute: TuteVariants
+  cinquillo: CinquilloVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
@@ -186,6 +204,7 @@ export const CLASSIC_VARIANTS: GameVariants = {
   brisca: CLASSIC_BRISCA,
   escoba: CLASSIC_ESCOBA,
   tute: CLASSIC_TUTE,
+  cinquillo: CLASSIC_CINQUILLO,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -269,6 +288,15 @@ export function readTuteVariants(value: unknown): TuteVariants {
   }
 }
 
+export function readCinquilloVariants(value: unknown): CinquilloVariants {
+  if (!isRecord(value)) return CLASSIC_CINQUILLO
+  return {
+    target: CINQUILLO_TARGETS.find((points) => points === value.target) ?? CLASSIC_CINQUILLO.target,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
@@ -276,6 +304,7 @@ const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   brisca: readBriscaVariants,
   escoba: readEscobaVariants,
   tute: readTuteVariants,
+  cinquillo: readCinquilloVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

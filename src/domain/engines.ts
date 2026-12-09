@@ -47,6 +47,20 @@ import {
 } from './tute.ts'
 import { nextTuteBotAction } from './tuteBot.ts'
 import {
+  applyCinquilloAction,
+  CINQUILLO_MAX_PLAYERS,
+  CINQUILLO_MIN_PLAYERS,
+  cinquilloPublicView,
+  cinquilloVariantsOf,
+  startCinquillo,
+  type CinquilloAction,
+  type CinquilloCard,
+  type CinquilloError,
+  type CinquilloPublicView,
+  type CinquilloState,
+} from './cinquillo.ts'
+import { nextCinquilloBotAction } from './cinquilloBot.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -72,7 +86,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, CLASSIC_TUTE, type BriscaVariants, type TuteVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, CLASSIC_TUTE, CLASSIC_CINQUILLO, type BriscaVariants, type TuteVariants, type CinquilloVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -400,6 +414,43 @@ export const tuteEngine: GameEngine<TuteState, TuteAction, TutePublicView, TuteC
   nextBotMove: (state, context, autoPlay) => {
     const expired = expiredTurn(tuteTurnKey(state) && state.activePlayerId, state.turnStartedAt, tuteVariantsOf(state).turnTimer, context.now)
     const move = nextTuteBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
+    return move && { actorId: move.botId, action: move.action }
+  },
+}
+
+// Cinquillo
+
+export type CinquilloSetup = { variants?: CinquilloVariants }
+
+const cinquilloTurnKey = (state: CinquilloState) => state.phase === 'playing'
+  ? `${state.hand}-${Object.values(state.hands).reduce((sum, cards) => sum + cards.length, 0)}-${state.activePlayerId}`
+  : null
+
+export const cinquilloEngine: GameEngine<CinquilloState, CinquilloAction, CinquilloPublicView, CinquilloCard[], CinquilloError, CinquilloSetup> = {
+  game: 'cinquillo',
+  minPlayers: CINQUILLO_MIN_PLAYERS,
+  maxPlayers: CINQUILLO_MAX_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startCinquillo(seats, context.random, setup.variants ?? CLASSIC_CINQUILLO)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, cinquilloTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyCinquilloAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, cinquilloTurnKey, context.now) } : result
+  },
+  publicView: cinquilloPublicView,
+  privateHands: (state) => state.hands,
+  // El marcador es de puntos acumulados (menos es mejor).
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.scores[seat.id] ?? 0, out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(cinquilloTurnKey(state) && state.activePlayerId, state.turnStartedAt, cinquilloVariantsOf(state).turnTimer, context.now)
+    const move = nextCinquilloBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
 }

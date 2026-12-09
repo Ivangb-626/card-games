@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -45,6 +45,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Quien gana una baza puede cantar: rey y caballo del mismo palo valen 20, y 40 si son de triunfo. Con los cuatro reyes o los cuatro caballos se canta tute y se gana la mano.',
       'Al final se suman las cartas ganadas (as 11, tres 10, rey 4, caballo 3 y sota 2), los cantes y 10 de últimas. Gana la mano quien más suma.',
       'Gana la partida quien gana antes la mayoría de las manos (al mejor de 3, salvo que se elija otra cosa).',
+    ],
+    cinquillo: [
+      'Baraja española de 40 cartas, de 3 a 6 jugadores. Se reparten todas las cartas.',
+      'Empieza quien tiene el 5 de oros, poniéndolo en la mesa. Después se sigue por turnos.',
+      'Cada palo se abre con su 5 y crece hacia abajo (4, 3, 2, as) y hacia arriba (6, 7, sota, caballo, rey), carta a carta.',
+      'Si puedes poner una carta, estás obligado a hacerlo; si no, pasas.',
+      'La mano acaba cuando alguien se queda sin cartas. Los demás suman un punto por cada carta que les queda.',
+      'Cuando alguien llega a 25 puntos (o al objetivo elegido), gana quien menos puntos tiene.',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -90,6 +98,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'At the end the cards won (ace 11, three 10, king 4, knight 3 and jack 2), the declarations and 10 for the last trick are added. Whoever has more wins the hand.',
       'Whoever first wins most of the hands wins the match (best of 3, unless you choose otherwise).',
     ],
+    cinquillo: [
+      'Spanish 40-card deck, 3 to 6 players. All the cards are dealt.',
+      'Whoever holds the 5 of coins starts by placing it on the table. Then play goes round in turns.',
+      'Each suit opens with its 5 and grows down (4, 3, 2, ace) and up (6, 7, jack, knight, king), one card at a time.',
+      'If you can place a card, you must; otherwise you pass.',
+      'The hand ends when someone runs out of cards. Everyone else scores one point per card left.',
+      'When someone reaches 25 points (or the chosen target), whoever has the fewest points wins.',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -134,6 +150,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Alla fine si sommano le carte prese (asso 11, tre 10, re 4, cavallo 3 e fante 2), le accuse e 10 per l’ultima presa. Vince la mano chi ne ha di più.',
       'Vince la partita chi vince prima la maggioranza delle mani (al meglio di 3, salvo scelta diversa).',
     ],
+    cinquillo: [
+      'Mazzo spagnolo da 40 carte, da 3 a 6 giocatori. Si distribuiscono tutte le carte.',
+      'Comincia chi ha il 5 di denari, mettendolo sul tavolo. Poi si va avanti a turno.',
+      'Ogni seme si apre con il suo 5 e cresce verso il basso (4, 3, 2, asso) e verso l’alto (6, 7, fante, cavallo, re), una carta alla volta.',
+      'Se puoi mettere una carta devi farlo; altrimenti passi.',
+      'La mano finisce quando qualcuno resta senza carte. Gli altri segnano un punto per ogni carta rimasta.',
+      'Quando qualcuno arriva a 25 punti (o all’obiettivo scelto), vince chi ha meno punti.',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -177,6 +201,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Baza irabazten duenak kanta dezake: palo bereko erregeak eta zaldiak 20 balio dute, eta 40 triunfokoak badira. Lau erregeekin edo lau zaldiekin tutea kantatzen da eta eskua irabazten da.',
       'Amaieran irabazitako kartak (batekoa 11, hirukoa 10, erregea 4, zaldia 3 eta sota 2), kantuak eta azken bazaren 10ak batzen dira. Gehien batzen duenak irabazten du eskua.',
       'Lehenik esku gehienak irabazten dituenak irabazten du partida (3tik onena, beste zerbait aukeratu ezean).',
+    ],
+    cinquillo: [
+      '40 kartako sorta espainiarra, 3tik 6ra jokalari. Karta guztiak banatzen dira.',
+      'Urreetako 5a duenak hasten du, mahaian jarriz. Gero txandaka jarraitzen da.',
+      'Palo bakoitza bere 5arekin irekitzen da eta behera (4, 3, 2, batekoa) eta gora (6, 7, sota, zaldia, erregea) hazten da, karta banaka.',
+      'Karta bat jar badezakezu, jarri egin behar duzu; bestela, pasatu.',
+      'Eskua norbait kartarik gabe geratzean amaitzen da. Besteek geratzen zaien karta bakoitzeko puntu bat batzen dute.',
+      'Norbait 25 puntura (edo aukeratutako helburura) iristean, puntu gutxien dituenak irabazten du.',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

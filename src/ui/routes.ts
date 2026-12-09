@@ -25,6 +25,10 @@ export type StaticRouteName =
   | 'physical-tute'
   | 'learn-tute'
   | 'digital-tute'
+  | 'cinquillo-local'
+  | 'physical-cinquillo'
+  | 'learn-cinquillo'
+  | 'digital-cinquillo'
   | 'poker-local'
   | 'account'
   | 'settings'
@@ -63,6 +67,10 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'physical-tute': 'fisico/tute',
   'learn-tute': 'aprender/tute',
   'digital-tute': 'digital/tute',
+  'cinquillo-local': 'dispositivo/cinquillo',
+  'physical-cinquillo': 'fisico/cinquillo',
+  'learn-cinquillo': 'aprender/cinquillo',
+  'digital-cinquillo': 'digital/cinquillo',
   'poker-local': 'dispositivo/poker',
   account: 'cuenta',
   settings: 'ajustes',

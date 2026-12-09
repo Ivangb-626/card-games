@@ -337,6 +337,17 @@ Decisiones del 2026-12-08.
 - Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
 - La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
 
+## Cinquillo (Fase 17)
+
+Decisiones del 2026-12-09: en los cuatro modos, de 3 a 6 jugadores, puntos por cartas y se pasa sin más.
+
+- Motor (`src/domain/cinquillo.ts`), compartido con la Edge Function. Se reparten las 40 cartas empezando por el siguiente a quien reparte (rota en cada mano); con 3 o 6, a algunos les toca una más. Sale quien tiene el 5 de oros, que es la única carta que se puede poner con la mesa vacía.
+- La mesa guarda, por palo, la carta más baja y la más alta (`CinquilloLine`). Un palo se abre con su 5 y crece carta a carta en el orden as, 2…7, sota, caballo, rey (`canPlace`). Quien puede poner está obligado; solo pasa sin cartas posibles (error `must-play`).
+- Fin de mano: quien se queda sin cartas; los demás suman una por carta que les queda. Al llegar alguien al objetivo (15, 25 o 50; 25 por defecto), gana el único con menos puntos; con empate en cabeza se juega otra mano.
+- Bot (`cinquilloBot.ts`): pone la carta que más cartas propias le acerca (las que tiene más allá en su palo) y, a igualdad, la que menos camino abre a los demás; pasa si no puede. El fácil juega al azar la mitad de las veces.
+- Salas con código: Edge Function `cinquillo-game` y migración `20261209140000_cinquillo_rooms.sql` (tipo `cinquillo`, hasta 6 miembros con `room_member_limit`, solo se entra antes de empezar). Expulsar a alguien pasa su asiento a la máquina (`cinquilloSeatToBot`).
+- Contadores (`cinquilloScore.ts`, `CinquilloCounter`): por mano, las cartas que le quedan a cada uno (de 0 a 14, con al menos un 0), con deshacer y objetivo elegible.
+
 ## Tute (Fase 16)
 
 Decisiones del 2026-12-09: Tute con robo, en los cuatro modos, partida al mejor de 3 manos y el tute gana la mano.

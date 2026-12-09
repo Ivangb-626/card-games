@@ -5,12 +5,12 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'poker', 'ratscrew']
 
-/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba y el Tute, y americanas en el póker y el Egyptian Ratscrew. */
-export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' ? ChinchonCard : PokerCard
+/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute y el Cinquillo, y americanas en el póker y el Egyptian Ratscrew. */
+export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' ? ChinchonCard : PokerCard
 
 /** Fila de cartas en la mesa (la mano, el descarte, el montón…); `id` da su título. */
 export type LessonRow<C> = { id: string; cards: C[] }
@@ -37,10 +37,12 @@ export type LessonChoice<C> = { id: string; cards?: C[]; label?: string }
  * - `escoba-sweep`: la carta que se lleva toda la mesa.
  * - `escoba-bot`: la jugada que haría el bot normal con esa mesa.
  * - `tute-sing`: el cante válido que más vale con ese triunfo.
+ * - `cinquillo-legal`: la única carta que se puede poner con las de la fila `table` en la mesa.
+ * - `cinquillo-bot`: la carta que pondría el bot normal con esa mano.
  * - `tute-follow`: la única carta que se puede jugar sin mazo (asistir y ganar, o fallar).
  * - `strategy`: un consejo de juego, sin una regla que lo decida.
  */
-export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'strategy'
+export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'cinquillo-legal' | 'cinquillo-bot' | 'strategy'
 
 export type LessonStep<C> = {
   id: string
@@ -302,11 +304,38 @@ const TUTE_LESSONS: Lesson<ChinchonCard>[] = [
   },
 ]
 
+// En el Cinquillo, la fila `table` lleva las cartas que ya hay en la mesa.
+const CINQUILLO_LESSONS: Lesson<ChinchonCard>[] = [
+  {
+    id: 'basics',
+    steps: [
+      { id: 'deck', rows: [{ id: 'deck', cards: [sp('oros', 5), sp('copas', 5), sp('espadas', 5), sp('bastos', 5)] }], choices: [] },
+      { id: 'first', rule: 'cinquillo-legal', rows: [{ id: 'table', cards: [] }], choices: [pick(sp('copas', 5)), pick(sp('oros', 5)), pick(sp('oros', 6))], answer: 'oros-5' },
+    ],
+  },
+  {
+    id: 'lines',
+    steps: [
+      { id: 'next', rule: 'cinquillo-legal', rows: [{ id: 'table', cards: [sp('oros', 4), sp('oros', 5), sp('oros', 6)] }], choices: [pick(sp('oros', 2)), pick(sp('copas', 6)), pick(sp('oros', 7))], answer: 'oros-7' },
+      { id: 'open', rule: 'cinquillo-legal', rows: [{ id: 'table', cards: [sp('oros', 5)] }], choices: [pick(sp('copas', 4)), pick(sp('copas', 5)), pick(sp('oros', 3))], answer: 'copas-5' },
+      { id: 'jump', rule: 'cinquillo-legal', rows: [{ id: 'table', cards: [sp('oros', 5), sp('oros', 6), sp('oros', 7)] }], choices: [pick(sp('oros', 11)), pick(sp('oros', 10)), pick(sp('oros', 12))], answer: 'oros-10' },
+    ],
+  },
+  {
+    id: 'strategy',
+    steps: [
+      { id: 'unlock', rule: 'cinquillo-bot', rows: [{ id: 'table', cards: [sp('oros', 5), sp('oros', 6)] }], choices: [pick(sp('oros', 7)), pick(sp('copas', 5)), pick(sp('copas', 4))], answer: 'copas-5' },
+      { id: 'points', rows: [], choices: [] },
+    ],
+  },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
   brisca: BRISCA_LESSONS,
   escoba: ESCOBA_LESSONS,
   tute: TUTE_LESSONS,
+  cinquillo: CINQUILLO_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,
 }
