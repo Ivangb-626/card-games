@@ -27,6 +27,7 @@ export const SHARED_DOMAIN_FILES = [
   'sieteYMedioBot.ts',
   'blackjack.ts',
   'klondike.ts',
+  'mus.ts',
   'gin.ts',
   'spades.ts',
   'hearts.ts',

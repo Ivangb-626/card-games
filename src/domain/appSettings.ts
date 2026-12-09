@@ -25,7 +25,7 @@ export const DECKS = ['spanish', 'english', 'any'] as const
 export type DeckGroup = typeof DECKS[number]
 
 /** Juegos de la aplicación (cada uno es una pantalla). También son los que se pueden marcar como favoritos. */
-export const GAMES = ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute', 'physical-cinquillo', 'physical-sieteymedio', 'physical-mus', 'physical-blackjack', 'physical-ocho', 'physical-hearts', 'physical-spades', 'physical-gin', 'physical-klondike', 'physical-poker', 'physical-counter', 'digital', 'digital-brisca', 'digital-escoba', 'digital-tute', 'digital-cinquillo', 'digital-sieteymedio', 'digital-blackjack', 'digital-ocho', 'digital-hearts', 'digital-spades', 'digital-gin', 'digital-klondike', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'brisca-local', 'escoba-local', 'tute-local', 'cinquillo-local', 'sieteymedio-local', 'blackjack-local', 'ocho-local', 'hearts-local', 'spades-local', 'gin-local', 'klondike-local', 'poker-local', 'ratscrew-local'] as const
+export const GAMES = ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute', 'physical-cinquillo', 'physical-sieteymedio', 'physical-mus', 'physical-blackjack', 'physical-ocho', 'physical-hearts', 'physical-spades', 'physical-gin', 'physical-klondike', 'physical-poker', 'physical-counter', 'digital', 'digital-brisca', 'digital-escoba', 'digital-tute', 'digital-cinquillo', 'digital-sieteymedio', 'digital-mus', 'digital-blackjack', 'digital-ocho', 'digital-hearts', 'digital-spades', 'digital-gin', 'digital-klondike', 'digital-poker', 'digital-ratscrew', 'chinchon-local', 'brisca-local', 'escoba-local', 'tute-local', 'cinquillo-local', 'sieteymedio-local', 'mus-local', 'blackjack-local', 'ocho-local', 'hearts-local', 'spades-local', 'gin-local', 'klondike-local', 'poker-local', 'ratscrew-local'] as const
 export type GameId = typeof GAMES[number]
 /** Se mantiene el nombre anterior: los favoritos son juegos. */
 export const FAVORITE_GAMES = GAMES
@@ -54,6 +54,7 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'digital-tute', mode: 'digital', deck: 'spanish' },
   { id: 'digital-cinquillo', mode: 'digital', deck: 'spanish' },
   { id: 'digital-sieteymedio', mode: 'digital', deck: 'spanish' },
+  { id: 'digital-mus', mode: 'digital', deck: 'spanish' },
   { id: 'digital-blackjack', mode: 'digital', deck: 'english' },
   { id: 'digital-ocho', mode: 'digital', deck: 'english' },
   { id: 'digital-hearts', mode: 'digital', deck: 'english' },
@@ -68,6 +69,7 @@ export const GAME_CATALOG: { id: GameId; mode: GameMode; deck: DeckGroup }[] = [
   { id: 'tute-local', mode: 'local', deck: 'spanish' },
   { id: 'cinquillo-local', mode: 'local', deck: 'spanish' },
   { id: 'sieteymedio-local', mode: 'local', deck: 'spanish' },
+  { id: 'mus-local', mode: 'local', deck: 'spanish' },
   { id: 'blackjack-local', mode: 'local', deck: 'english' },
   { id: 'ocho-local', mode: 'local', deck: 'english' },
   { id: 'hearts-local', mode: 'local', deck: 'english' },

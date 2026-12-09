@@ -79,6 +79,7 @@ import { applyHeartsAction, heartsPublicView, HEARTS_PLAYERS, nextHeartsBotMove,
 import { applySpadesAction, nextSpadesBotMove, spadesPublicView, SPADES_PLAYERS, startSpades, type SpadesAction, type SpadesError, type SpadesPublicView, type SpadesState } from './spades.ts'
 import { applyGinAction, ginPublicView, GIN_PLAYERS, nextGinBotMove, startGin, type GinAction, type GinError, type GinPublicView, type GinState } from './gin.ts'
 import { applyKlondikeAction, klondikeOnFoundations, klondikePublicView, startKlondike, type KlondikeAction, type KlondikeError, type KlondikePublicView, type KlondikeSetup, type KlondikeState } from './klondike.ts'
+import { applyMusAction, musPublicView, MUS_PLAYERS, nextMusBotMove, startMus, type MusAction, type MusError, type MusPublicView, type MusSetup, type MusState } from './mus.ts'
 import {
   applyBlackjackAction,
   blackjackPublicView,
@@ -690,6 +691,36 @@ export const klondikeEngine: GameEngine<KlondikeState, KlondikeAction, KlondikeP
   }),
   waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
   nextBotMove: () => null,
+}
+
+// Mus
+
+const musTurnKey = (state: MusState) => state.phase === 'hand-ended' || state.phase === 'finished'
+  ? null
+  : `${state.game}-${state.hand}-${state.phase}-${state.lance}-${state.activePlayerId}-${state.results.length}-${state.bet?.stake ?? 0}-${state.passed.length}-${state.musRounds}`
+
+export const musEngine: GameEngine<MusState, MusAction, MusPublicView, import('./chinchon.ts').ChinchonCard[], MusError, MusSetup> = {
+  game: 'mus',
+  minPlayers: MUS_PLAYERS,
+  maxPlayers: MUS_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startMus(seats, setup, context.random)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, musTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyMusAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, musTurnKey, context.now) } : result
+  },
+  publicView: musPublicView,
+  privateHands: (state) => state.hands,
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'hand-ended' || state.phase === 'finished' ? null : state.activePlayerId,
+    players: state.seats.map((seat, index) => ({ id: seat.id, name: seat.name, bot: seat.bot === true, score: state.games[index % 2], out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'hand-ended' || state.phase === 'finished' ? [] : state.seats.map((seat) => seat.id),
+  nextBotMove: (state, _context, autoPlay) => nextMusBotMove(state, autoPlay),
 }
 
 // Marcadores de Contadores

@@ -512,8 +512,8 @@ export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   ratscrew: RATSCREW_LESSONS,
 }
 
-/** Juegos con partida de prueba al acabar las lecciones: todos menos el Mus, que solo tiene contador. */
-export const hasPractice = (game: LearnGame) => game !== 'mus'
+/** Juegos con partida de prueba al acabar las lecciones: todos. */
+export const hasPractice = (_game: LearnGame) => true
 
 /** Si la opción elegida es la correcta. Un paso sin opciones no tiene respuesta que acertar. */
 export function isCorrectChoice(step: Pick<LessonStep<unknown>, 'answer'>, choiceId: string): boolean {

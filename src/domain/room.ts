@@ -18,7 +18,7 @@ export type RoomMember = {
   expelled?: boolean
 }
 
-export type RoomGameType = 'klondike' | 'gin' | 'spades' | 'hearts' | 'ocho' | 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack'
+export type RoomGameType = 'mus' | 'klondike' | 'gin' | 'spades' | 'hearts' | 'ocho' | 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack'
 
 export type DigitalRoom = {
   id: string

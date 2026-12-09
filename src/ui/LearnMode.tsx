@@ -28,6 +28,7 @@ import { LocalCinquillo } from './LocalCinquillo'
 import { LocalSiete } from './LocalSiete'
 import { LocalBlackjack } from './LocalBlackjack'
 import { LocalKlondike } from './LocalKlondike'
+import { LocalMus } from './LocalMus'
 import { LocalGin } from './LocalGin'
 import { LocalSpades } from './LocalSpades'
 import { LocalHearts } from './LocalHearts'
@@ -150,6 +151,7 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
     return game === 'chinchon' ? <LocalChinchon language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'brisca' ? <LocalBrisca language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'sieteymedio' ? <LocalSiete language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
+      : game === 'mus' ? <LocalMus language={language} profile={profile} practice={practice} />
       : game === 'klondike' ? <LocalKlondike language={language} profile={profile} practice={practice} />
       : game === 'gin' ? <LocalGin language={language} profile={profile} practice={practice} />
       : game === 'spades' ? <LocalSpades language={language} profile={profile} practice={practice} />

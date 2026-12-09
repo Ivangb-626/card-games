@@ -33,6 +33,8 @@ export type StaticRouteName =
   | 'physical-sieteymedio'
   | 'learn-sieteymedio'
   | 'digital-sieteymedio'
+  | 'mus-local'
+  | 'digital-mus'
   | 'blackjack-local'
   | 'ocho-local'
   | 'hearts-local'
@@ -105,6 +107,8 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'physical-sieteymedio': 'fisico/siete-y-medio',
   'learn-sieteymedio': 'aprender/siete-y-medio',
   'digital-sieteymedio': 'digital/siete-y-medio',
+  'mus-local': 'dispositivo/mus',
+  'digital-mus': 'digital/mus',
   'blackjack-local': 'dispositivo/blackjack',
   'ocho-local': 'dispositivo/ocho-loco',
   'hearts-local': 'dispositivo/corazones',

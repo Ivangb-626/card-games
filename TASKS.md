@@ -302,7 +302,7 @@ Juegos nuevos:
 - [x] Cinquillo (baraja española, 3–6 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 17). Falta la prueba visual en el navegador.
 - [x] Siete y medio (baraja española, contra la banca de la máquina): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 18). Falta la prueba visual en el navegador.
 - [x] Mus (baraja española, 4 jugadores por parejas): contador de piedras en Contadores y lecciones en Aprender (Fase 19). Falta la prueba visual en el navegador.
-- [ ] Mus digital (lances, envites y órdagos con bots y en salas).
+- [x] Mus digital (lances, envites y órdagos con bots y en salas): Todo en uno, Salas con código y partida de prueba en Aprender (Fase 26). Motor propio con bots y Edge Function `mus-game`.
 - [x] Blackjack (baraja americana, contra la banca): Todo en uno, Salas con código, Contadores y Aprender (Fase 20). Motor compartido, bots, marcador de 10 manos y Edge Function `blackjack-game`.
 - [x] Ocho loco (baraja americana, 2–6 jugadores): Todo en uno, Salas con código, Contadores y Aprender (Fase 21). Motor compartido, bots, marcador por manos hasta 100 y Edge Function `ocho-game`.
 - [x] Corazones (baraja americana, 4 jugadores): Todo en uno, Salas con código, Contadores y Aprender (Fase 22). Motor compartido, pase de cartas, bots, marcador por manos hasta 100 y Edge Function `hearts-game`.

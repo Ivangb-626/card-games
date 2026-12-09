@@ -18,8 +18,10 @@ export const hotseatCopy = {
 
 export type HotseatTable<V, H, A, S> = { view: V; hand: H | undefined; meId: string; label: string; state: S; act: (action: A) => void; actions: ReactNode; top?: ReactNode }
 
-type Props<S, A, V, H, E extends string> = {
-  engine: GameEngine<S, A, V, H, E, Record<string, never>>
+type Props<S, A, V, H, E extends string, Setup> = {
+  engine: GameEngine<S, A, V, H, E, Setup>
+  /** Configuración de la partida, si el juego la tiene. */
+  setup?: Setup
   rules: RulesGame
   title: Record<Language, string>
   intro: Record<Language, string>
@@ -34,7 +36,7 @@ type Props<S, A, V, H, E extends string> = {
 }
 
 /** Partida contra bots o pasando el móvil, para cualquier motor con cartas. */
-export function LocalHotseat<S, A, V, H, E extends string>({ engine, rules, title, intro, language, profile, practice, fixedPlayers, winnersOf, hint, renderTable }: Props<S, A, V, H, E>) {
+export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string, never>>({ engine, setup, rules, title, intro, language, profile, practice, fixedPlayers, winnersOf, hint, renderTable }: Props<S, A, V, H, E, Setup>) {
   const t = hotseatCopy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [botCount, setBotCount] = useState(1)
@@ -49,7 +51,7 @@ export function LocalHotseat<S, A, V, H, E extends string>({ engine, rules, titl
   const start = () => {
     const humans: MatchSeat[] = names.map((name, i) => ({ id: `person-${i + 1}`, name: name.trim() || t.defaultName(i + 1) }))
     const machines: MatchSeat[] = Array.from({ length: bots }, (_, i) => ({ id: `bot-${i + 1}`, name: t.bot(i + 1), bot: true }))
-    const result = engine.start([...humans, ...machines], {}, context())
+    const result = engine.start([...humans, ...machines], setup ?? ({} as Setup), context())
     if (!result.ok) return
     const humanIds = humans.map((seat) => seat.id)
     const first = engine.summary(result.state).turn ?? humanIds[0]

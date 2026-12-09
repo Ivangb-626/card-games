@@ -82,7 +82,7 @@ Resultado verificable: recorrido completo sin datos de prueba ni errores visible
 
 ## Plan de las ideas aprobadas (2026-12-07)
 
-Estado a 2026-12-09: hechas las fases 6 a 25; la próxima es la fase del Mus digital.
+Estado a 2026-12-09: hechas las fases 6 a 26; todos los juegos previstos están hechos.
 
 Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.md`. Antes de implementar cada fase se pregunta al usuario por los detalles. Las marcadas con ⚠️ cambian una decisión confirmada y se reflejarán en `AGENTS.md` y `PROJECT_CONTEXT.md` antes de empezarlas.
 
@@ -94,7 +94,7 @@ Orden acordado con el usuario para llevar a la aplicación las ideas de `TASKS.m
 - **Fase 11 — Accesibilidad, idiomas y Contadores:** cartas grandes, alto contraste, modo para daltonismo, italiano, euskera y contador genérico de puntos. **Hecha** (italiano y euskera pendientes de revisión nativa).
 - **Fase 12 — ⚠️ Modo «Aprender»:** tutorial interactivo, práctica con pistas y galería de cartas. **Hecha** (decisiones del 2026-12-08: los tres juegos, lecciones guiadas en mesa y luego partida de prueba, pista a petición y progreso solo en el dispositivo).
 - **Fase 13 — Verificación manual:** móvil, tablet, teclado, lector de pantalla, contraste, aceptación del MVP, recuperación y limitaciones conocidas. **Hecha** (informe y limitaciones en `docs/VERIFICACION.md`; quedan pendientes las salas con varias personas, un lector de pantalla real y dispositivos reales).
-- **Fases 14 y siguientes — Juegos nuevos, uno por fase:** Brisca (**hecha**, Fase 14), Escoba del 15 (**hecha**, Fase 15), Tute (**hecha**, Fase 16), Cinquillo (**hecha**, Fase 17), Siete y medio (**hecha**, Fase 18), Mus (contador de piedras **hecho**, Fase 19; el Mus digital, más adelante), Blackjack (**hecha**, Fase 20), Ocho loco (**hecha**, Fase 21), Corazones (**hecha**, Fase 22), Picas (**hecha**, Fase 23), Gin Rummy (**hecha**, Fase 24), Solitario Klondike (**hecha**, Fase 25).
+- **Fases 14 y siguientes — Juegos nuevos, uno por fase:** Brisca (**hecha**, Fase 14), Escoba del 15 (**hecha**, Fase 15), Tute (**hecha**, Fase 16), Cinquillo (**hecha**, Fase 17), Siete y medio (**hecha**, Fase 18), Mus (contador de piedras **hecho**, Fase 19; Mus digital **hecho**, Fase 26), Blackjack (**hecha**, Fase 20), Ocho loco (**hecha**, Fase 21), Corazones (**hecha**, Fase 22), Picas (**hecha**, Fase 23), Gin Rummy (**hecha**, Fase 24), Solitario Klondike (**hecha**, Fase 25).
 - **Fase final — Cuentas y técnica ⚠️:** amigos, tests de extremo a extremo con monitorización de errores y nombre Naipza; cada punto se decide por separado.
 
 ## Fuera del alcance inicial
