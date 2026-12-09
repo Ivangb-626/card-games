@@ -308,6 +308,15 @@ export function applyBriscaAction(state: BriscaState, playerId: string, action: 
   return action.type === 'swap-seven' ? swapSeven(state, playerId) : play(state, playerId, action.cardId)
 }
 
+/**
+ * Expulsión desde la sala: el asiento lo juega la máquina hasta el final. Quitarlo a mitad de mano rompería las parejas
+ * y el reparto.
+ */
+export function briscaSeatToBot(state: BriscaState, playerId: string): BriscaResult {
+  if (!state.seats.some((seat) => seat.id === playerId)) return { ok: false, error: 'unknown-player' }
+  return { ok: true, state: { ...state, seats: state.seats.map((seat) => seat.id === playerId ? { ...seat, bot: true } : seat) } }
+}
+
 /** Lo que ven todos: sin el mazo ni las manos; solo cuántas cartas tiene cada uno y la de triunfo. */
 export type BriscaPublicView = Omit<BriscaState, 'deck' | 'hands' | 'won'> & {
   deckCount: number

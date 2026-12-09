@@ -68,7 +68,7 @@ describe('ordering', () => {
   it('moves a game only within its mode and deck', () => {
     const order = moveGame(base.gameOrder, 'digital-ratscrew', -1)
     expect(gamesByDeck({ ...base, gameOrder: order }, 'digital')).toEqual([
-      { deck: 'spanish', games: ['digital'] },
+      { deck: 'spanish', games: ['digital', 'digital-brisca'] },
       { deck: 'english', games: ['digital-ratscrew', 'digital-poker'] },
     ])
     expect(moveGame(base.gameOrder, 'digital', -1)).toEqual(base.gameOrder)

@@ -1,32 +1,33 @@
-export type Route =
-  | { name: 'home' }
-  | { name: 'physical-games' }
-  | { name: 'physical' }
-  | { name: 'physical-poker' }
-  | { name: 'physical-poker-table' }
-  | { name: 'physical-counter' }
-  | { name: 'physical-poker-room' }
-  | { name: 'digital-games' }
-  | { name: 'digital' }
-  | { name: 'digital-poker' }
-  | { name: 'digital-ratscrew' }
-  | { name: 'ratscrew-local' }
-  | { name: 'chinchon-local' }
-  | { name: 'brisca-local' }
-  | { name: 'physical-brisca' }
-  | { name: 'learn-brisca' }
-  | { name: 'poker-local' }
-  | { name: 'room'; code: string }
-  | { name: 'account' }
-  | { name: 'settings' }
-  | { name: 'local-games' }
-  | { name: 'learn' }
-  | { name: 'learn-chinchon' }
-  | { name: 'learn-poker' }
-  | { name: 'learn-ratscrew' }
-  | { name: 'learn-gallery' }
+/** Pantallas sin parámetros. */
+export type StaticRouteName =
+  | 'home'
+  | 'physical-games'
+  | 'physical'
+  | 'physical-poker'
+  | 'physical-poker-table'
+  | 'physical-counter'
+  | 'physical-poker-room'
+  | 'digital-games'
+  | 'digital'
+  | 'digital-poker'
+  | 'digital-ratscrew'
+  | 'ratscrew-local'
+  | 'chinchon-local'
+  | 'brisca-local'
+  | 'digital-brisca'
+  | 'physical-brisca'
+  | 'learn-brisca'
+  | 'poker-local'
+  | 'account'
+  | 'settings'
+  | 'local-games'
+  | 'learn'
+  | 'learn-chinchon'
+  | 'learn-poker'
+  | 'learn-ratscrew'
+  | 'learn-gallery'
 
-type StaticRouteName = Exclude<Route['name'], 'room'>
+export type Route = { name: StaticRouteName } | { name: 'room'; code: string }
 
 const STATIC_PATHS: Record<StaticRouteName, string> = {
   home: '',
@@ -43,6 +44,7 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'ratscrew-local': 'dispositivo/ratscrew',
   'chinchon-local': 'dispositivo/chinchon',
   'brisca-local': 'dispositivo/brisca',
+  'digital-brisca': 'digital/brisca',
   'physical-brisca': 'fisico/brisca',
   'learn-brisca': 'aprender/brisca',
   'poker-local': 'dispositivo/poker',

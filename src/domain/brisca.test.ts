@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyBriscaAction,
+  briscaSeatToBot,
   briscaPoints,
   briscaPublicView,
   canSwapSeven,
@@ -242,5 +243,15 @@ describe('brisca bot', () => {
     expect(nextBriscaBotAction(state, ['ana'])?.botId).toBe('ana')
     const bots = { ...state, seats: state.seats.map((seat) => ({ ...seat, bot: true as const })) }
     expect(nextBriscaBotAction(bots)?.botId).toBe('ana')
+  })
+})
+
+describe('expelling', () => {
+  it('hands the seat to the machine', () => {
+    const state = table({ ana: 'oros-1', bea: 'oros-2' }, 'copas-7')
+    const expelled = unwrap(briscaSeatToBot(state, 'ana'))
+    expect(expelled.seats.find((seat) => seat.id === 'ana')?.bot).toBe(true)
+    expect(nextBriscaBotAction(expelled)?.botId).toBe('ana')
+    expect(briscaSeatToBot(state, 'nadie')).toEqual({ ok: false, error: 'unknown-player' })
   })
 })
