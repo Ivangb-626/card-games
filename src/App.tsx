@@ -49,6 +49,7 @@ import { LocalCinquillo } from './ui/LocalCinquillo'
 import { CinquilloCounter } from './ui/CinquilloCounter'
 import { LocalSiete } from './ui/LocalSiete'
 import { SieteCounter } from './ui/SieteCounter'
+import { MusCounter } from './ui/MusCounter'
 import { LocalChinchon } from './ui/LocalChinchon'
 import { LocalPoker } from './ui/LocalPoker'
 import { PhysicalPokerTable } from './ui/PhysicalPokerTable'
@@ -946,6 +947,8 @@ function App() {
       'sieteymedio-local': `${gameCopy[language].games['sieteymedio-local'].title} · ${t.local}`,
       'physical-sieteymedio': `${gameCopy[language].games['physical-sieteymedio'].title} · ${t.physical}`,
       'learn-sieteymedio': `${gameCopy[language].games['sieteymedio-local'].title} · ${learnCopy[language].title}`,
+      'physical-mus': `${gameCopy[language].games['physical-mus'].title} · ${t.physical}`,
+      'learn-mus': `${gameCopy[language].games['physical-mus'].title} · ${learnCopy[language].title}`,
       'cinquillo-local': `Cinquillo · ${t.local}`,
       'physical-cinquillo': `Cinquillo · ${t.physical}`,
       'learn-cinquillo': `Cinquillo · ${learnCopy[language].title}`,
@@ -1493,10 +1496,10 @@ function App() {
               <a
                 className="back-link"
                 {...linkProps({
-                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
+                  name: view === 'physical' || view === 'physical-brisca' || view === 'physical-escoba' || view === 'physical-tute' || view === 'physical-cinquillo' || view === 'physical-sieteymedio' || view === 'physical-mus' || view === 'physical-poker' || view === 'physical-counter' ? 'physical-games'
                     : view === 'physical-poker-table' || view === 'physical-poker-room' ? 'physical-poker'
                     : view === 'ratscrew-local' || view === 'chinchon-local' || view === 'brisca-local' || view === 'escoba-local' || view === 'tute-local' || view === 'cinquillo-local' || view === 'sieteymedio-local' || view === 'poker-local' ? 'local-games'
-                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
+                    : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' || view === 'learn-gallery' ? 'learn'
                     : digitalView ? 'digital-games' : 'home',
                 })}
               ><span aria-hidden="true">←</span> <span className="back-link-text">{view === 'account' || view === 'settings' ? t.backHome : view === 'physical-games' || view === 'digital-games' || view === 'local-games' || view === 'learn' ? t.back : t.backToMode}</span></a>
@@ -1611,8 +1614,8 @@ function App() {
               </>
             ) : view === 'learn' ? (
               <LearnHub language={language} linkProps={linkProps} />
-            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
-              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
+            ) : view === 'learn-chinchon' || view === 'learn-brisca' || view === 'learn-escoba' || view === 'learn-tute' || view === 'learn-cinquillo' || view === 'learn-sieteymedio' || view === 'learn-mus' || view === 'learn-poker' || view === 'learn-ratscrew' ? (
+              <LearnGamePage key={view} game={view === 'learn-chinchon' ? 'chinchon' : view === 'learn-brisca' ? 'brisca' : view === 'learn-escoba' ? 'escoba' : view === 'learn-tute' ? 'tute' : view === 'learn-cinquillo' ? 'cinquillo' : view === 'learn-sieteymedio' ? 'sieteymedio' : view === 'learn-mus' ? 'mus' : view === 'learn-poker' ? 'poker' : 'ratscrew'} language={language} profile={accountProfile} />
             ) : view === 'learn-gallery' ? (
               <CardGallery language={language} />
             ) : view === 'brisca-local' ? (
@@ -1660,6 +1663,8 @@ function App() {
               />
             ) : view === 'physical-sieteymedio' ? (
               <SieteCounter language={language} defaultName={accountProfile?.displayName} />
+            ) : view === 'physical-mus' ? (
+              <MusCounter language={language} defaultName={accountProfile?.displayName} />
             ) : view === 'chinchon-local' ? (
               <LocalChinchon
                 language={language}

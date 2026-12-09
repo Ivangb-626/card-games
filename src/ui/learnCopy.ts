@@ -74,6 +74,7 @@ const es: LearnCopy = {
     tute: { title: 'Tute', text: 'Baraja española: bazas, cantes de 20 y 40 y el arrastre.' },
     cinquillo: { title: 'Cinquillo', text: 'Baraja española: abrir con los cincos y deshacerse antes de las cartas.' },
     sieteymedio: { title: 'Siete y medio', text: 'Baraja española: acercarse a siete y medio sin pasarse, contra la banca.' },
+    mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -255,6 +256,32 @@ const es: LearnCopy = {
         },
       },
     },
+    mus: {
+      basics: {
+        title: 'Cartas y lances',
+        summary: 'Cómo cuentan las cartas y qué se juega en cada mano.',
+        steps: {
+          deck: { text: 'El Mus se juega con la baraja española de 40 cartas, normalmente por parejas. Los treses cuentan como reyes y los doses como ases: así hay ocho reyes y ocho ases.' },
+          lances: { text: 'Cada mano tiene cuatro lances, en este orden: grande (gana la mano con cartas más altas), chica (la de cartas más bajas), pares (parejas, medias o duples) y juego (sumar 31 o más; si nadie llega, se juega al punto).' },
+        },
+      },
+      juego: {
+        title: 'El juego',
+        summary: 'Cuánto vale cada carta para el juego.',
+        steps: {
+          count: { text: 'Para el juego, las figuras y los treses valen 10, los ases y los doses valen 1 y el resto, su número. Con 31 o más se tiene juego; la mejor jugada es 31.' },
+          which: { text: '¿Cuál de estas manos tiene juego?', why: 'Rey, tres y caballo valen 10 cada uno, y el as 1: 31, juego. Las otras se quedan en 28 y 29.' },
+        },
+      },
+      stones: {
+        title: 'Las piedras',
+        summary: 'Cómo se apuntan los tantos.',
+        steps: {
+          amarracos: { text: 'Los tantos se cuentan con piedras: cada amarraco vale 5. Un juego se gana al llegar a 40 tantos (o a 30, en la versión corta), y la partida al mejor de 3 juegos, que se llaman vacas.' },
+          ordago: { text: 'Un órdago es apostar el juego entero en un lance: quien lo gana se lleva el juego en el acto. En el contador de Mus tienes botones para sumar piedras, amarracos y órdagos.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cartas y mesa',
@@ -386,6 +413,7 @@ const en: LearnCopy = {
     tute: { title: 'Tute', text: 'Spanish deck: tricks, 20 and 40 declarations and must-follow.' },
     cinquillo: { title: 'Cinquillo', text: 'Spanish deck: open with the fives and get rid of your cards first.' },
     sieteymedio: { title: 'Seven and a half', text: 'Spanish deck: get close to seven and a half without going over, against the bank.' },
+    mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -567,6 +595,32 @@ const en: LearnCopy = {
         },
       },
     },
+    mus: {
+      basics: {
+        title: 'Cards and rounds',
+        summary: 'How the cards count and what is played each hand.',
+        steps: {
+          deck: { text: 'Mus is played with the 40-card Spanish deck, usually in pairs. Threes count as kings and twos as aces: so there are eight kings and eight aces.' },
+          lances: { text: 'Each hand has four rounds, in this order: grande (highest cards win), chica (lowest cards win), pares (pairs, three of a kind or two pairs) and juego (adding up to 31 or more; if nobody gets there, punto is played instead).' },
+        },
+      },
+      juego: {
+        title: 'The juego',
+        summary: 'What each card is worth for the juego.',
+        steps: {
+          count: { text: 'For the juego, face cards and threes are worth 10, aces and twos are worth 1 and the rest their number. With 31 or more you have juego; the best is 31.' },
+          which: { text: 'Which of these hands has juego?', why: 'King, three and knight are worth 10 each, and the ace 1: 31, juego. The others stop at 28 and 29.' },
+        },
+      },
+      stones: {
+        title: 'The stones',
+        summary: 'How points are kept.',
+        steps: {
+          amarracos: { text: 'Points are counted with stones: each amarraco is worth 5. A game is won on reaching 40 points (or 30, in the short version), and the match is best of 3 games.' },
+          ordago: { text: 'An órdago bets the whole game on one round: whoever wins it takes the game on the spot. The Mus counter has buttons to add stones, amarracos and órdagos.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cards and table',
@@ -698,6 +752,7 @@ const it: LearnCopy = {
     tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
     cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
     sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
+    mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -879,6 +934,32 @@ const it: LearnCopy = {
         },
       },
     },
+    mus: {
+      basics: {
+        title: 'Carte e fasi',
+        summary: 'Come contano le carte e cosa si gioca a ogni mano.',
+        steps: {
+          deck: { text: 'Il Mus si gioca con il mazzo spagnolo da 40 carte, di solito a coppie. I tre contano come re e i due come assi: così ci sono otto re e otto assi.' },
+          lances: { text: 'Ogni mano ha quattro fasi, in quest’ordine: grande (vincono le carte più alte), chica (le più basse), pares (coppie, tris o doppie coppie) e juego (sommare 31 o più; se nessuno ci arriva, si gioca al punto).' },
+        },
+      },
+      juego: {
+        title: 'Il juego',
+        summary: 'Quanto vale ogni carta per il juego.',
+        steps: {
+          count: { text: 'Per il juego le figure e i tre valgono 10, gli assi e i due valgono 1 e il resto il loro numero. Con 31 o più si ha juego; il migliore è 31.' },
+          which: { text: 'Quale di queste mani ha juego?', why: 'Re, tre e cavallo valgono 10 ciascuno e l’asso 1: 31, juego. Le altre si fermano a 28 e 29.' },
+        },
+      },
+      stones: {
+        title: 'Le pietre',
+        summary: 'Come si segnano i punti.',
+        steps: {
+          amarracos: { text: 'I punti si contano con le pietre: ogni amarraco vale 5. Un gioco si vince arrivando a 40 punti (o a 30, nella versione corta), e la partita al meglio di 3 giochi.' },
+          ordago: { text: 'Un órdago è puntare tutto il gioco su una fase: chi lo vince si prende subito il gioco. Nel segnapunti del Mus hai pulsanti per sommare pietre, amarracos e órdago.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Carte e tavolo',
@@ -1010,6 +1091,7 @@ const eu: LearnCopy = {
     tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
     cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
     sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
+    mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -1188,6 +1270,32 @@ const eu: LearnCopy = {
         steps: {
           low: { text: '3 eta erdi dituzu. Karta eskatu ala gelditu?', why: '3 eta erdirekin 4 edo gutxiagoko kartek ez zaituzte pasatzen: merezi du eskatzea.' },
           high: { text: '6 dituzu. Karta eskatu ala gelditu?', why: '6rekin batekoak edo irudi batek bakarrik ez zaituzte pasatzen: ia beti hobe da gelditzea.' },
+        },
+      },
+    },
+    mus: {
+      basics: {
+        title: 'Kartak eta jokaldiak',
+        summary: 'Kartek nola balio duten eta esku bakoitzean zer jokatzen den.',
+        steps: {
+          deck: { text: 'Musa 40 kartako sorta espainiarrarekin jokatzen da, normalean bikoteka. Hirukoak errege gisa kontatzen dira eta bikoak bateko gisa: horrela zortzi errege eta zortzi bateko daude.' },
+          lances: { text: 'Esku bakoitzak lau jokaldi ditu, ordena honetan: handia (karta altuenek irabazten dute), txikia (baxuenek), pareak (bikoteak, mediak edo dupleak) eta jokoa (31 edo gehiago batu; inor iristen ez bada, puntua jokatzen da).' },
+        },
+      },
+      juego: {
+        title: 'Jokoa',
+        summary: 'Karta bakoitzak zenbat balio duen jokorako.',
+        steps: {
+          count: { text: 'Jokorako, irudiek eta hirukoek 10 balio dute, batekoek eta bikoek 1 eta gainerakoek beren zenbakia. 31 edo gehiagorekin jokoa dago; onena 31 da.' },
+          which: { text: 'Esku hauetako zeinek du jokoa?', why: 'Erregeak, hirukoak eta zaldiak 10 balio dute bakoitzak, eta batekoak 1: 31, jokoa. Besteak 28an eta 29an geratzen dira.' },
+        },
+      },
+      stones: {
+        title: 'Harriak',
+        summary: 'Tantoak nola idazten diren.',
+        steps: {
+          amarracos: { text: 'Tantoak harriekin zenbatzen dira: hamarreko bakoitzak 5 balio du. Joko bat 40 tantora iristean irabazten da (edo 30era, bertsio laburrean), eta partida 3 jokotik onena da.' },
+          ordago: { text: 'Hordagoa joko osoa jokaldi batean apustu egitea da: irabazten duenak jokoa berehala eramaten du. Mus-kontagailuan harriak, hamarrekoak eta hordagoak batzeko botoiak dituzu.' },
         },
       },
     },

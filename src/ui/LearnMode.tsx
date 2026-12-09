@@ -3,6 +3,7 @@ import { createSpanishDeck, cardPoints, type ChinchonCard } from '../domain/chin
 import {
   completeLesson,
   gameProgress,
+  hasPractice,
   isCorrectChoice,
   LEARN_GAMES,
   lessonKey,
@@ -41,10 +42,11 @@ const GAME_ROUTES: Record<LearnGame, Route> = {
   tute: { name: 'learn-tute' },
   cinquillo: { name: 'learn-cinquillo' },
   sieteymedio: { name: 'learn-sieteymedio' },
+  mus: { name: 'learn-mus' },
   poker: { name: 'learn-poker' },
   ratscrew: { name: 'learn-ratscrew' },
 }
-const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', tute: '♧', cinquillo: '♧', sieteymedio: '♧', poker: '♠', ratscrew: '✋' }
+const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', tute: '♧', cinquillo: '♧', sieteymedio: '♧', mus: '♧', poker: '♠', ratscrew: '✋' }
 
 const isSpanish = (card: AnyCard): card is ChinchonCard => typeof card.suit === 'string' && ['oros', 'copas', 'espadas', 'bastos', 'comodin'].includes(card.suit)
 const nameOf = (card: AnyCard, language: Language) => isSpanish(card) ? cardName(card, language) : americanCardName(card, language)
@@ -154,7 +156,7 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
         hasNext={stage.index + 1 < lessons.length}
         onComplete={() => complete(lessonKey(game, lesson.id))}
         onNext={() => setStage({ kind: 'lesson', index: stage.index + 1 })}
-        onPractice={() => setStage({ kind: 'practice' })}
+        onPractice={hasPractice(game) ? () => setStage({ kind: 'practice' }) : undefined}
         onBack={toList}
       />
     )
@@ -184,12 +186,14 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
           )
         })}
       </ol>
-      <section className="learn-practice" aria-labelledby="learn-practice-title">
-        <h2 id="learn-practice-title" className="learn-section-title">{t.practiceTitle}</h2>
-        {done === total && <p className="storage-message success">{t.allDone}</p>}
-        <p>{t.practiceText}</p>
-        <button className="button primary" type="button" onClick={() => setStage({ kind: 'practice' })}>{t.practiceStart}</button>
-      </section>
+      {hasPractice(game) && (
+        <section className="learn-practice" aria-labelledby="learn-practice-title">
+          <h2 id="learn-practice-title" className="learn-section-title">{t.practiceTitle}</h2>
+          {done === total && <p className="storage-message success">{t.allDone}</p>}
+          <p>{t.practiceText}</p>
+          <button className="button primary" type="button" onClick={() => setStage({ kind: 'practice' })}>{t.practiceStart}</button>
+        </section>
+      )}
       <HowToPlay game={game} language={language} />
     </div>
   )
@@ -202,7 +206,8 @@ type RunnerProps = {
   hasNext: boolean
   onComplete: () => void
   onNext: () => void
-  onPractice: () => void
+  /** Sin partida de prueba (el Mus), la última lección solo vuelve a la lista. */
+  onPractice?: () => void
   onBack: () => void
 }
 
@@ -250,7 +255,7 @@ function LessonRunner({ game, lesson, language, hasNext, onComplete, onNext, onP
         <div className="dc-actions">
           {hasNext
             ? <button className="button primary" type="button" onClick={onNext}>{t.nextLesson}</button>
-            : <button className="button primary" type="button" onClick={onPractice}>{t.practiceStart}</button>}
+            : onPractice && <button className="button primary" type="button" onClick={onPractice}>{t.practiceStart}</button>}
           <button className="button secondary" type="button" onClick={onBack}>{t.backToLessons}</button>
         </div>
       </div>

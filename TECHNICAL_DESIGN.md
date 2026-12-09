@@ -337,6 +337,14 @@ Decisiones del 2026-12-08.
 - Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
 - La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
 
+## Contador de Mus (Fase 19)
+
+Decisiones del 2026-12-09: por ahora solo el contador de piedras para jugar con cartas reales y lecciones en «Aprender», sin partida de prueba. El Mus digital (lances, envites, órdagos y señas con bots) queda para más adelante.
+
+- Dominio (`src/domain/musScore.ts`): dos bandos (a dos o por parejas, 1 y 3 contra 2 y 4) y una lista de anotaciones: piedras para un bando (`+1` o un amarraco de 5) u órdago ganado. `musTally` las recorre: al llegar un bando a los tantos (40 o 30) o ganar un órdago, se lleva el juego y se empieza otro; la partida es para quien gana antes la mitad más uno de 1, 3 o 5 juegos. Deshacer quita la última anotación.
+- Interfaz (`MusCounter`): botones +1, +5 y órdago por bando, con las piedras escritas en amarracos y piedras sueltas; objetivo y número de juegos en la pantalla de inicio, sin el panel de variantes de los juegos digitales. Se guarda en el dispositivo.
+- «Aprender»: `hasPractice` deja al Mus sin partida de prueba; sus lecciones explican los lances, el valor de las cartas para el juego (`musPoints`, `hasJuego`: figuras y treses 10, ases y doses 1) y las piedras.
+
 ## Siete y medio (Fase 18)
 
 Decisiones del 2026-12-09: la banca siempre la lleva la máquina, puntos por mano, en los cuatro modos y de 1 a 6 jugadores.

@@ -5,12 +5,12 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'mus', 'poker', 'ratscrew']
 
-/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute, el Cinquillo y el Siete y medio, y americanas en el póker y el Egyptian Ratscrew. */
-export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' ? ChinchonCard : PokerCard
+/** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute, el Cinquillo, el Siete y medio y el Mus, y americanas en el póker y el Egyptian Ratscrew. */
+export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus' ? ChinchonCard : PokerCard
 
 /** Fila de cartas en la mesa (la mano, el descarte, el montón…); `id` da su título. */
 export type LessonRow<C> = { id: string; cards: C[] }
@@ -42,10 +42,11 @@ export type LessonChoice<C> = { id: string; cards?: C[]; label?: string }
  * - `siete-value`: cuánto suman las cartas de la fila `hand` (la opción `halves-N` son N medios puntos).
  * - `siete-bust`: la mano que se pasa de siete y medio.
  * - `siete-bot`: pedir o plantarse como el bot normal con la fila `hand`.
+ * - `mus-juego`: la mano del Mus que tiene juego (31 o más).
  * - `tute-follow`: la única carta que se puede jugar sin mazo (asistir y ganar, o fallar).
  * - `strategy`: un consejo de juego, sin una regla que lo decida.
  */
-export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'cinquillo-legal' | 'cinquillo-bot' | 'siete-value' | 'siete-bust' | 'siete-bot' | 'strategy'
+export type LessonRule = 'meld' | 'max-points' | 'draw' | 'best-discard' | 'close' | 'close-bonus' | 'category' | 'compare' | 'challenge' | 'slap' | 'brisca-points' | 'brisca-trick' | 'brisca-bot' | 'escoba-value' | 'escoba-capture' | 'escoba-sweep' | 'escoba-bot' | 'tute-sing' | 'tute-follow' | 'cinquillo-legal' | 'cinquillo-bot' | 'siete-value' | 'siete-bust' | 'siete-bot' | 'mus-juego' | 'strategy'
 
 export type LessonStep<C> = {
   id: string
@@ -364,6 +365,41 @@ const SIETE_LESSONS: Lesson<ChinchonCard>[] = [
   },
 ]
 
+// El Mus solo tiene contador (Fase 19): sus lecciones explican el juego y no hay partida de prueba.
+const MUS_LESSONS: Lesson<ChinchonCard>[] = [
+  {
+    id: 'basics',
+    steps: [
+      { id: 'deck', rows: [{ id: 'deck', cards: [sp('oros', 3), sp('copas', 12), sp('espadas', 2), sp('bastos', 1)] }], choices: [] },
+      { id: 'lances', rows: [], choices: [] },
+    ],
+  },
+  {
+    id: 'juego',
+    steps: [
+      { id: 'count', rows: [{ id: 'deck', cards: [sp('oros', 12), sp('copas', 11), sp('espadas', 10), sp('bastos', 1)] }], choices: [] },
+      {
+        id: 'which',
+        rule: 'mus-juego',
+        rows: [],
+        choices: [
+          { id: 'hand-1', cards: [sp('oros', 12), sp('copas', 7), sp('espadas', 6), sp('bastos', 5)] },
+          { id: 'hand-2', cards: [sp('oros', 12), sp('copas', 3), sp('espadas', 11), sp('bastos', 1)] },
+          { id: 'hand-3', cards: [sp('oros', 10), sp('copas', 11), sp('espadas', 4), sp('bastos', 5)] },
+        ],
+        answer: 'hand-2',
+      },
+    ],
+  },
+  {
+    id: 'stones',
+    steps: [
+      { id: 'amarracos', rows: [], choices: [] },
+      { id: 'ordago', rows: [], choices: [] },
+    ],
+  },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
   brisca: BRISCA_LESSONS,
@@ -371,9 +407,13 @@ export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   tute: TUTE_LESSONS,
   cinquillo: CINQUILLO_LESSONS,
   sieteymedio: SIETE_LESSONS,
+  mus: MUS_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,
 }
+
+/** Juegos con partida de prueba al acabar las lecciones: todos menos el Mus, que solo tiene contador. */
+export const hasPractice = (game: LearnGame) => game !== 'mus'
 
 /** Si la opción elegida es la correcta. Un paso sin opciones no tiene respuesta que acertar. */
 export function isCorrectChoice(step: Pick<LessonStep<unknown>, 'answer'>, choiceId: string): boolean {

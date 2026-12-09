@@ -1472,3 +1472,10 @@ a.button.primary { color: #17191f; }
 .siete-cards .dc-card { width: 56px; height: 80px; }
 .siete-cards.is-small .dc-card { width: 40px; height: 58px; }
 .siete-bank .brisca-note { margin: 0; color: var(--ink); }
+
+/* Contador de Mus (Fase 19) */
+.mus-stones { display: grid; gap: 2px; margin: 0; }
+.mus-stones strong { font: 600 22px 'DM Mono', monospace; }
+.mus-stones small { color: var(--muted); }
+.mus-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.mus-buttons .button { min-width: 64px; min-height: 44px; }

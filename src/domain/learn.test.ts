@@ -8,6 +8,7 @@ import { emptyTable, legalCinquilloCards, placeCard, startCinquillo, type Cinqui
 import { chooseCinquilloPlay } from './cinquilloBot'
 import { handTotal, isBust, startSiete } from './sieteYMedio'
 import { chooseSietePlay } from './sieteYMedioBot'
+import { hasJuego } from './musScore'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -224,6 +225,14 @@ describe('siete y medio lessons', () => {
         if (!started.ok) throw new Error(started.error)
         expect(chooseSietePlay({ ...started.state, hands: { me: rowOf(step, 'hand') } }, 'me')?.action.type).toBe(step.answer)
       }
+    }
+  })
+})
+
+describe('mus lessons', () => {
+  it('agree with the juego count', () => {
+    for (const step of LESSONS.mus.flatMap((lesson) => lesson.steps)) {
+      if (step.rule === 'mus-juego') for (const choice of step.choices) expect(hasJuego(choice.cards!)).toBe(choice.id === step.answer)
     }
   })
 })

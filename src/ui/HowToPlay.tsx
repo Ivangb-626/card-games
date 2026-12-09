@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -61,6 +61,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Cuando todos han jugado, la banca pide carta mientras tenga menos de seis y medio.',
       'Ganar a la banca da 1 punto y hacerlo con siete y medio justo, 2. El empate es para la banca; si la banca se pasa, ganan todos los que no se pasaron.',
       'Tras 10 manos (o las elegidas), gana quien más puntos suma.',
+    ],
+    mus: [
+      'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
+      'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
+      'Para el juego, figuras y treses valen 10, ases y doses 1 y el resto su número; con 31 o más hay juego.',
+      'Los tantos se cuentan con piedras; cada amarraco vale 5. Gana el juego quien llega antes a 40 (o 30) o gana un órdago.',
+      'La partida, al mejor de 3 juegos (vacas). El contador solo apunta: el reparto y los envites se hacen en la mesa.',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -122,6 +129,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Beating the bank scores 1 point, and with exactly seven and a half, 2. Ties go to the bank; if the bank busts, everyone who did not bust wins.',
       'After 10 hands (or the chosen number), whoever has the most points wins.',
     ],
+    mus: [
+      'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
+      'Each hand has four rounds: grande, chica, pares and juego (or punto, if nobody has juego). Bets can be made in each.',
+      'For the juego, face cards and threes are worth 10, aces and twos 1 and the rest their number; with 31 or more there is juego.',
+      'Points are counted with stones; each amarraco is worth 5. A game goes to whoever reaches 40 (or 30) first or wins an órdago.',
+      'The match is best of 3 games. The counter only keeps score: dealing and betting happen at the table.',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -182,6 +196,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Battere il banco vale 1 punto, e con sette e mezzo esatto 2. Il pareggio è del banco; se il banco sballa, vincono tutti quelli che non hanno sballato.',
       'Dopo 10 mani (o quelle scelte), vince chi ha più punti.',
     ],
+    mus: [
+      'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
+      'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
+      'Per il juego figure e tre valgono 10, assi e due 1 e il resto il loro numero; con 31 o più c’è juego.',
+      'I punti si contano con le pietre; ogni amarraco vale 5. Vince il gioco chi arriva prima a 40 (o 30) o vince un órdago.',
+      'La partita è al meglio di 3 giochi. Il segnapunti segna soltanto: la distribuzione e le puntate si fanno al tavolo.',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -241,6 +262,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Denek jokatu dutenean, bankak karta eskatzen du sei eta erdi baino gutxiago duen bitartean.',
       'Bankari irabazteak puntu 1 ematen du, eta zazpi eta erdi justuarekin, 2. Berdinketa bankarentzat da; banka pasatzen bada, pasatu ez diren guztiek irabazten dute.',
       '10 eskuren ondoren (edo aukeratutakoen ondoren), puntu gehien dituenak irabazten du.',
+    ],
+    mus: [
+      '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',
+      'Esku bakoitzak lau jokaldi ditu: handia, txikia, pareak eta jokoa (edo puntua, inork jokorik ez badu). Bakoitzean enbidatu daiteke.',
+      'Jokorako, irudiek eta hirukoek 10 balio dute, batekoek eta bikoek 1 eta gainerakoek beren zenbakia; 31 edo gehiagorekin jokoa dago.',
+      'Tantoak harriekin zenbatzen dira; hamarreko bakoitzak 5 balio du. Jokoa lehenik 40ra (edo 30era) iristen denarena edo hordagoa irabazten duenarena da.',
+      'Partida 3 jokotik onena da. Kontagailuak idatzi besterik ez du egiten: banaketa eta enbidoak mahaian egiten dira.',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },
