@@ -79,6 +79,7 @@ const es: LearnCopy = {
     hearts: { title: 'Corazones', text: 'Baraja americana: bazas, pase de cartas y evitar la dama de picas.' },
     spades: { title: 'Picas', text: 'Baraja americana: pujar bazas, triunfo de picas y jugar por parejas.' },
     gin: { title: 'Gin Rummy', text: 'Baraja americana: combinar, robar, descartar y cerrar con pocos puntos sueltos.' },
+    klondike: { title: 'Solitario Klondike', text: 'Baraja americana: columnas, fundaciones y cómo no atascarte.' },
     mus: { title: 'Mus', text: 'Baraja española, por parejas: los cuatro lances y cómo se cuentan las piedras.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
@@ -286,6 +287,11 @@ const es: LearnCopy = {
       turn: { title: 'Tu turno', summary: 'Robar y descartar.', steps: { draw: { text: 'Tienes el 2 y el 3 de picas y en el descarte hay un 4 de picas. ¿Qué haces?', why: 'Con el 4 de picas completas la escalera 2-3-4.' }, discard: { text: 'Con esta mano, ¿qué carta descartas?', why: 'El rey suelto es la carta que más puntos sueltos te deja: descártala.' } } },
       knocking: { title: 'Cerrar', summary: 'Cuándo cerrar y cuánto se gana.', steps: { knock: { text: 'Tras descartar te quedan combinadas todas las cartas menos un 6 de corazones. ¿Puedes cerrar?', why: 'Puedes cerrar con 10 puntos sueltos o menos; con 6 puedes.' }, score: { text: 'Cierras con 4 puntos sueltos y tu rival se queda con 20. ¿Cuántos puntos te anotas?', why: 'Te anotas la diferencia: 20 − 4 = 16.' }, end: { text: 'Si no te queda ninguna carta suelta es gin: 25 puntos más los sueltos del rival. Si el rival tiene los mismos o menos puntos que quien cerró, le sorprende y se anota 25 más la diferencia. Gana quien llega antes a 100.' } } },
     },
+    klondike: {
+      basics: { title: 'El tablero', summary: 'Columnas alternando colores.', steps: { goal: { text: 'El objetivo es llevar las 52 cartas a las cuatro fundaciones, una por palo, de la A al rey. En el tablero hay siete columnas con cartas tapadas.' }, stack: { text: 'En una columna se colocan cartas en orden descendente alternando colores. ¿Qué carta puedes poner sobre la dama de corazones?', why: 'Va una carta negra un número por debajo: la jota de picas.' } } },
+      foundations: { title: 'Las fundaciones', summary: 'Subir de la A al rey.', steps: { found: { text: 'En la fundación de corazones hay el as y el 2. ¿Qué carta sube a continuación?', why: 'Cada fundación sube de una en una y del mismo palo: el 3 de corazones.' }, reveal: { text: 'Puedes mover tu 7 de picas sobre un 8 de diamantes de otra columna y así descubrir una carta tapada. ¿Qué haces?', why: 'Descubrir cartas tapadas es lo que más ayuda a desbloquear la partida.' } } },
+      special: { title: 'Huecos y mazo', summary: 'Reyes y robo.', steps: { king: { text: 'Una columna se ha quedado vacía. ¿Qué carta puede ocupar ese hueco?', why: 'Solo un rey puede colocarse en una columna vacía.' }, stock: { text: 'Cuando no haya más jugadas, roba del mazo de 1 o 3 en 3 cartas; solo se puede usar la carta de arriba del descarte. Al acabarse el mazo, el descarte se da la vuelta.' } } },
+    },
     mus: {
       basics: {
         title: 'Cartas y lances',
@@ -365,6 +371,7 @@ const es: LearnCopy = {
   rows: { bank: 'Banca', dealer: 'Banca', table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
     'halves-8': '4', 'halves-9': '4 y medio', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Victoria normal', blackjack: 'Blackjack', bust: 'Te pasas', hit: 'Pedir carta', stand: 'Plantarse',
+    'play-covered': 'Moverlo para descubrir', 
     'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Cerrar', 'knock-no': 'Seguir jugando',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
@@ -452,6 +459,7 @@ const en: LearnCopy = {
     hearts: { title: 'Hearts', text: 'American deck: tricks, card passing and avoiding the queen of spades.' },
     spades: { title: 'Spades', text: 'American deck: bidding tricks, spades as trump and playing in pairs.' },
     gin: { title: 'Gin Rummy', text: 'American deck: melding, drawing, discarding and knocking with little deadwood.' },
+    klondike: { title: 'Klondike Solitaire', text: 'American deck: columns, foundations and how not to get stuck.' },
     mus: { title: 'Mus', text: 'Spanish deck, in pairs: the four rounds and how the stones are counted.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
@@ -659,6 +667,11 @@ const en: LearnCopy = {
       turn: { title: 'Your turn', summary: 'Draw and discard.', steps: { draw: { text: 'You hold the 2 and 3 of spades and the discard pile shows a 4 of spades. What do you do?', why: 'The 4 of spades completes the 2-3-4 run.' }, discard: { text: 'With this hand, which card do you discard?', why: 'The loose king leaves the most deadwood: discard it.' } } },
       knocking: { title: 'Knocking', summary: 'When to knock and what you win.', steps: { knock: { text: 'After discarding, every card is melded except a 6 of hearts. Can you knock?', why: 'You can knock with 10 deadwood points or fewer; with 6 you can.' }, score: { text: 'You knock with 4 deadwood points and your opponent is left with 20. How many points do you score?', why: 'You score the difference: 20 − 4 = 16.' }, end: { text: 'If you have no deadwood at all it is gin: 25 points plus the opponent’s deadwood. If the opponent has the same or less deadwood than the knocker they undercut and score 25 plus the difference. The first to 100 wins.' } } },
     },
+    klondike: {
+      basics: { title: 'The layout', summary: 'Columns alternating colours.', steps: { goal: { text: 'The goal is to move all 52 cards to the four foundations, one per suit, from ace to king. The layout has seven columns with face-down cards.' }, stack: { text: 'On a column you place cards in descending order, alternating colours. Which card can go on the queen of hearts?', why: 'A black card one rank lower goes on it: the jack of spades.' } } },
+      foundations: { title: 'Foundations', summary: 'Build from ace to king.', steps: { found: { text: 'The hearts foundation holds the ace and the 2. Which card goes up next?', why: 'Each foundation builds one by one in the same suit: the 3 of hearts.' }, reveal: { text: 'You can move your 7 of spades onto an 8 of diamonds in another column and uncover a face-down card. What do you do?', why: 'Uncovering face-down cards is what helps most to unlock the game.' } } },
+      special: { title: 'Gaps and stock', summary: 'Kings and drawing.', steps: { king: { text: 'A column has become empty. Which card can fill the gap?', why: 'Only a king can be placed on an empty column.' }, stock: { text: 'When there are no more moves, draw from the stock, 1 or 3 at a time; only the top card of the waste can be used. When the stock runs out, the waste is turned over.' } } },
+    },
     mus: {
       basics: {
         title: 'Cards and rounds',
@@ -738,6 +751,7 @@ const en: LearnCopy = {
   rows: { bank: 'Bank', dealer: 'Dealer', table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
     'halves-8': '4', 'halves-9': '4 and a half', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Ordinary win', blackjack: 'Blackjack', bust: 'Bust', hit: 'Hit', stand: 'Stand',
+    'play-covered': 'Move it to uncover cards', 
     'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Knock', 'knock-no': 'Keep playing',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
@@ -825,6 +839,7 @@ const it: LearnCopy = {
     hearts: { title: 'Cuori', text: 'Mazzo francese: prese, passaggio di carte e come evitare la donna di picche.' },
     spades: { title: 'Picche', text: 'Mazzo francese: dichiarare le prese, picche di briscola e gioco a coppie.' },
     gin: { title: 'Ginnala', text: 'Mazzo francese: combinare, pescare, scartare e chiudere con pochi punti isolati.' },
+    klondike: { title: 'Solitario Klondike', text: 'Mazzo francese: colonne, fondazioni e come non bloccarsi.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -1032,6 +1047,11 @@ const it: LearnCopy = {
       turn: { title: 'Il tuo turno', summary: 'Pescare e scartare.', steps: { draw: { text: 'Hai il 2 e il 3 di picche e negli scarti c’è un 4 di picche. Cosa fai?', why: 'Con il 4 di picche completi la scala 2-3-4.' }, discard: { text: 'Con questa mano, quale carta scarti?', why: 'Il re isolato è la carta che lascia più punti isolati: scartalo.' } } },
       knocking: { title: 'Chiudere', summary: 'Quando chiudere e quanto si vince.', steps: { knock: { text: 'Dopo lo scarto hai tutte le carte combinate tranne un 6 di cuori. Puoi chiudere?', why: 'Puoi chiudere con 10 punti isolati o meno; con 6 puoi.' }, score: { text: 'Chiudi con 4 punti isolati e il rivale ne ha 20. Quanti punti segni?', why: 'Segni la differenza: 20 − 4 = 16.' }, end: { text: 'Se non ti resta nessuna carta isolata è gin: 25 punti più quelli isolati del rivale. Se il rivale ha gli stessi punti isolati o meno di chi ha chiuso, lo sorprende e segna 25 più la differenza. Vince chi arriva prima a 100.' } } },
     },
+    klondike: {
+      basics: { title: 'Il tavolo', summary: 'Colonne a colori alternati.', steps: { goal: { text: 'L’obiettivo è portare tutte le 52 carte nelle quattro fondazioni, una per seme, dall’asso al re. Il tavolo ha sette colonne con carte coperte.' }, stack: { text: 'In una colonna si mettono carte in ordine decrescente a colori alternati. Quale carta puoi mettere sulla donna di cuori?', why: 'Va una carta nera di un numero in meno: il fante di picche.' } } },
+      foundations: { title: 'Le fondazioni', summary: 'Salire dall’asso al re.', steps: { found: { text: 'Nella fondazione dei cuori ci sono l’asso e il 2. Quale carta sale dopo?', why: 'Ogni fondazione sale una alla volta dello stesso seme: il 3 di cuori.' }, reveal: { text: 'Puoi spostare il tuo 7 di picche su un 8 di quadri di un’altra colonna e scoprire una carta coperta. Cosa fai?', why: 'Scoprire le carte coperte è ciò che aiuta di più a sbloccare la partita.' } } },
+      special: { title: 'Spazi e mazzo', summary: 'Re e pesca.', steps: { king: { text: 'Una colonna è rimasta vuota. Quale carta può occupare lo spazio?', why: 'Solo un re può essere messo in una colonna vuota.' }, stock: { text: 'Quando non ci sono più mosse, pesca dal mazzo, da 1 o da 3 carte; si può usare solo la carta in cima agli scarti. Quando il mazzo finisce, gli scarti si girano.' } } },
+    },
     mus: {
       basics: {
         title: 'Carte e fasi',
@@ -1111,6 +1131,7 @@ const it: LearnCopy = {
   rows: { bank: 'Banco', dealer: 'Banco', table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
     'halves-8': '4', 'halves-9': '4 e mezzo', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Vittoria normale', blackjack: 'Blackjack', bust: 'Sballo', hit: 'Carta', stand: 'Stai',
+    'play-covered': 'Spostarlo per scoprire carte', 
     'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Chiudere', 'knock-no': 'Continuare a giocare',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',
@@ -1198,6 +1219,7 @@ const eu: LearnCopy = {
     hearts: { title: 'Bihotzak', text: 'Karta frantsesak: bazak, karta-pasea eta pikako erregina saihestea.' },
     spades: { title: 'Pikak', text: 'Karta frantsesak: bazak apustu egin, pikak triunfo eta bikoteka jokatu.' },
     gin: { title: 'Gin Rummy', text: 'Karta frantsesak: konbinatu, hartu, baztertu eta puntu solte gutxirekin itxi.' },
+    klondike: { title: 'Klondike solitarioa', text: 'Karta frantsesak: zutabeak, oinarriak eta nola ez trabatu.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1405,6 +1427,11 @@ const eu: LearnCopy = {
       turn: { title: 'Zure txanda', summary: 'Hartu eta baztertu.', steps: { draw: { text: 'Pikako 2a eta 3a dituzu eta baztertutakoen artean pikako 4a dago. Zer egiten duzu?', why: 'Pikako 4arekin 2-3-4 eskailera osatzen duzu.' }, discard: { text: 'Esku honekin, zein karta baztertzen duzu?', why: 'Errege soltea da puntu solte gehien uzten dituena: baztertu.' } } },
       knocking: { title: 'Ixtea', summary: 'Noiz itxi eta zenbat irabazi.', steps: { knock: { text: 'Baztertu ondoren karta guztiak konbinatuta daude bihotzetako 6 bat izan ezik. Itxi dezakezu?', why: '10 puntu solte edo gutxiagorekin itxi dezakezu; 6rekin bai.' }, score: { text: '4 puntu solterekin ixten duzu eta zure arerioak 20 ditu. Zenbat puntu lortzen dituzu?', why: 'Aldea lortzen duzu: 20 − 4 = 16.' }, end: { text: 'Karta solterik ez baduzu gin da: 25 puntu gehi arerioaren solteak. Arerioak itxi duenak adina puntu solte edo gutxiago baditu, gainditu egiten du eta 25 gehi aldea lortzen du. 100 lehenengo lortzen duenak irabazten du.' } } },
     },
+    klondike: {
+      basics: { title: 'Taula', summary: 'Zutabeak koloreak txandakatuz.', steps: { goal: { text: 'Helburua 52 kartak lau oinarrietara eramatea da, paluko bat, batekotik erregera. Taulan zazpi zutabe daude karta estalirekin.' }, stack: { text: 'Zutabe batean kartak jaisten ordenan jartzen dira koloreak txandakatuz. Zein karta jarri dezakezu bihotzetako erreginaren gainean?', why: 'Zenbaki bat beheragoko karta beltz bat doa: pikako txanka.' } } },
+      foundations: { title: 'Oinarriak', summary: 'Batekotik erregera igo.', steps: { found: { text: 'Bihotzen oinarrian batekoa eta 2a daude. Zein karta igotzen da ondoren?', why: 'Oinarri bakoitza banan-banan igotzen da paluko berean: bihotzetako 3a.' }, reveal: { text: 'Zure pikako 7a beste zutabe bateko diamanteetako 8aren gainera mugi dezakezu eta karta estali bat agerian utzi. Zer egiten duzu?', why: 'Karta estaliak agerian uztea da partida desblokeatzen gehien laguntzen duena.' } } },
+      special: { title: 'Hutsuneak eta mazoa', summary: 'Erregeak eta hartzea.', steps: { king: { text: 'Zutabe bat hutsik geratu da. Zein karta jarri daiteke hutsunean?', why: 'Errege bat bakarrik jar daiteke zutabe huts batean.' }, stock: { text: 'Jokaldirik gelditzen ez denean, hartu mazotik, 1ean edo 3an; baztertuen goiko karta bakarrik erabil daiteke. Mazoa agortzen denean, baztertuak itzultzen dira.' } } },
+    },
     mus: {
       basics: {
         title: 'Kartak eta jokaldiak',
@@ -1484,6 +1511,7 @@ const eu: LearnCopy = {
   rows: { bank: 'Banka', dealer: 'Banka', table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
     'halves-8': '4', 'halves-9': '4 eta erdi', 'halves-10': '5', 'total-10': '10', 'total-20': '20', 'total-21': '21', ordinary: 'Garaipen arrunta', blackjack: 'Blackjacka', bust: 'Pasatu', hit: 'Eskatu karta', stand: 'Gelditu',
+    'play-covered': 'Mugitu karta estaliak agertzeko', 
     'points-19': '19', 'points-10': '10', 'points-29': '29', 'points-16': '16', 'points-4': '4', 'points-25': '25', 'knock-yes': 'Itxi', 'knock-no': 'Jokatzen jarraitu',
     'bid-1': '1', 'bid-5': '5', 'bid-11': '11', 'points-71': '71', 'points-70': '70', 'points-30': '30',
     'points-14': '14', 'points-1': '1', 'points-27': '27',

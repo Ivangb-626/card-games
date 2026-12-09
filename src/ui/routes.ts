@@ -38,21 +38,25 @@ export type StaticRouteName =
   | 'hearts-local'
   | 'spades-local'
   | 'gin-local'
+  | 'klondike-local'
   | 'physical-blackjack'
   | 'physical-ocho'
   | 'physical-hearts'
   | 'physical-spades'
   | 'physical-gin'
+  | 'physical-klondike'
   | 'learn-blackjack'
   | 'learn-ocho'
   | 'learn-hearts'
   | 'learn-spades'
   | 'learn-gin'
+  | 'learn-klondike'
   | 'digital-blackjack'
   | 'digital-ocho'
   | 'digital-hearts'
   | 'digital-spades'
   | 'digital-gin'
+  | 'digital-klondike'
   | 'physical-mus'
   | 'learn-mus'
   | 'poker-local'
@@ -106,21 +110,25 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'hearts-local': 'dispositivo/corazones',
   'spades-local': 'dispositivo/picas',
   'gin-local': 'dispositivo/gin-rummy',
+  'klondike-local': 'dispositivo/klondike',
   'physical-blackjack': 'fisico/blackjack',
   'physical-ocho': 'fisico/ocho-loco',
   'physical-hearts': 'fisico/corazones',
   'physical-spades': 'fisico/picas',
   'physical-gin': 'fisico/gin-rummy',
+  'physical-klondike': 'fisico/klondike',
   'learn-blackjack': 'aprender/blackjack',
   'learn-ocho': 'aprender/ocho-loco',
   'learn-hearts': 'aprender/corazones',
   'learn-spades': 'aprender/picas',
   'learn-gin': 'aprender/gin-rummy',
+  'learn-klondike': 'aprender/klondike',
   'digital-blackjack': 'digital/blackjack',
   'digital-ocho': 'digital/ocho-loco',
   'digital-hearts': 'digital/corazones',
   'digital-spades': 'digital/picas',
   'digital-gin': 'digital/gin-rummy',
+  'digital-klondike': 'digital/klondike',
   'physical-mus': 'fisico/mus',
   'learn-mus': 'aprender/mus',
   'poker-local': 'dispositivo/poker',

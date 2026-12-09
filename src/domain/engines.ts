@@ -78,6 +78,7 @@ import { applyOchoAction, nextOchoBotMove, ochoPublicView, OCHO_MAX_PLAYERS, OCH
 import { applyHeartsAction, heartsPublicView, HEARTS_PLAYERS, nextHeartsBotMove, startHearts, type HeartsAction, type HeartsError, type HeartsPublicView, type HeartsState } from './hearts.ts'
 import { applySpadesAction, nextSpadesBotMove, spadesPublicView, SPADES_PLAYERS, startSpades, type SpadesAction, type SpadesError, type SpadesPublicView, type SpadesState } from './spades.ts'
 import { applyGinAction, ginPublicView, GIN_PLAYERS, nextGinBotMove, startGin, type GinAction, type GinError, type GinPublicView, type GinState } from './gin.ts'
+import { applyKlondikeAction, klondikeOnFoundations, klondikePublicView, startKlondike, type KlondikeAction, type KlondikeError, type KlondikePublicView, type KlondikeSetup, type KlondikeState } from './klondike.ts'
 import {
   applyBlackjackAction,
   blackjackPublicView,
@@ -669,6 +670,26 @@ export const ginEngine: GameEngine<GinState, GinAction, GinPublicView, import('.
   }),
   waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
   nextBotMove: (state, _context, autoPlay) => nextGinBotMove(state, autoPlay),
+}
+
+// Solitario Klondike (una sola persona, sin bots)
+
+export const klondikeEngine: GameEngine<KlondikeState, KlondikeAction, KlondikePublicView, never, KlondikeError, KlondikeSetup> = {
+  game: 'klondike',
+  minPlayers: 1,
+  maxPlayers: 1,
+  start: (seats, setup, context) => startKlondike(seats, setup, context.random),
+  apply: (state, actorId, action) => applyKlondikeAction(state, actorId, action),
+  publicView: klondikePublicView,
+  privateHands: () => ({}),
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : 'playing',
+    round: 1,
+    turn: state.phase === 'playing' ? state.seats[0].id : null,
+    players: state.seats.map((seat) => ({ id: seat.id, name: seat.name, bot: false, score: klondikeOnFoundations(state), out: false })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: () => null,
 }
 
 // Marcadores de Contadores

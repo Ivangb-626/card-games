@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'gin' | 'mus'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'gin' | 'klondike' | 'mus'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -97,6 +97,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Puedes cerrar al descartar si te quedan 10 puntos sueltos o menos. Si ninguna carta queda suelta es gin. El rival puede añadir sus cartas sueltas a tus combinaciones (menos si es gin).',
       'Quien cierra gana la diferencia de puntos sueltos; con gin, 25 más los del rival; si el rival tiene los mismos o menos puntos, le sorprende y gana 25 más la diferencia. Gana quien llega a 100. Si el mazo se acaba, la mano es nula.',
     ],
+    klondike: [
+      'Una sola persona con la baraja americana de 52 cartas. Siete columnas con 1 a 7 cartas (solo la de arriba boca arriba) y el resto en el mazo.',
+      'En las columnas se colocan cartas en orden descendente alternando colores (rojo sobre negro). Se puede mover una carta o una escalera entera. Un hueco solo lo ocupa un rey.',
+      'Las cuatro fundaciones se construyen por palos de la A al rey. Se puede bajar una carta de la fundación a una columna.',
+      'Se roba del mazo de 1 en 1 o de 3 en 3 al descarte y solo se usa la carta de arriba. Cuando el mazo se acaba, el descarte se da la vuelta.',
+      'Ganas al colocar las 52 cartas en las fundaciones. Puedes deshacer jugadas (hasta 10) y rendirte.',
+    ],
     mus: [
       'Baraja española de 40 cartas, normalmente por parejas (1 y 3 contra 2 y 4). Los treses cuentan como reyes y los doses como ases.',
       'Cada mano tiene cuatro lances: grande, chica, pares y juego (o punto, si nadie tiene juego). En cada uno se puede envidar.',
@@ -191,6 +198,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'On your turn, draw from the stock or take the discard, then discard a card (not the one you just took from the discard).',
       'You may knock when discarding if you have 10 deadwood points or fewer. With no deadwood at all it is gin. The opponent can lay off their deadwood onto your melds (not against gin).',
       'The knocker wins the difference in deadwood; with gin, 25 plus the opponent’s; if the opponent has the same or less, they undercut and win 25 plus the difference. First to 100 wins. If the stock runs out, the hand is void.',
+    ],
+    klondike: [
+      'One person with the American 52-card deck. Seven columns with 1 to 7 cards (only the top one face up) and the rest in the stock.',
+      'Columns are built in descending order, alternating colours (red on black). You can move one card or a whole run. Only a king can fill a gap.',
+      'The four foundations are built by suit from ace to king. A card can come back down from a foundation to a column.',
+      'Draw from the stock 1 or 3 at a time onto the waste and only the top card is playable. When the stock runs out, the waste is turned over.',
+      'You win by placing all 52 cards on the foundations. You can undo moves (up to 10) and give up.',
     ],
     mus: [
       'Spanish 40-card deck, usually in pairs (1 and 3 against 2 and 4). Threes count as kings and twos as aces.',
@@ -294,6 +308,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Puoi chiudere scartando se hai 10 punti isolati o meno. Se nessuna carta resta isolata è gin. L’avversario può aggiungere le sue carte isolate alle tue combinazioni (non con il gin).',
       'Chi chiude vince la differenza di punti isolati; con il gin, 25 più quelli dell’avversario; se l’avversario ne ha uguali o meno, lo sorprende e vince 25 più la differenza. Vince chi arriva a 100. Se il mazzo finisce, la mano è nulla.',
     ],
+    klondike: [
+      'Una sola persona con il mazzo francese di 52 carte. Sette colonne con da 1 a 7 carte (solo l’ultima scoperta) e il resto nel mazzo.',
+      'Nelle colonne si mettono carte in ordine decrescente a colori alternati (rosso su nero). Si può spostare una carta o un’intera scala. Solo un re può occupare uno spazio.',
+      'Le quattro fondazioni si costruiscono per seme dall’asso al re. Una carta può tornare dalla fondazione a una colonna.',
+      'Si pesca dal mazzo da 1 o da 3 negli scarti e si usa solo la carta in cima. Quando il mazzo finisce, gli scarti si girano.',
+      'Vinci mettendo tutte le 52 carte nelle fondazioni. Puoi annullare mosse (fino a 10) e arrenderti.',
+    ],
     mus: [
       'Mazzo spagnolo da 40 carte, di solito a coppie (1 e 3 contro 2 e 4). I tre contano come re e i due come assi.',
       'Ogni mano ha quattro fasi: grande, chica, pares e juego (o punto, se nessuno ha juego). In ognuna si può rilanciare.',
@@ -395,6 +416,13 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Zure txandan mazotik hartzen duzu edo baztertutakoa hartzen duzu eta karta bat baztertzen duzu (ez baztertutakoetatik hartu berri duzuna).',
       'Baztertzean itxi dezakezu 10 puntu solte edo gutxiago badituzu. Karta solterik ez badago, gin da. Arerioak bere karta solteak gehitu ditzake zure konbinazioetara (gin-arekin ez).',
       'Ixten duenak puntu solteen aldea irabazten du; gin-arekin, 25 gehi arerioarenak; arerioak berdinak edo gutxiago baditu, gainditu egiten du eta 25 gehi aldea irabazten du. 100 lortzen duenak irabazten du. Mazoa agortzen bada, eskua baliogabea da.',
+    ],
+    klondike: [
+      'Pertsona bakar bat 52 karta dituen karta frantsesekin. Zazpi zutabe 1etik 7ra karta dituztela (goikoa bakarrik aurpegi gora) eta gainerakoa mazoan.',
+      'Zutabeetan kartak jaisten ordenan jartzen dira koloreak txandakatuz (gorria beltzaren gainean). Karta bat edo eskailera osoa mugi daiteke. Errege batek bakarrik bete dezake hutsune bat.',
+      'Lau oinarriak paluka eraikitzen dira batekotik erregera. Karta bat oinarritik zutabera jaitsi daiteke.',
+      'Mazotik 1ean edo 3an hartzen da baztertuetara eta goiko karta bakarrik erabil daiteke. Mazoa agortzen denean, baztertuak itzultzen dira.',
+      '52 kartak oinarrietan jarriz irabazten duzu. Jokaldiak desegin ditzakezu (10era arte) eta amore eman.',
     ],
     mus: [
       '40 kartako sorta espainiarra, normalean bikoteka (1a eta 3a 2aren eta 4aren aurka). Hirukoak errege gisa eta bikoak bateko gisa kontatzen dira.',

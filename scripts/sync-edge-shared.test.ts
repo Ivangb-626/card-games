@@ -25,6 +25,7 @@ const SHARED_DOMAIN_FILES = [
   'sieteYMedio.ts',
   'sieteYMedioBot.ts',
   'blackjack.ts',
+  'klondike.ts',
   'gin.ts',
   'spades.ts',
   'hearts.ts',

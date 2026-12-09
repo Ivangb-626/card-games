@@ -5,9 +5,9 @@
 import { CLOSE_BONUS, type ChinchonCard, type SpanishSuit } from './chinchon.ts'
 import { pokerCard, type PokerCard, type PokerRank, type PokerSuit } from './pokerCards.ts'
 
-export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'gin' | 'mus' | 'poker' | 'ratscrew'
+export type LearnGame = 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'blackjack' | 'ocho' | 'hearts' | 'spades' | 'gin' | 'klondike' | 'mus' | 'poker' | 'ratscrew'
 
-export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'blackjack', 'ocho', 'hearts', 'spades', 'gin', 'mus', 'poker', 'ratscrew']
+export const LEARN_GAMES: LearnGame[] = ['chinchon', 'brisca', 'escoba', 'tute', 'cinquillo', 'sieteymedio', 'blackjack', 'ocho', 'hearts', 'spades', 'gin', 'klondike', 'mus', 'poker', 'ratscrew']
 
 /** Cartas de cada juego: españolas en el Chinchón, la Brisca, la Escoba, el Tute, el Cinquillo, el Siete y medio y el Mus, y americanas en el póker y el Egyptian Ratscrew. */
 export type LearnCard<G extends LearnGame = LearnGame> = G extends 'chinchon' | 'brisca' | 'escoba' | 'tute' | 'cinquillo' | 'sieteymedio' | 'mus' ? ChinchonCard : PokerCard
@@ -479,6 +479,21 @@ const GIN_LESSONS: Lesson<PokerCard>[] = [
   ] },
 ]
 
+const KLONDIKE_LESSONS: Lesson<PokerCard>[] = [
+  { id: 'basics', steps: [
+    { id: 'goal', rows: [{ id: 'table', cards: am('Ah 2h 3h Ks') }], choices: [] },
+    { id: 'stack', rule: 'strategy', rows: [{ id: 'table', cards: am('Qh') }], choices: [pick(am('Js')[0]), pick(am('Jh')[0]), pick(am('Ts')[0])], answer: 'Js' },
+  ] },
+  { id: 'foundations', steps: [
+    { id: 'found', rule: 'strategy', rows: [{ id: 'table', cards: am('Ah 2h') }], choices: [pick(am('3h')[0]), pick(am('3s')[0]), pick(am('4h')[0])], answer: '3h' },
+    { id: 'reveal', rule: 'strategy', rows: [{ id: 'table', cards: am('8h 7s') }], choices: [{ id: 'play-covered' }, { id: 'draw-deck' }], answer: 'play-covered' },
+  ] },
+  { id: 'special', steps: [
+    { id: 'king', rule: 'strategy', rows: [], choices: [pick(am('Kh')[0]), pick(am('Qs')[0]), pick(am('Jd')[0])], answer: 'Kh' },
+    { id: 'stock', rows: [], choices: [] },
+  ] },
+]
+
 export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   chinchon: CHINCHON_LESSONS,
   brisca: BRISCA_LESSONS,
@@ -491,6 +506,7 @@ export const LESSONS: { [G in LearnGame]: Lesson<LearnCard<G>>[] } = {
   hearts: HEARTS_LESSONS,
   spades: SPADES_LESSONS,
   gin: GIN_LESSONS,
+  klondike: KLONDIKE_LESSONS,
   mus: MUS_LESSONS,
   poker: POKER_LESSONS,
   ratscrew: RATSCREW_LESSONS,
