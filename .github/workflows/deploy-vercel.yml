@@ -42,6 +42,7 @@ jobs:
         run: npm run build
         env:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Pull Vercel preview environment
         run: npx vercel@latest pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
@@ -53,6 +54,7 @@ jobs:
         run: npx vercel@latest build --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Deploy Vercel preview
         run: npx vercel@latest deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
@@ -82,6 +84,7 @@ jobs:
         run: npm run build
         env:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Pull Vercel production environment
         run: npx vercel@latest pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
@@ -93,6 +96,7 @@ jobs:
         run: npx vercel@latest build --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_RELEASE: ${{ github.sha }}
 
       - name: Deploy Vercel production
         run: npx vercel@latest deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
