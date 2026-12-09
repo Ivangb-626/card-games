@@ -1,4 +1,4 @@
-// Fichas de póker de Card Games: denominaciones fijas con color propio y reparto visual de un importe.
+// Fichas de póker de Naipza: denominaciones fijas con color propio y reparto visual de un importe.
 // El motor trabaja con importes enteros; las fichas solo sirven para representarlos.
 
 export const CHIP_DENOMINATIONS = [1, 5, 10, 25, 100, 500, 1000] as const

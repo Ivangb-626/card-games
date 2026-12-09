@@ -68,7 +68,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 - Web responsive con español e inglés; italiano y euskera desde la Fase 11 (decisión del 2026-12-07), traducidos por el agente y pendientes de revisión nativa.
 - MVP funcional básico primero y mejoras visuales después.
 - Accesibilidad básica desde el inicio.
-- Nombre temporal Card Games.
+- Nombre Naipza (decisión del 2026-12-09, antes «Card Games»): solo cambia el nombre visible; los identificadores técnicos (repositorio, proyectos de Vercel y Supabase, nombre del paquete y claves del almacenamiento local) conservan `card-games`.
 - Estética inspirada en referencias, pero sin copia.
 - Arquitectura escalable.
 - Temporizador de turno opcional (decisión del 2026-12-07, Fase 10): por defecto no hay; al crear la partida se puede elegir 30, 60 o 90 s en Chinchón y póker con reparto, y al agotarse juega la máquina ese turno.

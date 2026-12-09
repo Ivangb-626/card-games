@@ -1,4 +1,4 @@
-// Service worker de Card Games: permite abrir la aplicación sin conexión (sobre todo el modo físico).
+// Service worker de Naipza: permite abrir la aplicación sin conexión (sobre todo el modo físico).
 // Las páginas van primero a la red y, sin conexión, usan la copia guardada. Los archivos con hash de la build
 // (JS, CSS, fuentes) se sirven desde la caché y se guardan la primera vez que se piden.
 // Supabase y otros orígenes nunca se guardan: las salas digitales siempre necesitan conexión.

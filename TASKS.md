@@ -315,7 +315,7 @@ Juegos nuevos:
 
 - [ ] ⚠️ Amigos e invitación a contactos.
 - [ ] ⚠️ Tests de extremo a extremo y monitorización de errores (dependencias nuevas).
-- [ ] ⚠️ Nombre definitivo: Naipza (sustituye a Card Games).
+- [x] ⚠️ Nombre definitivo: Naipza (sustituye a Card Games). Solo cambia el nombre visible; los identificadores técnicos siguen siendo `card-games`.
 
 ## Preguntas abiertas que bloquean inicio
 

@@ -77,7 +77,7 @@ export function useTurnAlert(turnKey: string | null, language: Language, notific
     if (settings.vibrate && typeof navigator.vibrate === 'function') navigator.vibrate(180)
     if (settings.notify && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
-        new Notification('Card Games', { body: notification, tag: 'card-games-turn' })
+        new Notification('Naipza', { body: notification, tag: 'card-games-turn' })
       } catch {
         // En algunos móviles solo se puede notificar desde el service worker: se queda en el título.
       }

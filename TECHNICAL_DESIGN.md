@@ -198,7 +198,7 @@ Los tres modos usan el mismo motor y las mismas reglas. Solo cambia quién aport
 
 - Texas Hold'em No Limit para 2–9 jugadores.
 - Antes de empezar, el anfitrión configura el stack inicial y la ciega pequeña (por defecto, 1.000 fichas y 10/20). La ciega grande es siempre el doble de la pequeña (`pokerConfigFor`) y es la apuesta mínima. Entre manos, el administrador puede cambiar las ciegas con la acción `change-blinds`, que solo recibe la pequeña. El cambio se aplica desde la mano siguiente, queda en el registro y no puede superar el stack inicial. Propuesta: sin ante.
-- Las fichas tienen denominaciones fijas de Card Games: 1, 5, 10, 25, 100, 500 y 1.000, cada una con su color. La app calcula y muestra la distribución en fichas de cada stack. Esa distribución es solo visual: el motor trabaja con importes enteros.
+- Las fichas tienen denominaciones fijas de Naipza: 1, 5, 10, 25, 100, 500 y 1.000, cada una con su color. La app calcula y muestra la distribución en fichas de cada stack. Esa distribución es solo visual: el motor trabaja con importes enteros.
 - El botón de repartidor rota en cada mano entre los jugadores con fichas, y la ciega pequeña y la grande se colocan a su izquierda. Propuesta: en heads-up, el botón pone la ciega pequeña y habla primero en el preflop. Quien no tenga fichas para pagar la ciega la pone all-in.
 - Fases de cada mano: preflop, flop, turn, river y showdown, con el orden de acción estándar.
 - Acciones: retirarse, pasar, igualar, apostar, subir e ir all-in. La interfaz solo ofrece las válidas y el motor rechaza las demás.

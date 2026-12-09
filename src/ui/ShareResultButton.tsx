@@ -8,7 +8,7 @@ const copy = {
     downloaded: 'Imagen descargada',
     failed: 'No se pudo crear la imagen',
     winner: 'Gana',
-    footer: 'Card Games',
+    footer: 'Naipza',
   },
   en: {
     share: 'Share result',
@@ -16,7 +16,7 @@ const copy = {
     downloaded: 'Image downloaded',
     failed: 'The image could not be created',
     winner: 'Wins',
-    footer: 'Card Games',
+    footer: 'Naipza',
   },
   it: {
     share: 'Condividi il risultato',
@@ -24,7 +24,7 @@ const copy = {
     downloaded: 'Immagine scaricata',
     failed: 'Non è stato possibile creare l’immagine',
     winner: 'Vince',
-    footer: 'Card Games',
+    footer: 'Naipza',
   },
   eu: {
     share: 'Partekatu emaitza',
@@ -32,7 +32,7 @@ const copy = {
     downloaded: 'Irudia deskargatuta',
     failed: 'Ezin izan da irudia sortu',
     winner: 'Irabazlea',
-    footer: 'Card Games',
+    footer: 'Naipza',
   },
 } as const
 

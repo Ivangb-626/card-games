@@ -1,4 +1,4 @@
-name: Deploy Card Games to Vercel
+name: Deploy Naipza to Vercel
 
 on:
   push:

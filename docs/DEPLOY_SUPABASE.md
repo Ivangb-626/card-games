@@ -150,7 +150,7 @@ Los workflows de GitHub Pages y de Vercel compilan la aplicación en GitHub Acti
 
 1. En GitHub: repositorio → **Settings** → **Secrets and variables** → **Actions** → pestaña **Variables** → **New repository variable**.
 2. Crea `VITE_SUPABASE_ANON_KEY` con la clave **anon** o **publishable** (Supabase → Project Settings → API). Nunca la `service_role` ni una clave `sb_secret_…`.
-3. En **Actions**, vuelve a ejecutar los workflows **Deploy Card Games to Vercel** y **Deploy Card Games to GitHub Pages** (botón **Re-run all jobs**) o sube un commit nuevo a `main`.
+3. En **Actions**, vuelve a ejecutar los workflows **Deploy Naipza to Vercel** y **Deploy Naipza to GitHub Pages** (botón **Re-run all jobs**) o sube un commit nuevo a `main`.
 
 Esta clave es pública por diseño: acaban dentro del JavaScript que descarga el navegador y la seguridad la ponen las políticas RLS y la Edge Function.
 

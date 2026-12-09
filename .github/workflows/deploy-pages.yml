@@ -1,4 +1,4 @@
-name: Deploy Card Games to GitHub Pages
+name: Deploy Naipza to GitHub Pages
 
 on:
   push:

@@ -27,7 +27,7 @@ El MVP se centra en experiencia de usuario, representación visual de cartas, ga
 | Área | Decisión |
 |---|---|
 | Producto | Aplicación de cartas con modo físico y modo digital privado por invitación. |
-| Nombre temporal | Card Games. El nombre definitivo queda pendiente. |
+| Nombre | Naipza (antes «Card Games»; decisión del 2026-12-09). Los identificadores técnicos conservan `card-games`. |
 | Modalidad física | Marcador de Chinchón por rondas para 2–4 jugadores, ampliable a 5–6 con aviso; debe funcionar sin red mediante PWA. Póker físico con cartas reales y fichas virtuales: mesa offline en un solo dispositivo y sala online con un móvil por jugador. |
 | Modalidad digital | Chinchón es el primer hito. El póker digital llega después del póker físico y reutiliza su motor. |
 | Barajas | Baraja española y baraja americana. |
