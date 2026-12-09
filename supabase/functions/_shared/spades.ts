@@ -17,6 +17,8 @@ export type SpadesTeamResult = { bid: number; tricks: number; points: number; ni
 export type SpadesState = {
   seats: SpadesSeat[]
   hand: number
+  /** Puntos con los que acaba la partida. */
+  target: number
   phase: SpadesPhase
   hands: Record<string, PokerCard[]>
   /** `null` hasta que el jugador puja; 0 es «nil» (no llevarse ninguna baza). */
@@ -43,16 +45,16 @@ export const sortSpadesHand = (cards: PokerCard[]) => [...cards].sort((a, b) => 
 export const spadesTeamOf = (state: Pick<SpadesState, 'seats'>, playerId: string): 0 | 1 => (state.seats.findIndex((seat) => seat.id === playerId) % 2) as 0 | 1
 export const spadesTeamMembers = (state: Pick<SpadesState, 'seats'>, team: 0 | 1) => state.seats.filter((_, index) => index % 2 === team).map((seat) => seat.id)
 
-function dealHand(base: Pick<SpadesState, 'seats' | 'hand' | 'scores' | 'bags'>, random: Random): SpadesState {
+function dealHand(base: Pick<SpadesState, 'seats' | 'hand' | 'scores' | 'bags' | 'target'>, random: Random): SpadesState {
   const deck = shufflePokerCards(createAmericanDeck(), random)
   const hands: Record<string, PokerCard[]> = {}
   base.seats.forEach((seat, index) => { hands[seat.id] = sortSpadesHand(deck.slice(index * 13, index * 13 + 13)) })
   return { ...base, phase: 'bidding', hands, bids: Object.fromEntries(base.seats.map((seat) => [seat.id, null])), trick: [], lastTrick: null, activePlayerId: base.seats[(base.hand - 1) % base.seats.length].id, tricksPlayed: 0, spadesBroken: false, tricksWon: Object.fromEntries(base.seats.map((seat) => [seat.id, 0])), lastHand: null, winners: [] }
 }
 
-export function startSpades(seats: SpadesSeat[], random: Random = Math.random): SpadesResult {
+export function startSpades(seats: SpadesSeat[], random: Random = Math.random, target: number = SPADES_TARGET): SpadesResult {
   if (seats.length !== SPADES_PLAYERS) return { ok: false, error: 'player-count' }
-  return { ok: true, state: dealHand({ seats, hand: 1, scores: [0, 0], bags: [0, 0] }, random) }
+  return { ok: true, state: dealHand({ seats, target, hand: 1, scores: [0, 0], bags: [0, 0] }, random) }
 }
 
 const nextAfter = (state: SpadesState, id: string) => state.seats[(state.seats.findIndex((seat) => seat.id === id) + 1) % state.seats.length].id
@@ -97,7 +99,7 @@ function endHand(state: SpadesState): SpadesState {
   const first = scoreTeam(state, 0, state.bags[0])
   const second = scoreTeam(state, 1, state.bags[1])
   const scores: [number, number] = [state.scores[0] + first.result.points, state.scores[1] + second.result.points]
-  const over = scores.some((score) => score >= SPADES_TARGET || score <= -SPADES_TARGET) && scores[0] !== scores[1]
+  const over = scores.some((score) => score >= state.target || score <= -state.target) && scores[0] !== scores[1]
   const team = scores[0] > scores[1] ? 0 : 1
   return { ...state, scores, bags: [first.bags, second.bags], phase: over ? 'finished' : 'hand-ended', lastHand: [first.result, second.result], winners: over ? spadesTeamMembers(state, team) : [] }
 }
@@ -106,7 +108,7 @@ export function applySpadesAction(state: SpadesState, playerId: string, action: 
   if (!state.seats.some((seat) => seat.id === playerId)) return { ok: false, error: 'unknown-player' }
   if (action.type === 'next-hand') {
     if (state.phase !== 'hand-ended') return { ok: false, error: 'hand-not-ended' }
-    return { ok: true, state: dealHand({ seats: state.seats, hand: state.hand + 1, scores: state.scores, bags: state.bags }, random) }
+    return { ok: true, state: dealHand({ seats: state.seats, target: state.target, hand: state.hand + 1, scores: state.scores, bags: state.bags }, random) }
   }
   if (action.type === 'bid') {
     if (state.phase !== 'bidding') return { ok: false, error: 'not-bidding' }

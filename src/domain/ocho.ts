@@ -14,6 +14,8 @@ export type OchoHandResult = { winnerId: string; points: Record<string, number>;
 export type OchoState = {
   seats: OchoSeat[]
   hand: number
+  /** Puntos con los que acaba la partida. */
+  target: number
   phase: OchoPhase
   stock: PokerCard[]
   discard: PokerCard[]
@@ -50,7 +52,7 @@ export function ochoWinners(scores: Record<string, number>): string[] {
   return Object.keys(scores).filter((id) => scores[id] === best)
 }
 
-function dealHand(base: Pick<OchoState, 'seats' | 'hand' | 'scores'>, random: Random): OchoState {
+function dealHand(base: Pick<OchoState, 'seats' | 'hand' | 'scores' | 'target'>, random: Random): OchoState {
   const stock = shufflePokerCards(createAmericanDeck(), random)
   const size = base.seats.length === 2 ? 7 : 5
   const hands: Record<string, PokerCard[]> = {}
@@ -59,9 +61,9 @@ function dealHand(base: Pick<OchoState, 'seats' | 'hand' | 'scores'>, random: Ra
   return { ...base, phase: 'playing', stock, discard: [first], hands, suit: first.suit, activePlayerId: base.seats[(base.hand - 1) % base.seats.length].id, passes: 0, lastHand: null, winners: [] }
 }
 
-export function startOcho(seats: OchoSeat[], random: Random = Math.random): OchoResult {
+export function startOcho(seats: OchoSeat[], random: Random = Math.random, target: number = OCHO_TARGET): OchoResult {
   if (seats.length < OCHO_MIN_PLAYERS || seats.length > OCHO_MAX_PLAYERS) return { ok: false, error: 'player-count' }
-  return { ok: true, state: dealHand({ seats, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
+  return { ok: true, state: dealHand({ seats, target, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
 }
 
 function nextSeat(state: OchoState): string {
@@ -76,7 +78,7 @@ function endHand(state: OchoState, winnerId: string, blocked: boolean): OchoStat
     points[seat.id] = seat.id === winnerId ? 0 : state.hands[seat.id].reduce((sum, card) => sum + ochoCardPoints(card), 0)
     scores[seat.id] += points[seat.id]
   }
-  const over = Object.values(scores).some((score) => score >= OCHO_TARGET)
+  const over = Object.values(scores).some((score) => score >= state.target)
   return { ...state, scores, phase: over ? 'finished' : 'hand-ended', lastHand: { winnerId, points, blocked }, winners: over ? ochoWinners(scores) : [] }
 }
 
@@ -104,7 +106,7 @@ export function applyOchoAction(state: OchoState, playerId: string, action: Ocho
   if (!state.seats.some((seat) => seat.id === playerId)) return { ok: false, error: 'unknown-player' }
   if (action.type === 'next-hand') {
     if (state.phase !== 'hand-ended') return { ok: false, error: 'hand-not-ended' }
-    return { ok: true, state: dealHand({ seats: state.seats, hand: state.hand + 1, scores: state.scores }, random) }
+    return { ok: true, state: dealHand({ seats: state.seats, target: state.target, hand: state.hand + 1, scores: state.scores }, random) }
   }
   if (state.phase !== 'playing') return { ok: false, error: 'not-playing' }
   if (state.activePlayerId !== playerId) return { ok: false, error: 'not-your-turn' }

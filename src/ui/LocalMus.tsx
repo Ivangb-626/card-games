@@ -28,8 +28,8 @@ export function LocalMus({ language, profile, practice }: Props) {
     if (action.type === 'bet' || action.type === 'ordago') return h.bet
     return action.type === 'accept' ? h.accept : h.reject
   }
-  const setup: MusSetup = practice ? { target: 30, bestOf: 1 } : {}
-  return <LocalHotseat engine={musEngine} setup={setup} rules="mus" title={musTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
+  const setup: MusSetup | undefined = practice ? { target: 30, bestOf: 1 } : undefined
+  return <LocalHotseat optionsGame="mus" engine={musEngine} setup={setup} rules="mus" title={musTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
     winnersOf={(state) => state.winners}
     renderTable={({ view, hand, meId, label, act, actions, top }) => <MusTable view={view} hand={hand} meId={meId} language={language} label={label} top={top} onAction={act} actions={actions} />} />
 }

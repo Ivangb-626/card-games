@@ -80,6 +80,7 @@ import { applySpadesAction, nextSpadesBotMove, spadesPublicView, SPADES_PLAYERS,
 import { applyGinAction, ginPublicView, GIN_PLAYERS, nextGinBotMove, startGin, type GinAction, type GinError, type GinPublicView, type GinState } from './gin.ts'
 import { applyKlondikeAction, klondikeOnFoundations, klondikePublicView, startKlondike, type KlondikeAction, type KlondikeError, type KlondikePublicView, type KlondikeSetup, type KlondikeState } from './klondike.ts'
 import { applyMusAction, musPublicView, MUS_PLAYERS, nextMusBotMove, startMus, type MusAction, type MusError, type MusPublicView, type MusSetup, type MusState } from './mus.ts'
+import { pickOption, type GameOptionValues } from './gameOptions.ts'
 import {
   applyBlackjackAction,
   blackjackPublicView,
@@ -559,12 +560,12 @@ const ochoTurnKey = (state: OchoState) => state.phase === 'playing'
   ? `${state.hand}-${state.activePlayerId}-${state.hands[state.activePlayerId]?.length ?? 0}-${state.discard.length}`
   : null
 
-export const ochoEngine: GameEngine<OchoState, OchoAction, OchoPublicView, import('./pokerCards.ts').PokerCard[], OchoError, Record<string, never>> = {
+export const ochoEngine: GameEngine<OchoState, OchoAction, OchoPublicView, import('./pokerCards.ts').PokerCard[], OchoError, GameOptionValues> = {
   game: 'ocho',
   minPlayers: OCHO_MIN_PLAYERS,
   maxPlayers: OCHO_MAX_PLAYERS,
-  start: (seats, _setup, context) => {
-    const started = startOcho(seats, context.random)
+  start: (seats, setup, context) => {
+    const started = startOcho(seats, context.random, pickOption('ocho', 'target', setup.target))
     return started.ok ? { ok: true, state: stampTurn(null, started.state, ochoTurnKey, context.now) } : started
   },
   apply: (state, actorId, action, context) => {
@@ -589,12 +590,12 @@ const heartsTurnKey = (state: HeartsState) => state.phase === 'playing' || state
   ? `${state.hand}-${state.phase}-${state.activePlayerId}-${state.tricksPlayed}-${state.trick.length}-${Object.keys(state.passes).length}`
   : null
 
-export const heartsEngine: GameEngine<HeartsState, HeartsAction, HeartsPublicView, import('./pokerCards.ts').PokerCard[], HeartsError, Record<string, never>> = {
+export const heartsEngine: GameEngine<HeartsState, HeartsAction, HeartsPublicView, import('./pokerCards.ts').PokerCard[], HeartsError, GameOptionValues> = {
   game: 'hearts',
   minPlayers: HEARTS_PLAYERS,
   maxPlayers: HEARTS_PLAYERS,
-  start: (seats, _setup, context) => {
-    const started = startHearts(seats, context.random)
+  start: (seats, setup, context) => {
+    const started = startHearts(seats, context.random, pickOption('hearts', 'target', setup.target))
     return started.ok ? { ok: true, state: stampTurn(null, started.state, heartsTurnKey, context.now) } : started
   },
   apply: (state, actorId, action, context) => {
@@ -619,12 +620,12 @@ const spadesTurnKey = (state: SpadesState) => state.phase === 'playing' || state
   ? `${state.hand}-${state.phase}-${state.activePlayerId}-${state.tricksPlayed}-${state.trick.length}`
   : null
 
-export const spadesEngine: GameEngine<SpadesState, SpadesAction, SpadesPublicView, import('./pokerCards.ts').PokerCard[], SpadesError, Record<string, never>> = {
+export const spadesEngine: GameEngine<SpadesState, SpadesAction, SpadesPublicView, import('./pokerCards.ts').PokerCard[], SpadesError, GameOptionValues> = {
   game: 'spades',
   minPlayers: SPADES_PLAYERS,
   maxPlayers: SPADES_PLAYERS,
-  start: (seats, _setup, context) => {
-    const started = startSpades(seats, context.random)
+  start: (seats, setup, context) => {
+    const started = startSpades(seats, context.random, pickOption('spades', 'target', setup.target))
     return started.ok ? { ok: true, state: stampTurn(null, started.state, spadesTurnKey, context.now) } : started
   },
   apply: (state, actorId, action, context) => {
@@ -649,12 +650,12 @@ const ginTurnKey = (state: GinState) => state.phase === 'playing'
   ? `${state.hand}-${state.activePlayerId}-${state.step}-${state.discard.length}-${state.stock.length}`
   : null
 
-export const ginEngine: GameEngine<GinState, GinAction, GinPublicView, import('./pokerCards.ts').PokerCard[], GinError, Record<string, never>> = {
+export const ginEngine: GameEngine<GinState, GinAction, GinPublicView, import('./pokerCards.ts').PokerCard[], GinError, GameOptionValues> = {
   game: 'gin',
   minPlayers: GIN_PLAYERS,
   maxPlayers: GIN_PLAYERS,
-  start: (seats, _setup, context) => {
-    const started = startGin(seats, context.random)
+  start: (seats, setup, context) => {
+    const started = startGin(seats, context.random, pickOption('gin', 'target', setup.target))
     return started.ok ? { ok: true, state: stampTurn(null, started.state, ginTurnKey, context.now) } : started
   },
   apply: (state, actorId, action, context) => {

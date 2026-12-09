@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EngineContext, GameEngine, MatchSeat } from '../domain/gameEngine'
 import type { Profile } from '../domain/profile'
+import { defaultGameOptions, type GameOptionValues, type OptionsGame } from '../domain/gameOptions'
+import { GameOptionsPicker } from './GameOptionsPicker'
 import { HowToPlay, type RulesGame } from './HowToPlay'
 import type { Language } from './language'
 import { PassDevice } from './LocalTable'
@@ -22,6 +24,8 @@ type Props<S, A, V, H, E extends string, Setup> = {
   engine: GameEngine<S, A, V, H, E, Setup>
   /** Configuración de la partida, si el juego la tiene. */
   setup?: Setup
+  /** Juego con opciones sencillas (puntos para ganar…) que se eligen antes de empezar. */
+  optionsGame?: OptionsGame
   rules: RulesGame
   title: Record<Language, string>
   intro: Record<Language, string>
@@ -36,10 +40,11 @@ type Props<S, A, V, H, E extends string, Setup> = {
 }
 
 /** Partida contra bots o pasando el móvil, para cualquier motor con cartas. */
-export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string, never>>({ engine, setup, rules, title, intro, language, profile, practice, fixedPlayers, winnersOf, hint, renderTable }: Props<S, A, V, H, E, Setup>) {
+export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string, never>>({ engine, setup, optionsGame, rules, title, intro, language, profile, practice, fixedPlayers, winnersOf, hint, renderTable }: Props<S, A, V, H, E, Setup>) {
   const t = hotseatCopy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [botCount, setBotCount] = useState(1)
+  const [options, setOptions] = useState<GameOptionValues>(() => optionsGame ? defaultGameOptions(optionsGame) : {})
   const [game, setGame] = useState<{ state: S; humans: string[] } | null>(null)
   const [viewer, setViewer] = useState('')
   const [revealed, setRevealed] = useState('')
@@ -51,7 +56,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   const start = () => {
     const humans: MatchSeat[] = names.map((name, i) => ({ id: `person-${i + 1}`, name: name.trim() || t.defaultName(i + 1) }))
     const machines: MatchSeat[] = Array.from({ length: bots }, (_, i) => ({ id: `bot-${i + 1}`, name: t.bot(i + 1), bot: true }))
-    const result = engine.start([...humans, ...machines], setup ?? ({} as Setup), context())
+    const result = engine.start([...humans, ...machines], setup ?? (options as Setup), context())
     if (!result.ok) return
     const humanIds = humans.map((seat) => seat.id)
     const first = engine.summary(result.state).turn ?? humanIds[0]
@@ -80,7 +85,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   }, [state])
   if (!game || !state || !summary) {
     if (practice) return null
-    return <div className="digital-room-panel rs-panel"><p className="eyebrow">{t.mode} · {title[language]}</p><h1>{title[language]}</h1><p>{intro[language]}</p><HowToPlay game={rules} language={language} /><fieldset className="local-people"><legend>{t.people}</legend>{names.map((name, i) => <div className="player-field" key={i}><label htmlFor={`${rules}-name-${i}`}>{t.name(i + 1)}</label><div><input id={`${rules}-name-${i}`} value={name} placeholder={t.defaultName(i + 1)} onChange={(e) => setNames((current) => current.map((item, p) => p === i ? e.target.value : item))} />{i > 0 && <button className="remove-player" type="button" onClick={() => setNames((current) => current.filter((_, p) => p !== i))}>{t.remove}</button>}</div></div>)}{names.length < max && <button className="add-player-button" type="button" onClick={() => setNames((current) => [...current, ''])}>+ {t.add}</button>}</fieldset>{!fixedPlayers && <div className="account-field"><label>{t.bots}</label><div className="rs-stepper"><button className="score-step" type="button" disabled={botCount === 0 || total <= engine.minPlayers} onClick={() => setBotCount(botCount - 1)}>−</button><output>{botCount}</output><button className="score-step" type="button" disabled={total >= max} onClick={() => setBotCount(botCount + 1)}>+</button></div></div>}<button className="button primary rs-start" type="button" disabled={total < engine.minPlayers} onClick={start}>{t.start}</button></div>
+    return <div className="digital-room-panel rs-panel"><p className="eyebrow">{t.mode} · {title[language]}</p><h1>{title[language]}</h1><p>{intro[language]}</p><HowToPlay game={rules} language={language} /><fieldset className="local-people"><legend>{t.people}</legend>{names.map((name, i) => <div className="player-field" key={i}><label htmlFor={`${rules}-name-${i}`}>{t.name(i + 1)}</label><div><input id={`${rules}-name-${i}`} value={name} placeholder={t.defaultName(i + 1)} onChange={(e) => setNames((current) => current.map((item, p) => p === i ? e.target.value : item))} />{i > 0 && <button className="remove-player" type="button" onClick={() => setNames((current) => current.filter((_, p) => p !== i))}>{t.remove}</button>}</div></div>)}{names.length < max && <button className="add-player-button" type="button" onClick={() => setNames((current) => [...current, ''])}>+ {t.add}</button>}</fieldset>{!fixedPlayers && <div className="account-field"><label>{t.bots}</label><div className="rs-stepper"><button className="score-step" type="button" disabled={botCount === 0 || total <= engine.minPlayers} onClick={() => setBotCount(botCount - 1)}>−</button><output>{botCount}</output><button className="score-step" type="button" disabled={total >= max} onClick={() => setBotCount(botCount + 1)}>+</button></div></div>}{optionsGame && <GameOptionsPicker game={optionsGame} language={language} value={options} onChange={setOptions} />}<button className="button primary rs-start" type="button" disabled={total < engine.minPlayers} onClick={start}>{t.start}</button></div>
   }
   const needsPass = game.humans.length > 1 && viewer !== revealed
   const exit = practice ? practice.onExit : () => setGame(null)

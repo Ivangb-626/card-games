@@ -25,6 +25,8 @@ export type GinHandResult = {
 export type GinState = {
   seats: GinSeat[]
   hand: number
+  /** Puntos con los que acaba la partida. */
+  target: number
   phase: GinPhase
   step: GinStep
   stock: PokerCard[]
@@ -123,7 +125,7 @@ function layOff(melds: PokerCard[][], deadwood: PokerCard[]): { melds: PokerCard
   return { melds: result, deadwood: cards }
 }
 
-function dealHand(base: Pick<GinState, 'seats' | 'hand' | 'scores'>, random: Random): GinState {
+function dealHand(base: Pick<GinState, 'seats' | 'hand' | 'scores' | 'target'>, random: Random): GinState {
   const deck = shufflePokerCards(createAmericanDeck(), random)
   const hands: Record<string, PokerCard[]> = {}
   base.seats.forEach((seat, index) => { hands[seat.id] = sortGinHand(deck.slice(index * GIN_HAND_SIZE, (index + 1) * GIN_HAND_SIZE)) })
@@ -131,9 +133,9 @@ function dealHand(base: Pick<GinState, 'seats' | 'hand' | 'scores'>, random: Ran
   return { ...base, phase: 'playing', step: 'draw', stock: rest.slice(1), discard: [rest[0]], hands, activePlayerId: base.seats[(base.hand - 1) % base.seats.length].id, takenFromDiscard: null, lastHand: null, winners: [] }
 }
 
-export function startGin(seats: GinSeat[], random: Random = Math.random): GinResult {
+export function startGin(seats: GinSeat[], random: Random = Math.random, target: number = GIN_TARGET): GinResult {
   if (seats.length !== GIN_PLAYERS) return { ok: false, error: 'player-count' }
-  return { ok: true, state: dealHand({ seats, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
+  return { ok: true, state: dealHand({ seats, target, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
 }
 
 const other = (state: GinState, id: string) => state.seats.find((seat) => seat.id !== id)!.id
@@ -142,7 +144,7 @@ function finishHand(state: GinState, result: GinHandResult): GinState {
   const scores = { ...state.scores }
   if (result.winnerId) scores[result.winnerId] += result.points
   const [a, b] = state.seats.map((seat) => scores[seat.id])
-  const over = (a >= GIN_TARGET || b >= GIN_TARGET) && a !== b
+  const over = (a >= state.target || b >= state.target) && a !== b
   const best = Math.max(a, b)
   return { ...state, scores, phase: over ? 'finished' : 'hand-ended', lastHand: result, winners: over ? state.seats.filter((seat) => scores[seat.id] === best).map((seat) => seat.id) : [] }
 }
@@ -165,7 +167,7 @@ export function applyGinAction(state: GinState, playerId: string, action: GinAct
   if (!state.seats.some((seat) => seat.id === playerId)) return { ok: false, error: 'unknown-player' }
   if (action.type === 'next-hand') {
     if (state.phase !== 'hand-ended') return { ok: false, error: 'hand-not-ended' }
-    return { ok: true, state: dealHand({ seats: state.seats, hand: state.hand + 1, scores: state.scores }, random) }
+    return { ok: true, state: dealHand({ seats: state.seats, target: state.target, hand: state.hand + 1, scores: state.scores }, random) }
   }
   if (state.phase !== 'playing') return { ok: false, error: 'not-playing' }
   if (state.activePlayerId !== playerId) return { ok: false, error: 'not-your-turn' }

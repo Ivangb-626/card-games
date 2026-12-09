@@ -29,7 +29,7 @@ export function LocalGin({ language, profile, practice }: Props) {
     const after = ginDeadwoodAfter(state.hands[playerId], card.id)
     return action.type === 'knock' ? h.knock(americanCardName(card, lang), after) : h.discard(americanCardName(card, lang), after)
   }
-  return <LocalHotseat engine={ginEngine} rules="gin" title={ginTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={2} hint={hint}
+  return <LocalHotseat optionsGame="gin" engine={ginEngine} rules="gin" title={ginTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={2} hint={hint}
     winnersOf={(state) => state.winners}
     renderTable={({ view, hand, meId, label, act, actions, top }) => <GinTable view={view} hand={hand} meId={meId} language={language} label={label} top={top} onDraw={(from) => act({ type: 'draw', from })} onDiscard={(cardId) => act({ type: 'discard', cardId })} onKnock={(cardId) => act({ type: 'knock', cardId })} onNextHand={() => act({ type: 'next-hand' })} actions={actions} />} />
 }

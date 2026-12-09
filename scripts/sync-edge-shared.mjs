@@ -28,6 +28,7 @@ export const SHARED_DOMAIN_FILES = [
   'blackjack.ts',
   'klondike.ts',
   'mus.ts',
+  'gameOptions.ts',
   'gin.ts',
   'spades.ts',
   'hearts.ts',

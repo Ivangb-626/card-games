@@ -30,7 +30,7 @@ export function LocalHearts({ language, profile, practice }: Props) {
     if (!card) return ''
     return heartsLegalCards(state, playerId).length === 1 ? h.only(americanCardName(card, lang)) : h.play(americanCardName(card, lang))
   }
-  return <LocalHotseat engine={heartsEngine} rules="hearts" title={heartsTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
+  return <LocalHotseat optionsGame="hearts" engine={heartsEngine} rules="hearts" title={heartsTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
     winnersOf={(state) => state.winners}
     renderTable={({ view, hand, meId, label, act, actions, top }) => <HeartsTable view={view} hand={hand} meId={meId} language={language} label={label} top={top} onPass={(cardIds) => act({ type: 'pass', cardIds })} onPlay={(cardId) => act({ type: 'play', cardId })} onNextHand={() => act({ type: 'next-hand' })} actions={actions} />} />
 }

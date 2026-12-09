@@ -19,7 +19,7 @@ export function LocalOcho({ language, profile, practice }: Props) {
     const plain = options.filter((card) => card.rank !== 8).sort((x, y) => y.rank - x.rank)[0]
     return plain ? h.play(americanCardName(plain, lang)) : h.wild(americanCardName(options[0], lang))
   }
-  return <LocalHotseat engine={ochoEngine} rules="ocho" title={ochoTitle} intro={intro} language={language} profile={profile} practice={practice} hint={hint}
+  return <LocalHotseat optionsGame="ocho" engine={ochoEngine} rules="ocho" title={ochoTitle} intro={intro} language={language} profile={profile} practice={practice} hint={hint}
     winnersOf={(state) => state.winners}
     renderTable={({ view, hand, meId, label, act, actions, top }) => <OchoTable view={view} hand={hand} meId={meId} language={language} label={label} top={top} onPlay={(cardId, suit) => act({ type: 'play', cardId, suit })} onDraw={() => act({ type: 'draw' })} onNextHand={() => act({ type: 'next-hand' })} actions={actions} />} />
 }

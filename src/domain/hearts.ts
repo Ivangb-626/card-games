@@ -16,6 +16,8 @@ export type HeartsHandResult = { points: Record<string, number>; moon: string | 
 export type HeartsState = {
   seats: HeartsSeat[]
   hand: number
+  /** Puntos con los que acaba la partida. */
+  target: number
   phase: HeartsPhase
   direction: HeartsPassDirection
   hands: Record<string, PokerCard[]>
@@ -46,7 +48,7 @@ export const heartsCardPoints = (card: PokerCard) => card.suit === 'hearts' ? 1 
 export const sortHeartsHand = (cards: PokerCard[]) => [...cards].sort((a, b) => SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit) || a.rank - b.rank)
 export const heartsWinners = (scores: Record<string, number>): string[] => { const best = Math.min(...Object.values(scores)); return Object.keys(scores).filter((id) => scores[id] === best) }
 
-function dealHand(base: Pick<HeartsState, 'seats' | 'hand' | 'scores'>, random: Random): HeartsState {
+function dealHand(base: Pick<HeartsState, 'seats' | 'hand' | 'scores' | 'target'>, random: Random): HeartsState {
   const deck = shufflePokerCards(createAmericanDeck(), random)
   const hands: Record<string, PokerCard[]> = {}
   base.seats.forEach((seat, index) => { hands[seat.id] = sortHeartsHand(deck.slice(index * 13, index * 13 + 13)) })
@@ -60,9 +62,9 @@ function beginPlay(state: HeartsState): HeartsState {
   return { ...state, phase: 'playing', passes: {}, activePlayerId: leader.id }
 }
 
-export function startHearts(seats: HeartsSeat[], random: Random = Math.random): HeartsResult {
+export function startHearts(seats: HeartsSeat[], random: Random = Math.random, target: number = HEARTS_TARGET): HeartsResult {
   if (seats.length !== HEARTS_PLAYERS) return { ok: false, error: 'player-count' }
-  return { ok: true, state: dealHand({ seats, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
+  return { ok: true, state: dealHand({ seats, target, hand: 1, scores: Object.fromEntries(seats.map((seat) => [seat.id, 0])) }, random) }
 }
 
 const seatIndex = (state: HeartsState, id: string) => state.seats.findIndex((seat) => seat.id === id)
@@ -107,7 +109,7 @@ function endHand(state: HeartsState): HeartsState {
   if (moon) for (const seat of state.seats) points[seat.id] = seat.id === moon ? 0 : HEARTS_MOON_POINTS
   const scores = { ...state.scores }
   for (const seat of state.seats) scores[seat.id] += points[seat.id]
-  const over = Object.values(scores).some((score) => score >= HEARTS_TARGET)
+  const over = Object.values(scores).some((score) => score >= state.target)
   return { ...state, scores, phase: over ? 'finished' : 'hand-ended', lastHand: { points, moon }, winners: over ? heartsWinners(scores) : [] }
 }
 
@@ -115,7 +117,7 @@ export function applyHeartsAction(state: HeartsState, playerId: string, action: 
   if (!state.seats.some((seat) => seat.id === playerId)) return { ok: false, error: 'unknown-player' }
   if (action.type === 'next-hand') {
     if (state.phase !== 'hand-ended') return { ok: false, error: 'hand-not-ended' }
-    return { ok: true, state: dealHand({ seats: state.seats, hand: state.hand + 1, scores: state.scores }, random) }
+    return { ok: true, state: dealHand({ seats: state.seats, target: state.target, hand: state.hand + 1, scores: state.scores }, random) }
   }
   if (action.type === 'pass') {
     if (state.phase !== 'passing') return { ok: false, error: 'not-passing' }

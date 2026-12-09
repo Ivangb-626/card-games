@@ -28,7 +28,7 @@ export function LocalSpades({ language, profile, practice }: Props) {
     if (!card) return ''
     return spadesLegalCards(state, playerId).length === 1 ? h.only(americanCardName(card, lang)) : h.play(americanCardName(card, lang))
   }
-  return <LocalHotseat engine={spadesEngine} rules="spades" title={spadesTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
+  return <LocalHotseat optionsGame="spades" engine={spadesEngine} rules="spades" title={spadesTitle} intro={intro} language={language} profile={profile} practice={practice} fixedPlayers={4} hint={hint}
     winnersOf={(state) => state.winners}
     renderTable={({ view, hand, meId, label, act, actions, top }) => <SpadesTable view={view} hand={hand} meId={meId} language={language} label={label} top={top} onBid={(bid) => act({ type: 'bid', bid })} onPlay={(cardId) => act({ type: 'play', cardId })} onNextHand={() => act({ type: 'next-hand' })} actions={actions} />} />
 }
