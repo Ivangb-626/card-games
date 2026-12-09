@@ -97,6 +97,10 @@ jobs:
         env:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_RELEASE: ${{ github.sha }}
+          # Sentry: versión, source maps y marca de despliegue. Sin el secreto se omite sin fallar.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: upvehu-tc
+          SENTRY_PROJECT: naipza-frontend
 
       - name: Deploy Vercel production
         run: npx vercel@latest deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
