@@ -202,7 +202,7 @@ Decisión del 2026-12-06. Detalle en `TECHNICAL_DESIGN.md`, «Cuentas y perfil»
 - [x] Paso 4: ordenar el inicio (posición de los modos, ocultar el físico, juegos favoritos con ★).
 - [x] Paso 5 (código): «Continuar con Google» con `signInWithOAuth`, oculto hasta activar `VITE_GOOGLE_AUTH=on`.
 - [x] Paso 5 (configuración): crear el cliente OAuth en Google Cloud, activar el proveedor Google en Supabase y la variable `VITE_GOOGLE_AUTH=on` en Vercel.
-- [ ] Otras redes sociales.
+- [ ] Otras redes sociales (Apple, Facebook…): requieren dar de alta cada proveedor en su consola y en Supabase; no se ha empezado.
 
 ## Todo en uno (un solo dispositivo)
 
@@ -313,7 +313,7 @@ Juegos nuevos:
 
 ### Cuentas y técnica
 
-- [ ] ⚠️ Amigos e invitación a contactos.
+- [x] ⚠️ Amigos e invitación a contactos (Fase 27, 2026-12-09): código de amigo por cuenta que se comparte a mano, peticiones, lista e invitaciones a salas (panel «Amigos» en Cuenta y botón «Invitar a un amigo» en la sala). Sin búsqueda ni perfiles públicos ni importación de contactos. Migración `20261209230000_friends.sql` aplicada; falta probarlo de extremo a extremo con dos cuentas reales.
 - [ ] ⚠️ Tests de extremo a extremo y monitorización de errores (dependencias nuevas). Hecho (2026-12-09): Playwright (`npm run e2e`) con el Chrome instalado, 9 pruebas de Todo en uno, Contadores y Aprender de los juegos nuevos. Monitorización de errores con Sentry (proyecto `naipza-frontend`, SDK `@sentry/react`, solo errores y trazas, sin Session Replay ni comentarios por privacidad): activa en local con `VITE_SENTRY_DSN` en `.env.local`, error de prueba confirmado. Pendiente: poner `VITE_SENTRY_DSN` en Vercel, `release` y los source maps de producción (necesitan `SENTRY_AUTH_TOKEN`).
 - [x] ⚠️ Nombre definitivo: Naipza (sustituye a Card Games). Solo cambia el nombre visible; los identificadores técnicos siguen siendo `card-games`.
 
