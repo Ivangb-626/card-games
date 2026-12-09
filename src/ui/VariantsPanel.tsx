@@ -3,6 +3,7 @@ import {
   CLASSIC_VARIANTS,
   BOT_LEVELS,
   BRISCA_BEST_OF,
+  ESCOBA_TARGETS,
   ELIMINATION_SCORES,
   isClassic,
   POKER_ANTES,
@@ -18,6 +19,7 @@ import {
   withoutFavoriteVariants,
   type BriscaVariants,
   type ChinchonVariants,
+  type EscobaVariants,
   type GameVariants,
   type PokerVariants,
   type RatscrewVariants,
@@ -92,6 +94,13 @@ const copy = {
       bestOfOptions: (hands: number) => hands === 1 ? 'Una mano' : `Al mejor de ${hands}`,
       bestOfShort: (hands: number) => hands === 1 ? 'Una mano' : `Al mejor de ${hands}`,
       bestOfHint: (hands: number) => hands === 1 ? 'Gana la partida quien gana la mano.' : `Gana la partida quien gana antes ${Math.floor(hands / 2) + 1} manos.`,
+    },
+    escoba: {
+      target: 'Objetivo',
+      targetOptions: (points: number) => `A ${points}`,
+      targetHint: (points: number) => `Gana quien llega antes a ${points} puntos.`,
+      primera: 'La primera',
+      primeraHint: 'En lugar del punto de los sietes, gana un punto quien sume más con su mejor carta de cada palo (7 = 21, 6 = 18, as = 16, 5 = 15…).',
     },
     poker: {
       limit: 'Apuestas',
@@ -192,6 +201,13 @@ const copy = {
       bestOfShort: (hands: number) => hands === 1 ? 'One hand' : `Best of ${hands}`,
       bestOfHint: (hands: number) => hands === 1 ? 'Whoever wins the hand wins the match.' : `Whoever first wins ${Math.floor(hands / 2) + 1} hands wins the match.`,
     },
+    escoba: {
+      target: 'Target',
+      targetOptions: (points: number) => `To ${points}`,
+      targetHint: (points: number) => `Whoever reaches ${points} points first wins.`,
+      primera: 'Primiera',
+      primeraHint: 'Instead of the sevens point, the point goes to whoever adds up most with their best card of each suit (7 = 21, 6 = 18, ace = 16, 5 = 15…).',
+    },
     poker: {
       limit: 'Betting',
       limits: { 'no-limit': 'No limit', 'pot-limit': 'Pot limit', 'fixed-limit': 'Fixed limit' },
@@ -290,6 +306,13 @@ const copy = {
       bestOfOptions: (hands: number) => hands === 1 ? 'Una mano' : `Al meglio di ${hands}`,
       bestOfShort: (hands: number) => hands === 1 ? 'Una mano' : `Al meglio di ${hands}`,
       bestOfHint: (hands: number) => hands === 1 ? 'Vince la partita chi vince la mano.' : `Vince la partita chi vince prima ${Math.floor(hands / 2) + 1} mani.`,
+    },
+    escoba: {
+      target: 'Obiettivo',
+      targetOptions: (points: number) => `A ${points}`,
+      targetHint: (points: number) => `Vince chi arriva prima a ${points} punti.`,
+      primera: 'Primiera',
+      primeraHint: 'Invece del punto dei sette, il punto va a chi somma di più con la sua carta migliore di ogni seme (7 = 21, 6 = 18, asso = 16, 5 = 15…).',
     },
     poker: {
       limit: 'Puntate',
@@ -390,6 +413,13 @@ const copy = {
       bestOfShort: (hands: number) => hands === 1 ? 'Esku bat' : `${hands}etik onena`,
       bestOfHint: (hands: number) => hands === 1 ? 'Eskua irabazten duenak irabazten du partida.' : `Lehenik ${Math.floor(hands / 2) + 1} esku irabazten dituenak irabazten du partida.`,
     },
+    escoba: {
+      target: 'Helburua',
+      targetOptions: (points: number) => `${points}era`,
+      targetHint: (points: number) => `Lehenik ${points} puntura iristen denak irabazten du.`,
+      primera: 'Lehena',
+      primeraHint: 'Zazpikoen puntuaren ordez, palo bakoitzeko karta onenarekin gehien batzen duenak irabazten du puntua (7 = 21, 6 = 18, batekoa = 16, 5 = 15…).',
+    },
     poker: {
       limit: 'Apustuak',
       limits: { 'no-limit': 'Mugarik gabe', 'pot-limit': 'Poteraino', 'fixed-limit': 'Finkoak' },
@@ -439,6 +469,7 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
     return { ...CLASSIC_VARIANTS.poker, limit: poker.limit, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
   }
   if (game === 'brisca') return { ...CLASSIC_VARIANTS.brisca, bestOf: (value as BriscaVariants).bestOf } as GameVariants[G]
+  if (game === 'escoba') return { ...CLASSIC_VARIANTS.escoba, target: (value as EscobaVariants).target } as GameVariants[G]
   return value
 }
 
@@ -465,6 +496,11 @@ function describeOwn<G extends VariantGame>(game: G, variants: GameVariants[G], 
     const b = t.brisca
     const v = variants as BriscaVariants
     return [v.arrastre && b.arrastre, !v.sevenSwap && b.noSevenSwap, v.sixCards && b.sixCards, v.bestOf !== CLASSIC_VARIANTS.brisca.bestOf && b.bestOfShort(v.bestOf)].filter(Boolean).join(' · ')
+  }
+  if (game === 'escoba') {
+    const e = t.escoba
+    const v = variants as EscobaVariants
+    return [v.target !== CLASSIC_VARIANTS.escoba.target && e.targetOptions(v.target), v.primera && e.primera].filter(Boolean).join(' · ')
   }
   if (game === 'ratscrew') {
     const r = t.ratscrew
@@ -687,6 +723,31 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                 ))}
                 <small className="variants-note variants-choice-hint">{t.brisca.bestOfHint((value as BriscaVariants).bestOf)}</small>
               </fieldset>
+            </div>
+          )}
+
+          {game === 'escoba' && (
+            <div className="variants-options">
+              <fieldset className="variants-choice">
+                <legend>{t.escoba.target}</legend>
+                {ESCOBA_TARGETS.map((points) => (
+                  <label key={points} className="variants-chip">
+                    <input type="radio" name={`${id}-target`} checked={(value as EscobaVariants).target === points} onChange={() => onChange({ ...(value as EscobaVariants), target: points } as GameVariants[G])} />
+                    <span>{t.escoba.targetOptions(points)}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.escoba.targetHint((value as EscobaVariants).target)}</small>
+              </fieldset>
+              {!scoreboardOnly && (
+                <label className="variants-toggle">
+                  <input
+                    type="checkbox"
+                    checked={(value as EscobaVariants).primera}
+                    onChange={(event) => onChange({ ...(value as EscobaVariants), primera: event.target.checked } as GameVariants[G])}
+                  />
+                  <span>{t.escoba.primera}<small>{t.escoba.primeraHint}</small></span>
+                </label>
+              )}
             </div>
           )}
 

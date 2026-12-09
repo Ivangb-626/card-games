@@ -17,6 +17,21 @@ import {
 } from './brisca.ts'
 import { nextBriscaBotAction } from './briscaBot.ts'
 import {
+  applyEscobaAction,
+  ESCOBA_MAX_PLAYERS,
+  ESCOBA_MIN_PLAYERS,
+  escobaPublicView,
+  escobaVariantsOf,
+  sideOf as escobaSideOf,
+  startEscoba,
+  type EscobaAction,
+  type EscobaCard,
+  type EscobaError,
+  type EscobaPublicView,
+  type EscobaState,
+} from './escoba.ts'
+import { nextEscobaBotAction } from './escobaBot.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -42,7 +57,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_POKER, CLASSIC_RATSCREW, type BriscaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, type BriscaVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -284,6 +299,49 @@ export const briscaEngine: GameEngine<BriscaState, BriscaAction, BriscaPublicVie
   nextBotMove: (state, context, autoPlay) => {
     const expired = expiredTurn(briscaTurnKey(state) && state.activePlayerId, state.turnStartedAt, briscaVariantsOf(state).turnTimer, context.now)
     const move = nextBriscaBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
+    return move && { actorId: move.botId, action: move.action }
+  },
+}
+
+// Escoba del 15
+
+export type EscobaSetup = { variants?: EscobaVariants }
+
+const escobaTurnKey = (state: EscobaState) => state.phase === 'playing'
+  ? `${state.hand}-${state.deck.length}-${Object.values(state.hands).reduce((sum, cards) => sum + cards.length, 0)}-${state.activePlayerId}`
+  : null
+
+export const escobaEngine: GameEngine<EscobaState, EscobaAction, EscobaPublicView, EscobaCard[], EscobaError, EscobaSetup> = {
+  game: 'escoba',
+  minPlayers: ESCOBA_MIN_PLAYERS,
+  maxPlayers: ESCOBA_MAX_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startEscoba(seats, context.random, setup.variants ?? CLASSIC_ESCOBA)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, escobaTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyEscobaAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, escobaTurnKey, context.now) } : result
+  },
+  publicView: escobaPublicView,
+  privateHands: (state) => state.hands,
+  // El marcador es de puntos de la partida por bando; los de la mano en curso se cuentan al acabarla.
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({
+      id: seat.id,
+      name: seat.name,
+      bot: seat.bot === true,
+      score: state.scores[escobaSideOf(state, seat.id)] ?? 0,
+      out: false,
+    })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(escobaTurnKey(state) && state.activePlayerId, state.turnStartedAt, escobaVariantsOf(state).turnTimer, context.now)
+    const move = nextEscobaBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
 }

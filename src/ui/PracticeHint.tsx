@@ -3,7 +3,8 @@ import type { ChinchonCard } from '../domain/chinchon'
 import type { DigitalChinchonState } from '../domain/digitalChinchon'
 import type { DigitalPokerState } from '../domain/digitalPoker'
 import type { BriscaState } from '../domain/brisca'
-import { briscaHint, chinchonHint, pokerHint, ratscrewHint } from '../domain/hints'
+import type { EscobaState } from '../domain/escoba'
+import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint } from '../domain/hints'
 import type { RatscrewState } from '../domain/ratscrew'
 import { cardName } from './DigitalChinchonRoom'
 import type { Language } from './language'
@@ -55,6 +56,14 @@ export function briscaHintText(state: BriscaState, playerId: string, language: L
   const hint = briscaHint(state, playerId)
   if (hint.type === 'wait') return t.wait
   return t.brisca(hint.type, inSentence(hint.card, language), hint.type === 'swap-seven' ? 0 : hint.trickPoints)
+}
+
+/** Pista de la Escoba en palabras. */
+export function escobaHintText(state: EscobaState, playerId: string, language: Language): string {
+  const t = learnCopy[language].hints
+  const hint = escobaHint(state, playerId)
+  if (hint.type === 'wait') return t.wait
+  return t.escoba(hint.type, inSentence(hint.card, language), hint.captured.map((card) => inSentence(card, language)).join(', '))
 }
 
 type Props = {

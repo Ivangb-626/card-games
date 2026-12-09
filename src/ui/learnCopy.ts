@@ -6,6 +6,7 @@ import type { Language } from './language'
 type StepCopy = { text: string; why?: string }
 type LessonCopy = { title: string; summary: string; steps: Record<string, StepCopy> }
 type PokerHintAction = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all-in'
+type EscobaHintType = 'escoba' | 'capture' | 'drop-safe' | 'drop'
 type BriscaHintType = 'swap-seven' | 'lead-low' | 'win-cheap' | 'win-trump' | 'partner-winning' | 'dump-low' | 'only-option'
 
 export type LearnCopy = {
@@ -53,6 +54,7 @@ export type LearnCopy = {
     play: (challenge: number) => string
     ratscrewWait: string
     brisca: (type: BriscaHintType, card: string, trickPoints: number) => string
+    escoba: (type: EscobaHintType, card: string, captured: string) => string
   }
 }
 
@@ -63,6 +65,7 @@ const es: LearnCopy = {
   games: {
     chinchon: { title: 'Chinchón', text: 'Baraja española: combinaciones, robar, descartar y cerrar.' },
     brisca: { title: 'Brisca', text: 'Baraja española: bazas, triunfo y cuándo gastar las cartas buenas.' },
+    escoba: { title: 'Escoba', text: 'Baraja española: sumar 15, hacer escobas y contar los puntos.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -133,6 +136,35 @@ const es: LearnCopy = {
         },
       },
     },
+    escoba: {
+      cards: {
+        title: 'Cartas y valores',
+        summary: 'Lo que vale cada carta para sumar 15.',
+        steps: {
+          deck: { text: 'Se juega con la baraja española de 40 cartas. Del as al 7 valen su número; la sota vale 8, el caballo 9 y el rey 10.' },
+          value: { text: '¿Cuánto vale el caballo para sumar 15?', why: 'El caballo vale 9: la sota 8, el caballo 9 y el rey 10.' },
+        },
+      },
+      capture: {
+        title: 'Llevarse cartas',
+        summary: 'Sumar 15 y hacer escoba.',
+        steps: {
+          sum: { text: 'Juegas el 5 de copas. Te llevas las cartas de la mesa que, con tu carta, sumen 15. ¿Qué te llevas?', why: 'El rey vale 10, y 10 + 5 = 15. Con el 4, el 3 y el 2 solo llegas a 14.' },
+          several: { text: 'Puedes llevarte varias cartas a la vez si suman 15 con la tuya. Juegas el rey de oros (10). ¿Qué te llevas?', why: 'El 2 y el 3 suman 5, y con tu rey, 15. El 6 y el caballo se pasan.' },
+          sweep: { text: 'Si te llevas todas las cartas de la mesa, haces escoba: 1 punto. En la mesa suman 7. ¿Con qué carta haces escoba?', why: 'Con la sota, que vale 8: 3 + 4 + 8 = 15, y la mesa queda vacía.' },
+        },
+      },
+      points: {
+        title: 'Puntos y estrategia',
+        summary: 'Qué puntúa al acabar la mano y cómo jugar.',
+        steps: {
+          count: { text: 'Al acabar la mano, cada escoba vale 1 punto, y hay otro punto para quien tenga más cartas, más oros, el 7 de oros (el «siete de velo») y más sietes. Si hay empate, ese punto no es para nadie. Gana quien llega antes a 21.' },
+          seven: { text: 'El 7 de oros vale un punto por sí solo. Tienes el rey de bastos y el as de copas. ¿Qué juegas?', why: 'Con el as (1) te llevas el 7 de oros, el 4 y el 3: 1 + 7 + 4 + 3 = 15. Con el rey solo te llevarías el 5.' },
+          safe: { text: 'No sumas 15 con ninguna carta, y lo que dejes en la mesa puede darle una escoba al siguiente. ¿Qué sueltas?', why: 'Con el rey, la mesa suma 16: nadie puede hacer escoba con una sola carta. Y el 7 de oros, mejor guardarlo.' },
+          pairs: { text: 'Con 4 jugadores se juega por parejas: el 1 con el 3 y el 2 con el 4, y se juntan sus cartas. Si las 4 cartas que se reparten a la mesa suman 15, son escoba para quien reparte. Al acabarse el mazo, lo que queda en la mesa es para el último que se llevó cartas.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cartas y mesa',
@@ -183,7 +215,7 @@ const es: LearnCopy = {
       },
     },
   },
-  rows: { trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
+  rows: { table: 'Mesa', card: 'Tu carta', trump: 'Triunfo', trick: 'Baza en la mesa', deck: 'Baraja', hand: 'Tus cartas', discard: 'Descarte', hole: 'Tus cartas', board: 'Mesa', pile: 'Montón central' },
   choices: {
     'swap-seven': 'Cambiar el 7 por el as', keep: 'Dejarlo como está', 'draw-deck': 'Robar del mazo', 'draw-discard': 'Coger del descarte',
     'three-of-a-kind': 'Trío', 'full-house': 'Full', 'two-pair': 'Doble pareja', a: 'Mano A', b: 'Mano B',
@@ -234,6 +266,12 @@ const es: LearnCopy = {
       'dump-low': `No compensa ganar esta baza: suelta ${card}, la que menos vale.`,
       'only-option': `Solo puedes jugar ${card}.`,
     })[type],
+    escoba: (type, card, captured) => ({
+      escoba: `¡Escoba! Juega ${card} y llévate toda la mesa.`,
+      capture: `Juega ${card} y llévate ${captured}: suman 15.`,
+      'drop-safe': `No puedes sumar 15: suelta ${card}, que no le deja una escoba fácil al siguiente.`,
+      drop: `No puedes sumar 15: suelta ${card}, la que menos te cuesta.`,
+    })[type],
   },
 }
 
@@ -244,6 +282,7 @@ const en: LearnCopy = {
   games: {
     chinchon: { title: 'Chinchón', text: 'Spanish deck: melds, drawing, discarding and closing.' },
     brisca: { title: 'Brisca', text: 'Spanish deck: tricks, trumps and when to spend your good cards.' },
+    escoba: { title: 'Escoba', text: 'Spanish deck: making 15, sweeps and counting the points.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -314,6 +353,35 @@ const en: LearnCopy = {
         },
       },
     },
+    escoba: {
+      cards: {
+        title: 'Cards and values',
+        summary: 'What each card is worth to make 15.',
+        steps: {
+          deck: { text: 'It is played with the 40-card Spanish deck. Ace to 7 are worth their number; the jack is worth 8, the knight 9 and the king 10.' },
+          value: { text: 'How much is the knight worth to make 15?', why: 'The knight is worth 9: jack 8, knight 9 and king 10.' },
+        },
+      },
+      capture: {
+        title: 'Capturing cards',
+        summary: 'Making 15 and sweeping.',
+        steps: {
+          sum: { text: 'You play the 5 of cups. You take the table cards that make 15 together with your card. What do you take?', why: 'The king is worth 10, and 10 + 5 = 15. With the 4, the 3 and the 2 you only reach 14.' },
+          several: { text: 'You can take several cards at once if they make 15 with yours. You play the king of coins (10). What do you take?', why: 'The 2 and the 3 make 5, and with your king, 15. The 6 and the knight go over.' },
+          sweep: { text: 'If you take every card on the table, it is a sweep (escoba): 1 point. The table adds up to 7. Which card makes a sweep?', why: 'The jack, worth 8: 3 + 4 + 8 = 15, and the table is left empty.' },
+        },
+      },
+      points: {
+        title: 'Points and strategy',
+        summary: 'What scores at the end of the hand and how to play.',
+        steps: {
+          count: { text: 'At the end of the hand, each sweep is worth 1 point, and there is one more point each for most cards, most coins, the 7 of coins and most sevens. On a tie, nobody gets that point. Whoever reaches 21 first wins.' },
+          seven: { text: 'The 7 of coins is worth a point on its own. You hold the king of clubs and the ace of cups. What do you play?', why: 'With the ace (1) you take the 7 of coins, the 4 and the 3: 1 + 7 + 4 + 3 = 15. With the king you would only take the 5.' },
+          safe: { text: 'No card of yours makes 15, and whatever you leave on the table may give the next player a sweep. What do you drop?', why: 'With the king the table adds up to 16: nobody can sweep with a single card. And better keep the 7 of coins.' },
+          pairs: { text: 'With 4 players you play in pairs: 1 with 3 and 2 with 4, and their cards are put together. If the 4 cards dealt to the table make 15, they are a sweep for the dealer. When the deck runs out, whatever is left on the table goes to the last player who captured.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Cards and table',
@@ -364,7 +432,7 @@ const en: LearnCopy = {
       },
     },
   },
-  rows: { trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
+  rows: { table: 'Table', card: 'Your card', trump: 'Trump', trick: 'Trick on the table', deck: 'Deck', hand: 'Your cards', discard: 'Discard pile', hole: 'Your cards', board: 'Table', pile: 'Centre pile' },
   choices: {
     'swap-seven': 'Swap the 7 for the ace', keep: 'Leave it', 'draw-deck': 'Draw from the deck', 'draw-discard': 'Take the discard',
     'three-of-a-kind': 'Three of a kind', 'full-house': 'Full house', 'two-pair': 'Two pair', a: 'Hand A', b: 'Hand B',
@@ -415,6 +483,12 @@ const en: LearnCopy = {
       'dump-low': `This trick is not worth winning: let go of the ${card}, your cheapest card.`,
       'only-option': `You can only play the ${card}.`,
     })[type],
+    escoba: (type, card, captured) => ({
+      escoba: `Sweep! Play ${card} and take the whole table.`,
+      capture: `Play ${card} and take ${captured}: they make 15.`,
+      'drop-safe': `You cannot make 15: drop ${card}, which leaves no easy sweep for the next player.`,
+      drop: `You cannot make 15: drop ${card}, the one that costs you least.`,
+    })[type],
   },
 }
 
@@ -425,6 +499,7 @@ const it: LearnCopy = {
   games: {
     chinchon: { title: 'Chinchón', text: 'Mazzo spagnolo: combinazioni, pescare, scartare e chiudere.' },
     brisca: { title: 'Briscola', text: 'Mazzo spagnolo: prese, briscola e quando giocare le carte buone.' },
+    escoba: { title: 'Scopa del 15', text: 'Mazzo spagnolo: fare 15, fare scopa e contare i punti.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -495,6 +570,35 @@ const it: LearnCopy = {
         },
       },
     },
+    escoba: {
+      cards: {
+        title: 'Carte e valori',
+        summary: 'Quanto vale ogni carta per fare 15.',
+        steps: {
+          deck: { text: 'Si gioca con il mazzo spagnolo da 40 carte. Dall’asso al 7 valgono il loro numero; il fante vale 8, il cavallo 9 e il re 10.' },
+          value: { text: 'Quanto vale il cavallo per fare 15?', why: 'Il cavallo vale 9: fante 8, cavallo 9 e re 10.' },
+        },
+      },
+      capture: {
+        title: 'Prendere carte',
+        summary: 'Fare 15 e fare scopa.',
+        steps: {
+          sum: { text: 'Giochi il 5 di coppe. Prendi le carte del tavolo che fanno 15 insieme alla tua. Cosa prendi?', why: 'Il re vale 10, e 10 + 5 = 15. Con il 4, il 3 e il 2 arrivi solo a 14.' },
+          several: { text: 'Puoi prendere più carte insieme se fanno 15 con la tua. Giochi il re di denari (10). Cosa prendi?', why: 'Il 2 e il 3 fanno 5, e con il tuo re, 15. Il 6 e il cavallo sono troppo.' },
+          sweep: { text: 'Se prendi tutte le carte del tavolo fai scopa: 1 punto. Sul tavolo la somma è 7. Con quale carta fai scopa?', why: 'Con il fante, che vale 8: 3 + 4 + 8 = 15, e il tavolo resta vuoto.' },
+        },
+      },
+      points: {
+        title: 'Punti e strategia',
+        summary: 'Cosa conta alla fine della mano e come giocare.',
+        steps: {
+          count: { text: 'Alla fine della mano ogni scopa vale 1 punto, e c’è un punto in più per chi ha più carte, più denari, il 7 di denari e più sette. In caso di pareggio quel punto non va a nessuno. Vince chi arriva prima a 21.' },
+          seven: { text: 'Il 7 di denari vale un punto da solo. In mano hai il re di bastoni e l’asso di coppe. Cosa giochi?', why: 'Con l’asso (1) prendi il 7 di denari, il 4 e il 3: 1 + 7 + 4 + 3 = 15. Con il re prenderesti solo il 5.' },
+          safe: { text: 'Nessuna tua carta fa 15, e quello che lasci sul tavolo può dare la scopa al prossimo. Cosa scarti?', why: 'Con il re il tavolo fa 16: nessuno può fare scopa con una sola carta. E il 7 di denari è meglio tenerlo.' },
+          pairs: { text: 'In 4 si gioca a coppie: l’1 con il 3 e il 2 con il 4, e si uniscono le loro carte. Se le 4 carte date al tavolo fanno 15, sono scopa per chi distribuisce. Finito il mazzo, quello che resta sul tavolo va all’ultimo che ha preso.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Carte e tavolo',
@@ -545,7 +649,7 @@ const it: LearnCopy = {
       },
     },
   },
-  rows: { trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
+  rows: { table: 'Tavolo', card: 'La tua carta', trump: 'Briscola', trick: 'Presa sul tavolo', deck: 'Mazzo', hand: 'Le tue carte', discard: 'Scarti', hole: 'Le tue carte', board: 'Tavolo', pile: 'Mazzo centrale' },
   choices: {
     'swap-seven': 'Cambia il 7 con l’asso', keep: 'Lascialo così', 'draw-deck': 'Pesca dal mazzo', 'draw-discard': 'Prendi dagli scarti',
     'three-of-a-kind': 'Tris', 'full-house': 'Full', 'two-pair': 'Doppia coppia', a: 'Mano A', b: 'Mano B',
@@ -596,6 +700,12 @@ const it: LearnCopy = {
       'dump-low': `Non conviene prendere: lascia la carta che vale meno (${card}).`,
       'only-option': `Puoi giocare solo questa carta: ${card}.`,
     })[type],
+    escoba: (type, card, captured) => ({
+      escoba: `Scopa! Gioca ${card} e prendi tutto il tavolo.`,
+      capture: `Gioca ${card} e prendi ${captured}: fanno 15.`,
+      'drop-safe': `Non puoi fare 15: scarta ${card}, che non lascia una scopa facile al prossimo.`,
+      drop: `Non puoi fare 15: scarta ${card}, quella che ti costa meno.`,
+    })[type],
   },
 }
 
@@ -606,6 +716,7 @@ const eu: LearnCopy = {
   games: {
     chinchon: { title: 'Chinchón', text: 'Karta espainiarrak: konbinazioak, hartu, baztertu eta itxi.' },
     brisca: { title: 'Brisca', text: 'Karta espainiarrak: bazak, triunfoa eta noiz erabili karta onak.' },
+    escoba: { title: 'Escoba', text: 'Karta espainiarrak: 15 batu, escobak egin eta puntuak zenbatu.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -676,6 +787,35 @@ const eu: LearnCopy = {
         },
       },
     },
+    escoba: {
+      cards: {
+        title: 'Kartak eta balioak',
+        summary: 'Karta bakoitzak zenbat balio duen 15 batzeko.',
+        steps: {
+          deck: { text: '40 kartako sorta espainiarrarekin jokatzen da. Batekotik 7ra beren zenbakia balio dute; sotak 8, zaldiak 9 eta erregeak 10.' },
+          value: { text: 'Zenbat balio du zaldiak 15 batzeko?', why: 'Zaldiak 9 balio du: sota 8, zaldia 9 eta erregea 10.' },
+        },
+      },
+      capture: {
+        title: 'Kartak hartu',
+        summary: '15 batu eta escoba egin.',
+        steps: {
+          sum: { text: 'Kopako 5a jokatzen duzu. Zure kartarekin 15 egiten duten mahaiko kartak hartzen dituzu. Zer hartzen duzu?', why: 'Erregeak 10 balio du, eta 10 + 5 = 15. 4arekin, 3arekin eta 2arekin 14ra baino ez zara iristen.' },
+          several: { text: 'Hainbat karta batera har ditzakezu zurearekin 15 egiten badute. Urreetako erregea (10) jokatzen duzu. Zer hartzen duzu?', why: '2ak eta 3ak 5 egiten dute, eta zure erregearekin, 15. 6a eta zaldia pasatu egiten dira.' },
+          sweep: { text: 'Mahaiko karta guztiak hartzen badituzu, escoba egiten duzu: puntu 1. Mahaian 7 batzen dute. Zein kartarekin egiten duzu escoba?', why: 'Sotarekin, 8 balio baitu: 3 + 4 + 8 = 15, eta mahaia hutsik geratzen da.' },
+        },
+      },
+      points: {
+        title: 'Puntuak eta estrategia',
+        summary: 'Eskuaren amaieran zerk puntuatzen duen eta nola jokatu.',
+        steps: {
+          count: { text: 'Eskuaren amaieran, escoba bakoitzak puntu 1 balio du, eta beste puntu bat dago karta gehien, urre gehien, urreetako 7a eta zazpiko gehien dituenarentzat. Berdinketan, puntu hori ez da inorentzat. Lehenik 21era iristen denak irabazten du.' },
+          seven: { text: 'Urreetako 7ak berez puntu bat balio du. Bastoietako erregea eta kopako batekoa dituzu. Zer jokatzen duzu?', why: 'Batekoarekin (1) urreetako 7a, 4a eta 3a hartzen dituzu: 1 + 7 + 4 + 3 = 15. Erregearekin 5a bakarrik hartuko zenuke.' },
+          safe: { text: 'Ezin duzu inongo kartarekin 15 batu, eta mahaian uzten duzunak hurrengoari escoba eman diezaioke. Zer botatzen duzu?', why: 'Erregearekin mahaiak 16 batzen du: inork ezin du karta bakarrarekin escoba egin. Eta urreetako 7a hobe gordetzea.' },
+          pairs: { text: '4 jokalarirekin bikoteka jokatzen da: 1a 3arekin eta 2a 4arekin, eta haien kartak elkartu egiten dira. Mahaira banatutako 4 kartek 15 egiten badute, banatzen duenarentzat escoba dira. Sorta amaitzean, mahaian geratzen dena kartak azkena hartu dituenarentzat da.' },
+        },
+      },
+    },
     poker: {
       basics: {
         title: 'Kartak eta mahaia',
@@ -726,7 +866,7 @@ const eu: LearnCopy = {
       },
     },
   },
-  rows: { trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
+  rows: { table: 'Mahaia', card: 'Zure karta', trump: 'Triunfoa', trick: 'Mahaiko baza', deck: 'Sorta', hand: 'Zure kartak', discard: 'Baztertutakoak', hole: 'Zure kartak', board: 'Mahaia', pile: 'Erdiko pila' },
   choices: {
     'swap-seven': 'Aldatu 7a batekoarekin', keep: 'Utzi dagoen bezala', 'draw-deck': 'Hartu sortatik', 'draw-discard': 'Hartu baztertutakoa',
     'three-of-a-kind': 'Hirukoa', 'full-house': 'Fulla', 'two-pair': 'Bi bikote', a: 'A eskua', b: 'B eskua',
@@ -776,6 +916,12 @@ const eu: LearnCopy = {
       'partner-winning': `Zure bikotea baza irabazten ari da: jokatu karta hau (${card}).`,
       'dump-low': `Ez du merezi baza hau irabaztea: bota gutxien balio duena (${card}).`,
       'only-option': `Karta hau bakarrik joka dezakezu: ${card}.`,
+    })[type],
+    escoba: (type, card, captured) => ({
+      escoba: `Escoba! Jokatu ${card} eta hartu mahai osoa.`,
+      capture: `Jokatu ${card} eta hartu ${captured}: 15 egiten dute.`,
+      'drop-safe': `Ezin duzu 15 batu: bota ${card}, hurrengoari escoba errazik uzten ez diona.`,
+      drop: `Ezin duzu 15 batu: bota ${card}, gutxien kostatzen zaizuna.`,
     })[type],
   },
 }

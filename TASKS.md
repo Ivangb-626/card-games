@@ -298,7 +298,7 @@ Juegos nuevos:
 
 - [x] Brisca (baraja española, 2–4 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 14).
 - [ ] Tute (baraja española, 2–4 jugadores).
-- [ ] Escoba del 15 (baraja española, 2–4 jugadores).
+- [x] Escoba del 15 (baraja española, 2–4 jugadores): Todo en uno, Salas con código, marcador en Contadores y lecciones en Aprender (Fase 15). Falta la prueba visual en el navegador.
 - [ ] Cinquillo (baraja española, 3–6 jugadores).
 - [ ] Siete y medio (baraja española, contra la banca).
 - [ ] Mus (baraja española, 4 jugadores por parejas), empezando por el contador de piedras.

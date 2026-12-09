@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba'
 
 /** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
 export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
@@ -134,11 +134,32 @@ export const CLASSIC_BRISCA: BriscaVariants = {
   turnTimer: 0,
 }
 
+/** Puntos a los que se gana una partida de Escoba. */
+export const ESCOBA_TARGETS = [15, 21, 31] as const
+export type EscobaTarget = (typeof ESCOBA_TARGETS)[number]
+
+/** Escoba del 15 (Fase 15, decisión del 2026-12-09). */
+export type EscobaVariants = {
+  target: EscobaTarget
+  /** La primera (mejor carta de cada palo) en lugar del punto de los sietes. */
+  primera: boolean
+  botLevel: BotLevel
+  turnTimer: TurnTimer
+}
+
+export const CLASSIC_ESCOBA: EscobaVariants = {
+  target: 21,
+  primera: false,
+  botLevel: 'normal',
+  turnTimer: 0,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
   poker: PokerVariants
   brisca: BriscaVariants
+  escoba: EscobaVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
@@ -146,6 +167,7 @@ export const CLASSIC_VARIANTS: GameVariants = {
   ratscrew: CLASSIC_RATSCREW,
   poker: CLASSIC_POKER,
   brisca: CLASSIC_BRISCA,
+  escoba: CLASSIC_ESCOBA,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -209,11 +231,22 @@ export function readBriscaVariants(value: unknown): BriscaVariants {
   }
 }
 
+export function readEscobaVariants(value: unknown): EscobaVariants {
+  if (!isRecord(value)) return CLASSIC_ESCOBA
+  return {
+    target: ESCOBA_TARGETS.find((points) => points === value.target) ?? CLASSIC_ESCOBA.target,
+    primera: typeof value.primera === 'boolean' ? value.primera : CLASSIC_ESCOBA.primera,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
   poker: readPokerVariants,
   brisca: readBriscaVariants,
+  escoba: readEscobaVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

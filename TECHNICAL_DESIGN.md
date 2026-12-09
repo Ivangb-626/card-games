@@ -337,6 +337,21 @@ Decisiones del 2026-12-08.
 - Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
 - La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
 
+## Escoba del 15 (Fase 15)
+
+Decisiones del 2026-12-09.
+
+- Motor (`src/domain/escoba.ts`), compartido con la Edge Function. Baraja española de 40 cartas; para sumar, del as al 7 valen su número, la sota 8, el caballo 9 y el rey 10. De 2 a 4 jugadores; con 4, parejas fijas por asiento (1 y 3, 2 y 4) que juntan sus cartas.
+- Reparto: 3 cartas a cada uno y 4 a la mesa; empieza el siguiente a quien reparte, que rota en cada mano. Si la mesa suma 15, es escoba para quien reparte; si suma 30 y se puede partir en dos grupos de 15, son dos (`dealEscobas`).
+- Jugada: una carta y, opcionalmente, las cartas de la mesa que suman 15 con ella (`captureOptions` da todos los grupos posibles). Llevarse no es obligatorio. Dejar la mesa vacía es escoba. Sin cartas en las manos se reparten 3 más; sin mazo, lo que queda en la mesa es para el último que se llevó cartas (no cuenta como escoba).
+- Puntos de cada mano (`escobaHandPoints`): 1 por escoba y 1 para el único bando con más cartas, más oros, el 7 de oros y más sietes; con empate, ese punto no es para nadie. Gana la partida el bando que llega al objetivo sin empate en cabeza; si empatan por encima, se juega otra mano.
+- Variantes (`EscobaVariants`): objetivo de 15, 21 (clásico) o 31 puntos, «la primera» en lugar de los sietes (mejor carta de cada palo: 7 = 21, 6 = 18, as = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, figuras = 10), dificultad de los bots y temporizador.
+- Bot (`escobaBot.ts`): valora cada carta con cada grupo que puede llevarse (escoba, número de cartas, oros, sietes y el 7 de oros) y resta el riesgo de dejar la mesa entre 5 y 14, donde el siguiente haría escoba con una sola carta; si no puede llevarse nada, suelta la carta que menos vale sin dejar escoba fácil. El fácil juega al azar la mitad de las veces; el difícil, de momento, como el normal. Las pistas de «Aprender» usan su decisión y su motivo.
+- Vista pública: sin mazo ni manos; la mesa, cuántas cartas tiene y se ha llevado cada uno, sus escobas, quién reparte y la última jugada. El recuento detallado se ve al acabar la mano.
+- Salas con código: Edge Function `escoba-game` sobre `roomGameServer.ts` y migración `20261209120000_escoba_rooms.sql` (tipo `escoba`, hasta 4 miembros, solo se entra antes de empezar). Expulsar a alguien con la partida empezada pasa su asiento a la máquina hasta el final (`escobaSeatToBot`).
+- Contadores (`escobaScore.ts`, `EscobaCounter`): se apuntan los puntos de cada bando al acabar la mano (de 0 a 30; vacío cuenta como 0), con deshacer y objetivo elegible. Se guarda en el dispositivo.
+- En la mesa, al elegir una carta aparecen como botones los grupos que se puede llevar y «Dejarla en la mesa», en lugar de marcar cartas de la mesa una a una.
+
 ## Modo «Aprender» (Fase 12)
 
 Decisiones del 2026-12-08.

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { briscaPoints, startBrisca, winningPlay, type BriscaState } from './brisca'
 import { chooseBriscaPlay } from './briscaBot'
+import { captureOptions, escobaValue, startEscoba, sumOf, type EscobaState } from './escoba'
+import { chooseEscobaPlay } from './escobaBot'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -139,6 +141,33 @@ describe('brisca lessons', () => {
         }
       }
       if (step.rule === 'brisca-bot') expect(chooseBriscaPlay(asState(step), 'me')?.card?.id).toBe(step.answer)
+    }
+  })
+})
+
+describe('escoba lessons', () => {
+  const asState = (step: LessonStep<ChinchonCard>): EscobaState => {
+    const started = startEscoba([{ id: 'me', name: 'Yo' }, { id: 'rival', name: 'Rival', bot: true }], () => 0.3)
+    if (!started.ok) throw new Error(started.error)
+    return { ...started.state, hands: { me: handOf(step), rival: [] }, table: rowOf(step, 'table'), activePlayerId: 'me' }
+  }
+
+  it('agree with the Escoba rules and the bot', () => {
+    for (const step of LESSONS.escoba.flatMap((lesson) => lesson.steps)) {
+      if (step.rule === 'escoba-value') {
+        const value = escobaValue(rowOf(step, 'card')[0])
+        for (const choice of step.choices) expect(Number(choice.label) === value).toBe(choice.id === step.answer)
+      }
+      if (step.rule === 'escoba-capture') {
+        const played = rowOf(step, 'card')[0]
+        expect(captureOptions(rowOf(step, 'table'), played)).toHaveLength(1)
+        for (const choice of step.choices) expect(sumOf(choice.cards!) + escobaValue(played) === 15).toBe(choice.id === step.answer)
+      }
+      if (step.rule === 'escoba-sweep') {
+        const table = sumOf(rowOf(step, 'table'))
+        for (const choice of step.choices) expect(table + escobaValue(choice.cards![0]) === 15).toBe(choice.id === step.answer)
+      }
+      if (step.rule === 'escoba-bot') expect(chooseEscobaPlay(asState(step), 'me')?.card.id).toBe(step.answer)
     }
   })
 })

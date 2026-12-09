@@ -15,7 +15,7 @@ export type EngineContext = {
   random: Random
 }
 
-export type MatchGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca'
+export type MatchGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba'
 
 /** Asiento de una partida. `bot`: lo juega la máquina. */
 export type MatchSeat = {

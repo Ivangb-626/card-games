@@ -21,10 +21,12 @@ Guía paso a paso para aplicar las migraciones y desplegar la Edge Function `chi
 | Fotos de perfil | `supabase/migrations/20261206160000_profile_photos.sql` | Bucket `avatars` con políticas por carpeta, `avatar_url` en perfiles y salas. |
 | Salas de Brisca | `supabase/migrations/20261208120000_brisca_rooms.sql` | Tipo de juego `brisca`, hasta 4 jugadores (con 4, por parejas) y entrada solo antes de empezar. |
 | Edge Function | `supabase/functions/brisca-game/` | Árbitro de la Brisca: valida cada jugada, guarda las manos privadas y juega por los bots. |
+| Salas de Escoba | `supabase/migrations/20261209120000_escoba_rooms.sql` | Tipo de juego `escoba`, hasta 4 jugadores (con 4, por parejas) y entrada solo antes de empezar. |
+| Edge Function | `supabase/functions/escoba-game/` | Árbitro de la Escoba: valida cada jugada y lo que se lleva, guarda las manos privadas y juega por los bots. |
 | Edge Function | `supabase/functions/ratscrew-game/` | Árbitro del Egyptian Ratscrew: aplica jugadas y golpes en orden de llegada y juega por los bots. |
 | Edge Function | `supabase/functions/chinchon-game/` | Árbitro del Chinchón: valida cada jugada con el motor compartido y guarda el resultado. Rechaza las salas de póker. |
 | Edge Function | `supabase/functions/poker-game/` | Árbitro del póker digital: reparte, valida cada jugada, mide el plazo para deshacer y guarda con `save_chinchon_game`, que es genérica. |
-| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`, más `roomGameServer.ts`, el árbitro común de las cuatro funciones, que solo existe aquí. |
+| Motor compartido | `supabase/functions/_shared/` | Copia de los archivos de `src/domain` que lista `scripts/sync-edge-shared.mjs`, más `roomGameServer.ts`, el árbitro común de las cinco funciones, que solo existe aquí. |
 
 ## Paso 1 · Comprobar el acceso anónimo
 
@@ -120,6 +122,7 @@ npx supabase functions deploy chinchon-game --use-api
 npx supabase functions deploy poker-game --use-api
 npx supabase functions deploy ratscrew-game --use-api
 npx supabase functions deploy brisca-game --use-api
+npx supabase functions deploy escoba-game --use-api
 ```
 
 - La función usa la verificación JWT por defecto: solo responde a usuarios con sesión, que en esta aplicación son los invitados anónimos.

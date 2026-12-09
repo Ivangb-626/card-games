@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -29,6 +29,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Orden de cada palo, de más a menos: as, tres, rey, caballo, sota, 7, 6, 5, 4 y 2. Quien gana la baza roba primero y sale.',
       'Al final se cuentan las cartas ganadas: as 11, tres 10, rey 4, caballo 3 y sota 2 (120 en total). Gana la mano quien más suma.',
       'Gana la partida quien gana antes la mayoría de las manos (al mejor de 3, salvo que se elija otra cosa).',
+    ],
+    escoba: [
+      'Baraja española de 40 cartas. Del as al 7 valen su número; la sota 8, el caballo 9 y el rey 10. Con 4 jugadores, por parejas.',
+      'Se reparten 3 cartas a cada uno y 4 a la mesa. Si las de la mesa suman 15 (o 30 en dos grupos), son escoba para quien reparte.',
+      'Por turnos, cada uno juega una carta: se lleva las cartas de la mesa que sumen 15 con ella o la deja en la mesa. Llevarse toda la mesa es escoba.',
+      'Cuando nadie tiene cartas, se reparten 3 más. Al acabarse el mazo, lo que queda en la mesa es para el último que se llevó cartas.',
+      'Puntos de cada mano: 1 por escoba, y 1 para quien tenga más cartas, más oros, el 7 de oros y más sietes. Con empate, ese punto no es para nadie.',
+      'Gana la partida quien llega antes a 21 puntos (o al objetivo elegido) sin empatar con nadie.',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -58,6 +66,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'At the end the won cards are counted: ace 11, three 10, king 4, knight 3 and jack 2 (120 in all). Whoever has more wins the hand.',
       'Whoever first wins most of the hands wins the match (best of 3, unless you choose otherwise).',
     ],
+    escoba: [
+      'Spanish 40-card deck. Ace to 7 are worth their number; the jack 8, the knight 9 and the king 10. With 4 players, in pairs.',
+      'Everyone gets 3 cards and 4 go to the table. If the table cards make 15 (or 30 in two groups), they are a sweep for the dealer.',
+      'Taking turns, everyone plays a card: they take the table cards that make 15 with it, or leave it on the table. Taking the whole table is a sweep (escoba).',
+      'When nobody has cards left, 3 more are dealt. When the deck runs out, whatever is left on the table goes to the last player who captured.',
+      'Points each hand: 1 per sweep, and 1 for whoever has most cards, most coins, the 7 of coins and most sevens. On a tie, nobody gets that point.',
+      'Whoever first reaches 21 points (or the chosen target) without a tie wins the match.',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -86,6 +102,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Alla fine si contano le carte prese: asso 11, tre 10, re 4, cavallo 3 e fante 2 (120 in tutto). Vince la mano chi ne ha di più.',
       'Vince la partita chi vince prima la maggioranza delle mani (al meglio di 3, salvo scelta diversa).',
     ],
+    escoba: [
+      'Mazzo spagnolo da 40 carte. Dall’asso al 7 valgono il loro numero; il fante 8, il cavallo 9 e il re 10. In 4, a coppie.',
+      'Si danno 3 carte a ognuno e 4 al tavolo. Se quelle del tavolo fanno 15 (o 30 in due gruppi), sono scopa per chi distribuisce.',
+      'A turno, ognuno gioca una carta: prende le carte del tavolo che fanno 15 con essa o la lascia sul tavolo. Prendere tutto il tavolo è scopa.',
+      'Quando nessuno ha più carte se ne danno altre 3. Finito il mazzo, quello che resta sul tavolo va all’ultimo che ha preso.',
+      'Punti di ogni mano: 1 per scopa, e 1 a chi ha più carte, più denari, il 7 di denari e più sette. In caso di pareggio quel punto non va a nessuno.',
+      'Vince la partita chi arriva prima a 21 punti (o all’obiettivo scelto) senza pareggio.',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -113,6 +137,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Palo bakoitzeko hurrenkera, altuenetik: batekoa, hirukoa, erregea, zaldia, sota, 7, 6, 5, 4 eta 2. Baza irabazten duenak hartzen du lehenik eta ateratzen du.',
       'Amaieran irabazitako kartak zenbatzen dira: batekoa 11, hirukoa 10, erregea 4, zaldia 3 eta sota 2 (120 guztira). Gehien batzen duenak irabazten du eskua.',
       'Lehenik esku gehienak irabazten dituenak irabazten du partida (3tik onena, beste zerbait aukeratu ezean).',
+    ],
+    escoba: [
+      '40 kartako sorta espainiarra. Batekotik 7ra beren zenbakia balio dute; sotak 8, zaldiak 9 eta erregeak 10. 4 jokalarirekin, bikoteka.',
+      'Bakoitzari 3 karta eta mahaiari 4 banatzen zaizkio. Mahaikoek 15 egiten badute (edo 30 bi taldetan), banatzen duenarentzat escoba dira.',
+      'Txandaka, bakoitzak karta bat jokatzen du: harekin 15 egiten duten mahaiko kartak hartzen ditu edo mahaian uzten du. Mahai osoa hartzea escoba da.',
+      'Inork kartarik ez duenean, beste 3 banatzen dira. Sorta amaitzean, mahaian geratzen dena kartak azkena hartu dituenarentzat da.',
+      'Esku bakoitzeko puntuak: 1 escoba bakoitzeko, eta 1 karta gehien, urre gehien, urreetako 7a eta zazpiko gehien dituenarentzat. Berdinketan, puntu hori ez da inorentzat.',
+      'Lehenik 21 puntura (edo aukeratutako helburura) inorekin berdindu gabe iristen denak irabazten du partida.',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

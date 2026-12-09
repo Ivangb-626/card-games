@@ -17,6 +17,10 @@ export type StaticRouteName =
   | 'digital-brisca'
   | 'physical-brisca'
   | 'learn-brisca'
+  | 'escoba-local'
+  | 'physical-escoba'
+  | 'learn-escoba'
+  | 'digital-escoba'
   | 'poker-local'
   | 'account'
   | 'settings'
@@ -47,6 +51,10 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'digital-brisca': 'digital/brisca',
   'physical-brisca': 'fisico/brisca',
   'learn-brisca': 'aprender/brisca',
+  'escoba-local': 'dispositivo/escoba',
+  'physical-escoba': 'fisico/escoba',
+  'learn-escoba': 'aprender/escoba',
+  'digital-escoba': 'digital/escoba',
   'poker-local': 'dispositivo/poker',
   account: 'cuenta',
   settings: 'ajustes',

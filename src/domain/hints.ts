@@ -3,6 +3,8 @@
 import { briscaPoints, trumpCard, type BriscaState } from './brisca.ts'
 import { chooseBriscaPlay, type BriscaReason } from './briscaBot.ts'
 import { bestArrangement, type ChinchonCard } from './chinchon.ts'
+import type { EscobaState } from './escoba.ts'
+import { chooseEscobaPlay, type EscobaReason } from './escobaBot.ts'
 import { nextChinchonBotAction } from './chinchonBot.ts'
 import { inFirstLap, type DigitalChinchonState } from './digitalChinchon.ts'
 import type { DigitalPokerState } from './digitalPoker.ts'
@@ -91,4 +93,14 @@ export function briscaHint(state: BriscaState, playerId: string): BriscaHint {
   if (!choice) return { type: 'wait' }
   if (choice.reason === 'swap-seven') return { type: 'swap-seven', card: trumpCard(state)! }
   return { type: choice.reason, card: choice.card!, trickPoints: state.trick.reduce((sum, play) => sum + briscaPoints(play.card), 0) }
+}
+
+export type EscobaHint =
+  | { type: EscobaReason; card: ChinchonCard; captured: ChinchonCard[] }
+  | { type: 'wait' }
+
+/** Pista de la Escoba: la jugada del bot normal y lo que se lleva con ella. */
+export function escobaHint(state: EscobaState, playerId: string): EscobaHint {
+  const choice = chooseEscobaPlay(state, playerId, 'normal')
+  return choice ? { type: choice.reason, card: choice.card, captured: choice.captured } : { type: 'wait' }
 }
