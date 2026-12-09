@@ -1446,3 +1446,8 @@ a.button.primary { color: #17191f; }
 @media (max-width: 560px) {
   .escoba-table-cards .dc-card { width: 52px; height: 74px; }
 }
+
+/* Tute (Fase 16): reutiliza la mesa de la Brisca */
+.tute-songs { flex-basis: 100%; }
+.tute-sing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tute-sing .brisca-note { flex-basis: 100%; }

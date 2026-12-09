@@ -32,6 +32,21 @@ import {
 } from './escoba.ts'
 import { nextEscobaBotAction } from './escobaBot.ts'
 import {
+  applyTuteAction,
+  sideOf as tuteSideOf,
+  startTute,
+  TUTE_MAX_PLAYERS,
+  TUTE_MIN_PLAYERS,
+  tutePublicView,
+  tuteVariantsOf,
+  type TuteAction,
+  type TuteCard,
+  type TuteError,
+  type TutePublicView,
+  type TuteState,
+} from './tute.ts'
+import { nextTuteBotAction } from './tuteBot.ts'
+import {
   applyDigitalAction,
   DIGITAL_MAX_PLAYERS,
   DIGITAL_MIN_PLAYERS,
@@ -57,7 +72,7 @@ import {
 } from './digitalPoker.ts'
 import type { ChinchonCard } from './chinchon.ts'
 import type { EngineResult, GameEngine, MatchSummary, ScoreboardEngine } from './gameEngine.ts'
-import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, type BriscaVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
+import { CLASSIC_BRISCA, CLASSIC_CHINCHON, CLASSIC_ESCOBA, CLASSIC_POKER, CLASSIC_RATSCREW, CLASSIC_TUTE, type BriscaVariants, type TuteVariants, type EscobaVariants, type ChinchonVariants, type PokerVariants, type RatscrewVariants } from './variants.ts'
 import {
   addPlayerBetweenRounds,
   adjustRoundScore,
@@ -342,6 +357,49 @@ export const escobaEngine: GameEngine<EscobaState, EscobaAction, EscobaPublicVie
   nextBotMove: (state, context, autoPlay) => {
     const expired = expiredTurn(escobaTurnKey(state) && state.activePlayerId, state.turnStartedAt, escobaVariantsOf(state).turnTimer, context.now)
     const move = nextEscobaBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
+    return move && { actorId: move.botId, action: move.action }
+  },
+}
+
+// Tute
+
+export type TuteSetup = { variants?: TuteVariants }
+
+const tuteTurnKey = (state: TuteState) => state.phase === 'playing'
+  ? `${state.hand}-${state.trick.length}-${state.lastTrick?.plays.map((play) => play.card.id).join() ?? ''}-${state.activePlayerId}`
+  : null
+
+export const tuteEngine: GameEngine<TuteState, TuteAction, TutePublicView, TuteCard[], TuteError, TuteSetup> = {
+  game: 'tute',
+  minPlayers: TUTE_MIN_PLAYERS,
+  maxPlayers: TUTE_MAX_PLAYERS,
+  start: (seats, setup, context) => {
+    const started = startTute(seats, context.random, setup.variants ?? CLASSIC_TUTE)
+    return started.ok ? { ok: true, state: stampTurn(null, started.state, tuteTurnKey, context.now) } : started
+  },
+  apply: (state, actorId, action, context) => {
+    const result = applyTuteAction(state, actorId, action, context.random)
+    return result.ok ? { ok: true, state: stampTurn(state, result.state, tuteTurnKey, context.now) } : result
+  },
+  publicView: tutePublicView,
+  privateHands: (state) => state.hands,
+  // El marcador es de manos ganadas por bando; los puntos de la mano en curso no se ven hasta el final.
+  summary: (state) => ({
+    status: state.phase === 'finished' ? 'finished' : state.phase === 'hand-ended' ? 'between-rounds' : 'playing',
+    round: state.hand,
+    turn: state.phase === 'playing' ? state.activePlayerId : null,
+    players: state.seats.map((seat) => ({
+      id: seat.id,
+      name: seat.name,
+      bot: seat.bot === true,
+      score: state.handsWon[tuteSideOf(state, seat.id)] ?? 0,
+      out: false,
+    })),
+  }),
+  waitsFor: (state) => state.phase === 'playing' ? state.seats.map((seat) => seat.id) : [],
+  nextBotMove: (state, context, autoPlay) => {
+    const expired = expiredTurn(tuteTurnKey(state) && state.activePlayerId, state.turnStartedAt, tuteVariantsOf(state).turnTimer, context.now)
+    const move = nextTuteBotAction(state, expired ? [...autoPlay, expired] : autoPlay, context.random)
     return move && { actorId: move.botId, action: move.action }
   },
 }

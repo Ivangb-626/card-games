@@ -1,7 +1,7 @@
 // Variantes de reglas que se eligen al crear una partida (Fase 7, decisión del 2026-12-07). Por defecto, las reglas
 // clásicas. Quedan fijas durante la partida y se guardan con ella. Sin dependencias: se comparte con las Edge Functions.
 
-export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba'
+export type VariantGame = 'chinchon' | 'ratscrew' | 'poker' | 'brisca' | 'escoba' | 'tute'
 
 /** Dificultad de los bots de la partida (Fase 10). `normal` es el de siempre. */
 export const BOT_LEVELS = ['easy', 'normal', 'hard'] as const
@@ -154,12 +154,29 @@ export const CLASSIC_ESCOBA: EscobaVariants = {
   turnTimer: 0,
 }
 
+/** Tute con robo (Fase 16, decisión del 2026-12-09). Las manos de la partida son como en la Brisca. */
+export type TuteVariants = {
+  /** Se puede cambiar el 7 de triunfo por la carta de triunfo mientras quede mazo (en las clásicas, sí). */
+  sevenSwap: boolean
+  bestOf: BriscaBestOf
+  botLevel: BotLevel
+  turnTimer: TurnTimer
+}
+
+export const CLASSIC_TUTE: TuteVariants = {
+  sevenSwap: true,
+  bestOf: 3,
+  botLevel: 'normal',
+  turnTimer: 0,
+}
+
 export type GameVariants = {
   chinchon: ChinchonVariants
   ratscrew: RatscrewVariants
   poker: PokerVariants
   brisca: BriscaVariants
   escoba: EscobaVariants
+  tute: TuteVariants
 }
 
 export const CLASSIC_VARIANTS: GameVariants = {
@@ -168,6 +185,7 @@ export const CLASSIC_VARIANTS: GameVariants = {
   poker: CLASSIC_POKER,
   brisca: CLASSIC_BRISCA,
   escoba: CLASSIC_ESCOBA,
+  tute: CLASSIC_TUTE,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -241,12 +259,23 @@ export function readEscobaVariants(value: unknown): EscobaVariants {
   }
 }
 
+export function readTuteVariants(value: unknown): TuteVariants {
+  if (!isRecord(value)) return CLASSIC_TUTE
+  return {
+    sevenSwap: typeof value.sevenSwap === 'boolean' ? value.sevenSwap : CLASSIC_TUTE.sevenSwap,
+    bestOf: BRISCA_BEST_OF.find((count) => count === value.bestOf) ?? CLASSIC_TUTE.bestOf,
+    botLevel: readBotLevel(value.botLevel),
+    turnTimer: readTurnTimer(value.turnTimer),
+  }
+}
+
 const READERS: { [G in VariantGame]: (value: unknown) => GameVariants[G] } = {
   chinchon: readChinchonVariants,
   ratscrew: readRatscrewVariants,
   poker: readPokerVariants,
   brisca: readBriscaVariants,
   escoba: readEscobaVariants,
+  tute: readTuteVariants,
 }
 
 export function readVariants<G extends VariantGame>(game: G, value: unknown): GameVariants[G] {

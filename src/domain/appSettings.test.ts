@@ -68,7 +68,7 @@ describe('ordering', () => {
   it('moves a game only within its mode and deck', () => {
     const order = moveGame(base.gameOrder, 'digital-ratscrew', -1)
     expect(gamesByDeck({ ...base, gameOrder: order }, 'digital')).toEqual([
-      { deck: 'spanish', games: ['digital', 'digital-brisca', 'digital-escoba'] },
+      { deck: 'spanish', games: ['digital', 'digital-brisca', 'digital-escoba', 'digital-tute'] },
       { deck: 'english', games: ['digital-ratscrew', 'digital-poker'] },
     ])
     expect(moveGame(base.gameOrder, 'digital', -1)).toEqual(base.gameOrder)
@@ -77,10 +77,10 @@ describe('ordering', () => {
   it('groups the games of a mode by deck in the chosen deck order', () => {
     expect(gamesByDeck({ ...base, deckOrder: ['english', 'spanish'] }, 'physical')).toEqual([
       { deck: 'english', games: ['physical-poker'] },
-      { deck: 'spanish', games: ['physical', 'physical-brisca', 'physical-escoba'] },
+      { deck: 'spanish', games: ['physical', 'physical-brisca', 'physical-escoba', 'physical-tute'] },
     ])
     expect(gamesByDeck(base, 'local')).toEqual([
-      { deck: 'spanish', games: ['chinchon-local', 'brisca-local', 'escoba-local'] },
+      { deck: 'spanish', games: ['chinchon-local', 'brisca-local', 'escoba-local', 'tute-local'] },
       { deck: 'english', games: ['poker-local', 'ratscrew-local'] },
     ])
   })

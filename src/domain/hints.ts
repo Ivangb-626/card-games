@@ -5,6 +5,8 @@ import { chooseBriscaPlay, type BriscaReason } from './briscaBot.ts'
 import { bestArrangement, type ChinchonCard } from './chinchon.ts'
 import type { EscobaState } from './escoba.ts'
 import { chooseEscobaPlay, type EscobaReason } from './escobaBot.ts'
+import type { TuteState } from './tute.ts'
+import { chooseTutePlay } from './tuteBot.ts'
 import { nextChinchonBotAction } from './chinchonBot.ts'
 import { inFirstLap, type DigitalChinchonState } from './digitalChinchon.ts'
 import type { DigitalPokerState } from './digitalPoker.ts'
@@ -103,4 +105,21 @@ export type EscobaHint =
 export function escobaHint(state: EscobaState, playerId: string): EscobaHint {
   const choice = chooseEscobaPlay(state, playerId, 'normal')
   return choice ? { type: choice.reason, card: choice.card, captured: choice.captured } : { type: 'wait' }
+}
+
+export type TuteHint =
+  | { type: 'tute' }
+  | { type: 'sing'; suit: string; points: number }
+  | { type: 'swap-seven'; card: ChinchonCard }
+  | { type: Exclude<BriscaReason, 'swap-seven'>; card: ChinchonCard; trickPoints: number }
+  | { type: 'wait' }
+
+/** Pista del Tute: el cante o la jugada del bot normal, con los puntos que hay en la baza. */
+export function tuteHint(state: TuteState, playerId: string): TuteHint {
+  const choice = chooseTutePlay(state, playerId, 'normal')
+  if (!choice) return { type: 'wait' }
+  if (choice.reason === 'tute') return { type: 'tute' }
+  if (choice.reason === 'sing') return { type: 'sing', suit: choice.suit!, points: choice.points! }
+  if (choice.reason === 'swap-seven') return { type: 'swap-seven', card: state.trumpCard }
+  return { type: choice.reason, card: choice.card!, trickPoints: state.trick.reduce((sum, play) => sum + briscaPoints(play.card), 0) }
 }

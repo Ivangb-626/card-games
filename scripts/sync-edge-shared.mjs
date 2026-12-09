@@ -19,6 +19,8 @@ export const SHARED_DOMAIN_FILES = [
   'briscaBot.ts',
   'escoba.ts',
   'escobaBot.ts',
+  'tute.ts',
+  'tuteBot.ts',
   'gameEngine.ts',
   'engines.ts',
   'variants.ts',

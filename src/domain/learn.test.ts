@@ -3,6 +3,7 @@ import { briscaPoints, startBrisca, winningPlay, type BriscaState } from './bris
 import { chooseBriscaPlay } from './briscaBot'
 import { captureOptions, escobaValue, startEscoba, sumOf, type EscobaState } from './escoba'
 import { chooseEscobaPlay } from './escobaBot'
+import { legalCardsFor, songPoints } from './tute'
 import { bestDiscard } from './chinchonBot'
 import { bestArrangement, cardPoints, closingArrangement, CLOSE_BONUS, isValidMeld, type ChinchonCard } from './chinchon'
 import { completeLesson, gameProgress, isCorrectChoice, LEARN_GAMES, lessonKey, LESSONS, readLearnProgress, type LessonStep } from './learn'
@@ -168,6 +169,25 @@ describe('escoba lessons', () => {
         for (const choice of step.choices) expect(table + escobaValue(choice.cards![0]) === 15).toBe(choice.id === step.answer)
       }
       if (step.rule === 'escoba-bot') expect(chooseEscobaPlay(asState(step), 'me')?.card.id).toBe(step.answer)
+    }
+  })
+})
+
+describe('tute lessons', () => {
+  it('agree with the Tute rules', () => {
+    for (const step of LESSONS.tute.flatMap((lesson) => lesson.steps)) {
+      const trump = step.rows.find((row) => row.id === 'trump')?.cards[0].suit as BriscaState['trumpSuit']
+      if (step.rule === 'tute-sing') {
+        const valid = (cards: ChinchonCard[]) => cards[0].suit === cards[1].suit && cards.map((card) => card.rank).sort().join() === '11,12'
+        const best = Math.max(...step.choices.filter((choice) => valid(choice.cards!)).map((choice) => songPoints(choice.cards![0].suit as BriscaState['trumpSuit'], trump)))
+        for (const choice of step.choices) {
+          expect(valid(choice.cards!) && songPoints(choice.cards![0].suit as BriscaState['trumpSuit'], trump) === best).toBe(choice.id === step.answer)
+        }
+      }
+      if (step.rule === 'tute-follow') {
+        const trick = rowOf(step, 'trick').map((card) => ({ playerId: 'rival', card }))
+        expect(legalCardsFor(handOf(step), { trick, trumpSuit: trump, deckCount: 0 }).map((card) => card.id)).toEqual([step.answer])
+      }
     }
   })
 })

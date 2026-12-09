@@ -21,6 +21,10 @@ export type StaticRouteName =
   | 'physical-escoba'
   | 'learn-escoba'
   | 'digital-escoba'
+  | 'tute-local'
+  | 'physical-tute'
+  | 'learn-tute'
+  | 'digital-tute'
   | 'poker-local'
   | 'account'
   | 'settings'
@@ -55,6 +59,10 @@ const STATIC_PATHS: Record<StaticRouteName, string> = {
   'physical-escoba': 'fisico/escoba',
   'learn-escoba': 'aprender/escoba',
   'digital-escoba': 'digital/escoba',
+  'tute-local': 'dispositivo/tute',
+  'physical-tute': 'fisico/tute',
+  'learn-tute': 'aprender/tute',
+  'digital-tute': 'digital/tute',
   'poker-local': 'dispositivo/poker',
   account: 'cuenta',
   settings: 'ajustes',

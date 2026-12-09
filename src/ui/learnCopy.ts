@@ -55,6 +55,8 @@ export type LearnCopy = {
     ratscrewWait: string
     brisca: (type: BriscaHintType, card: string, trickPoints: number) => string
     escoba: (type: EscobaHintType, card: string, captured: string) => string
+    tuteSing: (suit: string, points: number) => string
+    tuteTute: string
   }
 }
 
@@ -66,6 +68,7 @@ const es: LearnCopy = {
     chinchon: { title: 'Chinchón', text: 'Baraja española: combinaciones, robar, descartar y cerrar.' },
     brisca: { title: 'Brisca', text: 'Baraja española: bazas, triunfo y cuándo gastar las cartas buenas.' },
     escoba: { title: 'Escoba', text: 'Baraja española: sumar 15, hacer escobas y contar los puntos.' },
+    tute: { title: 'Tute', text: 'Baraja española: bazas, cantes de 20 y 40 y el arrastre.' },
     poker: { title: 'Póker', text: "Texas Hold'em: las jugadas, cuál gana y cuándo apostar." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflejos: figuras, dobles y sándwich.' },
   },
@@ -162,6 +165,34 @@ const es: LearnCopy = {
           seven: { text: 'El 7 de oros vale un punto por sí solo. Tienes el rey de bastos y el as de copas. ¿Qué juegas?', why: 'Con el as (1) te llevas el 7 de oros, el 4 y el 3: 1 + 7 + 4 + 3 = 15. Con el rey solo te llevarías el 5.' },
           safe: { text: 'No sumas 15 con ninguna carta, y lo que dejes en la mesa puede darle una escoba al siguiente. ¿Qué sueltas?', why: 'Con el rey, la mesa suma 16: nadie puede hacer escoba con una sola carta. Y el 7 de oros, mejor guardarlo.' },
           pairs: { text: 'Con 4 jugadores se juega por parejas: el 1 con el 3 y el 2 con el 4, y se juntan sus cartas. Si las 4 cartas que se reparten a la mesa suman 15, son escoba para quien reparte. Al acabarse el mazo, lo que queda en la mesa es para el último que se llevó cartas.' },
+        },
+      },
+    },
+    tute: {
+      basics: {
+        title: 'Cartas y robo',
+        summary: 'Lo que vale cada carta y cuándo se juega libre.',
+        steps: {
+          deck: { text: 'Se juega con la baraja española de 40 cartas y las cartas valen lo mismo que en la Brisca: as 11, tres 10, rey 4, caballo 3 y sota 2. Además, quien gana la última baza se lleva 10 de últimas.' },
+          free: { text: 'Con 2 o 3 jugadores se reparten 8 cartas y, tras cada baza, se roba del mazo; la última carta marca el triunfo. Mientras quede mazo se juega libre: no hace falta asistir. Con 4 jugadores (por parejas) se reparten las 10 cartas y no hay mazo.' },
+        },
+      },
+      songs: {
+        title: 'Los cantes',
+        summary: 'Rey y caballo del mismo palo.',
+        steps: {
+          twenty: { text: '¿Con cuál de estas parejas puedes cantar? Se canta justo después de ganar una baza.', why: 'Rey y caballo del mismo palo: las 20 en oros. Las otras mezclan palos o llevan una sota.' },
+          forty: { text: 'El triunfo es copas y tienes las dos parejas. ¿Qué cante vale más?', why: 'Rey y caballo del palo de triunfo son las 40; en otro palo, 20.' },
+          tute: { text: 'Con los cuatro reyes (o los cuatro caballos) cantas tute y ganas la mano en el acto.' },
+        },
+      },
+      arrastre: {
+        title: 'El arrastre',
+        summary: 'Sin mazo hay que asistir y ganar.',
+        steps: {
+          follow: { text: 'Ya no queda mazo. Han salido con el 7 de oros y el triunfo es copas. ¿Qué carta tienes que jugar?', why: 'Hay que asistir al palo y, si puedes, ganar: el tres de oros gana al 7. El 4 de oros asiste pero no gana, y no puedes fallar si tienes oros.' },
+          cut: { text: 'Sin mazo, han salido con el as de espadas y no tienes espadas. El triunfo es copas. ¿Qué juegas?', why: 'Sin el palo que salió hay que fallar con triunfo: el 2 de copas.' },
+          last: { text: 'Al final se suman las cartas ganadas, los cantes y las 10 de últimas, y gana la mano quien más tiene. La partida, al mejor de 3 manos. Con 4 jugadores se juega por parejas: el 1 con el 3 y el 2 con el 4.' },
         },
       },
     },
@@ -272,6 +303,8 @@ const es: LearnCopy = {
       'drop-safe': `No puedes sumar 15: suelta ${card}, que no le deja una escoba fácil al siguiente.`,
       drop: `No puedes sumar 15: suelta ${card}, la que menos te cuesta.`,
     })[type],
+    tuteSing: (suit, points) => `Acabas de ganar la baza: canta las ${points} en ${suit}.`,
+    tuteTute: '¡Tienes tute! Cántalo y ganas la mano.',
   },
 }
 
@@ -283,6 +316,7 @@ const en: LearnCopy = {
     chinchon: { title: 'Chinchón', text: 'Spanish deck: melds, drawing, discarding and closing.' },
     brisca: { title: 'Brisca', text: 'Spanish deck: tricks, trumps and when to spend your good cards.' },
     escoba: { title: 'Escoba', text: 'Spanish deck: making 15, sweeps and counting the points.' },
+    tute: { title: 'Tute', text: 'Spanish deck: tricks, 20 and 40 declarations and must-follow.' },
     poker: { title: 'Poker', text: "Texas Hold'em: the hands, which one wins and when to bet." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Reflexes: face cards, doubles and sandwiches.' },
   },
@@ -379,6 +413,34 @@ const en: LearnCopy = {
           seven: { text: 'The 7 of coins is worth a point on its own. You hold the king of clubs and the ace of cups. What do you play?', why: 'With the ace (1) you take the 7 of coins, the 4 and the 3: 1 + 7 + 4 + 3 = 15. With the king you would only take the 5.' },
           safe: { text: 'No card of yours makes 15, and whatever you leave on the table may give the next player a sweep. What do you drop?', why: 'With the king the table adds up to 16: nobody can sweep with a single card. And better keep the 7 of coins.' },
           pairs: { text: 'With 4 players you play in pairs: 1 with 3 and 2 with 4, and their cards are put together. If the 4 cards dealt to the table make 15, they are a sweep for the dealer. When the deck runs out, whatever is left on the table goes to the last player who captured.' },
+        },
+      },
+    },
+    tute: {
+      basics: {
+        title: 'Cards and drawing',
+        summary: 'What each card is worth and when play is free.',
+        steps: {
+          deck: { text: 'It is played with the 40-card Spanish deck and cards are worth the same as in Brisca: ace 11, three 10, king 4, knight 3 and jack 2. On top of that, whoever wins the last trick gets 10 for the last.' },
+          free: { text: 'With 2 or 3 players everyone gets 8 cards and draws from the deck after each trick; the last card sets the trump. While there is deck play is free: you need not follow suit. With 4 players (in pairs) all 10 cards are dealt and there is no deck.' },
+        },
+      },
+      songs: {
+        title: 'Declarations',
+        summary: 'King and knight of the same suit.',
+        steps: {
+          twenty: { text: 'Which of these pairs can you declare? You declare right after winning a trick.', why: 'King and knight of the same suit: 20 in coins. The others mix suits or include a jack.' },
+          forty: { text: 'Cups are trumps and you hold both pairs. Which declaration is worth more?', why: 'King and knight of the trump suit are worth 40; in any other suit, 20.' },
+          tute: { text: 'With all four kings (or all four knights) you declare tute and win the hand on the spot.' },
+        },
+      },
+      arrastre: {
+        title: 'Must follow',
+        summary: 'Without deck you must follow and win.',
+        steps: {
+          follow: { text: 'The deck is gone. The 7 of coins was led and cups are trumps. Which card must you play?', why: 'You must follow suit and win if you can: the three of coins beats the 7. The 4 of coins follows but loses, and you cannot trump while holding coins.' },
+          cut: { text: 'No deck, the ace of swords was led and you have no swords. Cups are trumps. What do you play?', why: 'Without the suit led you must trump: the 2 of cups.' },
+          last: { text: 'At the end you add the cards won, the declarations and the 10 for the last trick, and whoever has more wins the hand. The match is best of 3 hands. With 4 players you play in pairs: 1 with 3 and 2 with 4.' },
         },
       },
     },
@@ -489,6 +551,8 @@ const en: LearnCopy = {
       'drop-safe': `You cannot make 15: drop ${card}, which leaves no easy sweep for the next player.`,
       drop: `You cannot make 15: drop ${card}, the one that costs you least.`,
     })[type],
+    tuteSing: (suit, points) => `You just won the trick: declare ${points} in ${suit}.`,
+    tuteTute: 'You have tute! Declare it and win the hand.',
   },
 }
 
@@ -500,6 +564,7 @@ const it: LearnCopy = {
     chinchon: { title: 'Chinchón', text: 'Mazzo spagnolo: combinazioni, pescare, scartare e chiudere.' },
     brisca: { title: 'Briscola', text: 'Mazzo spagnolo: prese, briscola e quando giocare le carte buone.' },
     escoba: { title: 'Scopa del 15', text: 'Mazzo spagnolo: fare 15, fare scopa e contare i punti.' },
+    tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
   },
@@ -596,6 +661,34 @@ const it: LearnCopy = {
           seven: { text: 'Il 7 di denari vale un punto da solo. In mano hai il re di bastoni e l’asso di coppe. Cosa giochi?', why: 'Con l’asso (1) prendi il 7 di denari, il 4 e il 3: 1 + 7 + 4 + 3 = 15. Con il re prenderesti solo il 5.' },
           safe: { text: 'Nessuna tua carta fa 15, e quello che lasci sul tavolo può dare la scopa al prossimo. Cosa scarti?', why: 'Con il re il tavolo fa 16: nessuno può fare scopa con una sola carta. E il 7 di denari è meglio tenerlo.' },
           pairs: { text: 'In 4 si gioca a coppie: l’1 con il 3 e il 2 con il 4, e si uniscono le loro carte. Se le 4 carte date al tavolo fanno 15, sono scopa per chi distribuisce. Finito il mazzo, quello che resta sul tavolo va all’ultimo che ha preso.' },
+        },
+      },
+    },
+    tute: {
+      basics: {
+        title: 'Carte e pesca',
+        summary: 'Quanto vale ogni carta e quando si gioca liberi.',
+        steps: {
+          deck: { text: 'Si gioca con il mazzo spagnolo da 40 carte e le carte valgono come nella Briscola: asso 11, tre 10, re 4, cavallo 3 e fante 2. In più, chi vince l’ultima presa prende 10 punti.' },
+          free: { text: 'In 2 o 3 si danno 8 carte e dopo ogni presa si pesca dal mazzo; l’ultima carta indica la briscola. Finché c’è mazzo si gioca liberi: non c’è obbligo di rispondere. In 4 (a coppie) si danno tutte le 10 carte e non c’è mazzo.' },
+        },
+      },
+      songs: {
+        title: 'Le accuse',
+        summary: 'Re e cavallo dello stesso seme.',
+        steps: {
+          twenty: { text: 'Con quale di queste coppie puoi accusare? Si accusa subito dopo aver vinto una presa.', why: 'Re e cavallo dello stesso seme: le 20 a denari. Le altre mescolano semi o hanno un fante.' },
+          forty: { text: 'La briscola è coppe e hai entrambe le coppie. Quale accusa vale di più?', why: 'Re e cavallo di briscola valgono 40; in un altro seme, 20.' },
+          tute: { text: 'Con i quattro re (o i quattro cavalli) accusi il tute e vinci subito la mano.' },
+        },
+      },
+      arrastre: {
+        title: 'L’obbligo',
+        summary: 'Senza mazzo bisogna rispondere e prendere.',
+        steps: {
+          follow: { text: 'Il mazzo è finito. È uscito il 7 di denari e la briscola è coppe. Quale carta devi giocare?', why: 'Devi rispondere al seme e prendere se puoi: il tre di denari batte il 7. Il 4 di denari risponde ma non prende, e non puoi tagliare se hai denari.' },
+          cut: { text: 'Senza mazzo, è uscito l’asso di spade e non hai spade. La briscola è coppe. Cosa giochi?', why: 'Senza il seme uscito devi tagliare con la briscola: il 2 di coppe.' },
+          last: { text: 'Alla fine si sommano le carte prese, le accuse e i 10 dell’ultima presa, e vince la mano chi ne ha di più. La partita, al meglio di 3 mani. In 4 si gioca a coppie: l’1 con il 3 e il 2 con il 4.' },
         },
       },
     },
@@ -706,6 +799,8 @@ const it: LearnCopy = {
       'drop-safe': `Non puoi fare 15: scarta ${card}, che non lascia una scopa facile al prossimo.`,
       drop: `Non puoi fare 15: scarta ${card}, quella che ti costa meno.`,
     })[type],
+    tuteSing: (suit, points) => `Hai appena preso: accusa le ${points} a ${suit}.`,
+    tuteTute: 'Hai il tute! Accusalo e vinci la mano.',
   },
 }
 
@@ -717,6 +812,7 @@ const eu: LearnCopy = {
     chinchon: { title: 'Chinchón', text: 'Karta espainiarrak: konbinazioak, hartu, baztertu eta itxi.' },
     brisca: { title: 'Brisca', text: 'Karta espainiarrak: bazak, triunfoa eta noiz erabili karta onak.' },
     escoba: { title: 'Escoba', text: 'Karta espainiarrak: 15 batu, escobak egin eta puntuak zenbatu.' },
+    tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
   },
@@ -813,6 +909,34 @@ const eu: LearnCopy = {
           seven: { text: 'Urreetako 7ak berez puntu bat balio du. Bastoietako erregea eta kopako batekoa dituzu. Zer jokatzen duzu?', why: 'Batekoarekin (1) urreetako 7a, 4a eta 3a hartzen dituzu: 1 + 7 + 4 + 3 = 15. Erregearekin 5a bakarrik hartuko zenuke.' },
           safe: { text: 'Ezin duzu inongo kartarekin 15 batu, eta mahaian uzten duzunak hurrengoari escoba eman diezaioke. Zer botatzen duzu?', why: 'Erregearekin mahaiak 16 batzen du: inork ezin du karta bakarrarekin escoba egin. Eta urreetako 7a hobe gordetzea.' },
           pairs: { text: '4 jokalarirekin bikoteka jokatzen da: 1a 3arekin eta 2a 4arekin, eta haien kartak elkartu egiten dira. Mahaira banatutako 4 kartek 15 egiten badute, banatzen duenarentzat escoba dira. Sorta amaitzean, mahaian geratzen dena kartak azkena hartu dituenarentzat da.' },
+        },
+      },
+    },
+    tute: {
+      basics: {
+        title: 'Kartak eta sorta',
+        summary: 'Karta bakoitzak zer balio duen eta noiz jokatzen den libre.',
+        steps: {
+          deck: { text: '40 kartako sorta espainiarrarekin jokatzen da eta kartek Briscan bezala balio dute: batekoa 11, hirukoa 10, erregea 4, zaldia 3 eta sota 2. Gainera, azken baza irabazten duenak 10 puntu hartzen ditu.' },
+          free: { text: '2 edo 3 jokalarirekin 8 karta banatzen dira eta baza bakoitzaren ondoren sortatik hartzen da; azken kartak triunfoa markatzen du. Sorta dagoen bitartean libre jokatzen da: ez da paloari erantzun behar. 4 jokalarirekin (bikoteka) 10 kartak banatzen dira eta ez dago sortarik.' },
+        },
+      },
+      songs: {
+        title: 'Kantuak',
+        summary: 'Palo bereko erregea eta zaldia.',
+        steps: {
+          twenty: { text: 'Bikote hauetako zeinekin kanta dezakezu? Baza bat irabazi eta berehala kantatzen da.', why: 'Palo bereko erregea eta zaldia: urreetan 20. Besteek paloak nahasten dituzte edo sota dute.' },
+          forty: { text: 'Triunfoa kopak dira eta bi bikoteak dituzu. Zein kantuk balio du gehiago?', why: 'Triunfo-paloko erregeak eta zaldiak 40 balio dute; beste palo batean, 20.' },
+          tute: { text: 'Lau erregeekin (edo lau zaldiekin) tutea kantatzen duzu eta eskua berehala irabazten duzu.' },
+        },
+      },
+      arrastre: {
+        title: 'Arrastrea',
+        summary: 'Sortarik gabe erantzun eta irabazi egin behar da.',
+        steps: {
+          follow: { text: 'Ez dago sortarik. Urreetako 7arekin atera dira eta triunfoa kopak dira. Zein karta jokatu behar duzu?', why: 'Paloari erantzun eta ahal baduzu irabazi behar duzu: urreetako hirukoak 7a irabazten du. Urreetako 4ak erantzuten du baina ez du irabazten, eta ezin duzu moztu urreak badituzu.' },
+          cut: { text: 'Sortarik gabe, ezpaten batekoarekin atera dira eta ez duzu ezpatarik. Triunfoa kopak dira. Zer jokatzen duzu?', why: 'Ateratako palorik gabe triunfoz moztu behar da: kopako 2a.' },
+          last: { text: 'Amaieran irabazitako kartak, kantuak eta azken bazaren 10ak batzen dira, eta gehien duenak irabazten du eskua. Partida, 3 eskutik onena. 4 jokalarirekin bikoteka jokatzen da: 1a 3arekin eta 2a 4arekin.' },
         },
       },
     },
@@ -923,6 +1047,8 @@ const eu: LearnCopy = {
       'drop-safe': `Ezin duzu 15 batu: bota ${card}, hurrengoari escoba errazik uzten ez diona.`,
       drop: `Ezin duzu 15 batu: bota ${card}, gutxien kostatzen zaizuna.`,
     })[type],
+    tuteSing: (suit, points) => `Baza irabazi berri duzu: kantatu ${points}ko kantua (${suit}).`,
+    tuteTute: 'Tutea duzu! Kantatu eta eskua irabaziko duzu.',
   },
 }
 

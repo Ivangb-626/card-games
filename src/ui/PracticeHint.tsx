@@ -4,7 +4,9 @@ import type { DigitalChinchonState } from '../domain/digitalChinchon'
 import type { DigitalPokerState } from '../domain/digitalPoker'
 import type { BriscaState } from '../domain/brisca'
 import type { EscobaState } from '../domain/escoba'
-import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint } from '../domain/hints'
+import type { TuteState } from '../domain/tute'
+import { briscaHint, chinchonHint, escobaHint, pokerHint, ratscrewHint, tuteHint } from '../domain/hints'
+import { briscaSuitName } from './BriscaTable'
 import type { RatscrewState } from '../domain/ratscrew'
 import { cardName } from './DigitalChinchonRoom'
 import type { Language } from './language'
@@ -56,6 +58,19 @@ export function briscaHintText(state: BriscaState, playerId: string, language: L
   const hint = briscaHint(state, playerId)
   if (hint.type === 'wait') return t.wait
   return t.brisca(hint.type, inSentence(hint.card, language), hint.type === 'swap-seven' ? 0 : hint.trickPoints)
+}
+
+/** Pista del Tute en palabras: los cantes y, para jugar cartas, las mismas frases que en la Brisca. */
+export function tuteHintText(state: TuteState, playerId: string, language: Language): string {
+  const t = learnCopy[language].hints
+  const hint = tuteHint(state, playerId)
+  switch (hint.type) {
+    case 'wait': return t.wait
+    case 'tute': return t.tuteTute
+    case 'sing': return t.tuteSing(briscaSuitName(hint.suit as 'oros', language), hint.points)
+    case 'swap-seven': return t.brisca('swap-seven', inSentence(hint.card, language), 0)
+    default: return t.brisca(hint.type, inSentence(hint.card, language), hint.trickPoints)
+  }
 }
 
 /** Pista de la Escoba en palabras. */

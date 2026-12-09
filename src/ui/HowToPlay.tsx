@@ -1,7 +1,7 @@
 import type { Language } from './language'
 import { ratscrewCopy } from './RatscrewTable'
 
-export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba'
+export type RulesGame = 'chinchon' | 'poker' | 'ratscrew' | 'brisca' | 'escoba' | 'tute'
 
 const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> = {
   es: {
@@ -37,6 +37,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Cuando nadie tiene cartas, se reparten 3 más. Al acabarse el mazo, lo que queda en la mesa es para el último que se llevó cartas.',
       'Puntos de cada mano: 1 por escoba, y 1 para quien tenga más cartas, más oros, el 7 de oros y más sietes. Con empate, ese punto no es para nadie.',
       'Gana la partida quien llega antes a 21 puntos (o al objetivo elegido) sin empatar con nadie.',
+    ],
+    tute: [
+      'Baraja española de 40 cartas (con 3 jugadores se quita el 2 de oros). Con 2 o 3 se reparten 8 cartas y se roba tras cada baza; con 4, por parejas, se reparten las 10.',
+      'La última carta del mazo (o, con 4, la última de quien reparte) marca el triunfo. Mientras quede mazo se juega libre; quien tiene el 7 de triunfo puede cambiarlo por ella.',
+      'Sin mazo hay arrastre: hay que asistir al palo y ganar si se puede; sin el palo, fallar con triunfo.',
+      'Quien gana una baza puede cantar: rey y caballo del mismo palo valen 20, y 40 si son de triunfo. Con los cuatro reyes o los cuatro caballos se canta tute y se gana la mano.',
+      'Al final se suman las cartas ganadas (as 11, tres 10, rey 4, caballo 3 y sota 2), los cantes y 10 de últimas. Gana la mano quien más suma.',
+      'Gana la partida quien gana antes la mayoría de las manos (al mejor de 3, salvo que se elija otra cosa).',
     ],
     ratscrew: [...ratscrewCopy.es.rules],
   },
@@ -74,6 +82,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Points each hand: 1 per sweep, and 1 for whoever has most cards, most coins, the 7 of coins and most sevens. On a tie, nobody gets that point.',
       'Whoever first reaches 21 points (or the chosen target) without a tie wins the match.',
     ],
+    tute: [
+      'Spanish 40-card deck (with 3 players the 2 of coins is removed). With 2 or 3 everyone gets 8 cards and draws after each trick; with 4, in pairs, all 10 are dealt.',
+      'The last card of the deck (or, with 4, the dealer’s last card) sets the trump. While there is deck play is free; whoever holds the trump seven can swap it for that card.',
+      'Without deck you must follow: follow suit and win if you can; without the suit, trump.',
+      'Whoever wins a trick may declare: king and knight of the same suit are worth 20, or 40 in trumps. With all four kings or all four knights you declare tute and win the hand.',
+      'At the end the cards won (ace 11, three 10, king 4, knight 3 and jack 2), the declarations and 10 for the last trick are added. Whoever has more wins the hand.',
+      'Whoever first wins most of the hands wins the match (best of 3, unless you choose otherwise).',
+    ],
     ratscrew: [...ratscrewCopy.en.rules],
   },
   it: {
@@ -110,6 +126,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Punti di ogni mano: 1 per scopa, e 1 a chi ha più carte, più denari, il 7 di denari e più sette. In caso di pareggio quel punto non va a nessuno.',
       'Vince la partita chi arriva prima a 21 punti (o all’obiettivo scelto) senza pareggio.',
     ],
+    tute: [
+      'Mazzo spagnolo da 40 carte (in 3 si toglie il 2 di denari). In 2 o 3 si danno 8 carte e si pesca dopo ogni presa; in 4, a coppie, si danno tutte le 10.',
+      'L’ultima carta del mazzo (o, in 4, l’ultima di chi distribuisce) indica la briscola. Finché c’è mazzo si gioca liberi; chi ha il 7 di briscola può cambiarlo con quella carta.',
+      'Senza mazzo c’è l’obbligo: rispondere al seme e prendere se si può; senza il seme, tagliare con la briscola.',
+      'Chi vince una presa può accusare: re e cavallo dello stesso seme valgono 20, e 40 se di briscola. Con i quattro re o i quattro cavalli si accusa il tute e si vince la mano.',
+      'Alla fine si sommano le carte prese (asso 11, tre 10, re 4, cavallo 3 e fante 2), le accuse e 10 per l’ultima presa. Vince la mano chi ne ha di più.',
+      'Vince la partita chi vince prima la maggioranza delle mani (al meglio di 3, salvo scelta diversa).',
+    ],
     ratscrew: [...ratscrewCopy.it.rules],
   },
   eu: {
@@ -145,6 +169,14 @@ const rules: Record<Language, { title: string } & Record<RulesGame, string[]>> =
       'Inork kartarik ez duenean, beste 3 banatzen dira. Sorta amaitzean, mahaian geratzen dena kartak azkena hartu dituenarentzat da.',
       'Esku bakoitzeko puntuak: 1 escoba bakoitzeko, eta 1 karta gehien, urre gehien, urreetako 7a eta zazpiko gehien dituenarentzat. Berdinketan, puntu hori ez da inorentzat.',
       'Lehenik 21 puntura (edo aukeratutako helburura) inorekin berdindu gabe iristen denak irabazten du partida.',
+    ],
+    tute: [
+      '40 kartako sorta espainiarra (3 jokalarirekin urreetako 2a kentzen da). 2 edo 3rekin 8 karta banatzen dira eta baza bakoitzaren ondoren hartzen da; 4rekin, bikoteka, 10ak banatzen dira.',
+      'Sortako azken kartak (edo, 4rekin, banatzen duenaren azkenak) triunfoa markatzen du. Sorta dagoen bitartean libre jokatzen da; triunfoko 7a duenak karta horrekin alda dezake.',
+      'Sortarik gabe arrastrea dago: paloari erantzun eta ahal bada irabazi; palorik gabe, triunfoz moztu.',
+      'Baza irabazten duenak kanta dezake: palo bereko erregeak eta zaldiak 20 balio dute, eta 40 triunfokoak badira. Lau erregeekin edo lau zaldiekin tutea kantatzen da eta eskua irabazten da.',
+      'Amaieran irabazitako kartak (batekoa 11, hirukoa 10, erregea 4, zaldia 3 eta sota 2), kantuak eta azken bazaren 10ak batzen dira. Gehien batzen duenak irabazten du eskua.',
+      'Lehenik esku gehienak irabazten dituenak irabazten du partida (3tik onena, beste zerbait aukeratu ezean).',
     ],
     ratscrew: [...ratscrewCopy.eu.rules],
   },

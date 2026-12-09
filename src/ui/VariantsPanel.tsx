@@ -20,6 +20,7 @@ import {
   type BriscaVariants,
   type ChinchonVariants,
   type EscobaVariants,
+  type TuteVariants,
   type GameVariants,
   type PokerVariants,
   type RatscrewVariants,
@@ -469,6 +470,7 @@ export function scoreboardPart<G extends VariantGame>(game: G, value: GameVarian
     return { ...CLASSIC_VARIANTS.poker, limit: poker.limit, ante: poker.ante, risingBlinds: poker.risingBlinds } as GameVariants[G]
   }
   if (game === 'brisca') return { ...CLASSIC_VARIANTS.brisca, bestOf: (value as BriscaVariants).bestOf } as GameVariants[G]
+  if (game === 'tute') return { ...CLASSIC_VARIANTS.tute, bestOf: (value as TuteVariants).bestOf } as GameVariants[G]
   if (game === 'escoba') return { ...CLASSIC_VARIANTS.escoba, target: (value as EscobaVariants).target } as GameVariants[G]
   return value
 }
@@ -496,6 +498,11 @@ function describeOwn<G extends VariantGame>(game: G, variants: GameVariants[G], 
     const b = t.brisca
     const v = variants as BriscaVariants
     return [v.arrastre && b.arrastre, !v.sevenSwap && b.noSevenSwap, v.sixCards && b.sixCards, v.bestOf !== CLASSIC_VARIANTS.brisca.bestOf && b.bestOfShort(v.bestOf)].filter(Boolean).join(' · ')
+  }
+  if (game === 'tute') {
+    const b = t.brisca
+    const v = variants as TuteVariants
+    return [!v.sevenSwap && b.noSevenSwap, v.bestOf !== CLASSIC_VARIANTS.tute.bestOf && b.bestOfShort(v.bestOf)].filter(Boolean).join(' · ')
   }
   if (game === 'escoba') {
     const e = t.escoba
@@ -722,6 +729,31 @@ export function VariantsPanel<G extends VariantGame>({ game, language, value, on
                   </label>
                 ))}
                 <small className="variants-note variants-choice-hint">{t.brisca.bestOfHint((value as BriscaVariants).bestOf)}</small>
+              </fieldset>
+            </div>
+          )}
+
+          {game === 'tute' && (
+            <div className="variants-options">
+              {!scoreboardOnly && (
+                <label className="variants-toggle">
+                  <input
+                    type="checkbox"
+                    checked={(value as TuteVariants).sevenSwap}
+                    onChange={(event) => onChange({ ...(value as TuteVariants), sevenSwap: event.target.checked } as GameVariants[G])}
+                  />
+                  <span>{t.brisca.sevenSwap}<small>{t.brisca.sevenSwapHint}</small></span>
+                </label>
+              )}
+              <fieldset className="variants-choice">
+                <legend>{t.brisca.bestOf}</legend>
+                {BRISCA_BEST_OF.map((hands) => (
+                  <label key={hands} className="variants-chip">
+                    <input type="radio" name={`${id}-tute-best-of`} checked={(value as TuteVariants).bestOf === hands} onChange={() => onChange({ ...(value as TuteVariants), bestOf: hands } as GameVariants[G])} />
+                    <span>{t.brisca.bestOfOptions(hands)}</span>
+                  </label>
+                ))}
+                <small className="variants-note variants-choice-hint">{t.brisca.bestOfHint((value as TuteVariants).bestOf)}</small>
               </fieldset>
             </div>
           )}

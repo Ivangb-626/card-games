@@ -337,6 +337,19 @@ Decisiones del 2026-12-08.
 - Contadores (`briscaScore.ts`, `BriscaCounter`): se apuntan los puntos de cada bando al acabar la mano (el último bando recibe lo que falta hasta 120), con deshacer y partida al mejor de N. Se guarda en el dispositivo.
 - La interfaz de rutas (`Route`) pasa a ser «ruta fija o sala»: con más de 25 rutas en una unión, TypeScript dejaba de comprobar `{ name: View }`.
 
+## Tute (Fase 16)
+
+Decisiones del 2026-12-09: Tute con robo, en los cuatro modos, partida al mejor de 3 manos y el tute gana la mano.
+
+- Motor (`src/domain/tute.ts`), compartido con la Edge Function. Usa la baraja, el valor de las cartas y la regla de la baza de la Brisca (`brisca.ts`). Con 2 o 3 jugadores se reparten 8 cartas y se roba tras cada baza (con 3 se quita el 2 de oros); con 4, por parejas fijas por asiento, se reparten las 10 y no hay mazo, así que el triunfo es la última carta de quien reparte y se enseña a todos.
+- Mientras queda mazo se juega libre; sin mazo hay arrastre: asistir y ganar si se puede y, sin el palo, fallar con triunfo (`legalCardsFor` de la Brisca con el arrastre activado).
+- Cantes: quien acaba de ganar una baza (`canSing`) puede, antes de salir, cantar 20 (rey y caballo de un palo) o 40 (de triunfo), uno por baza y cada palo una vez, o cantar tute con los cuatro reyes o los cuatro caballos, que gana la mano en el acto. El cambio del 7 de triunfo (activado en las clásicas) funciona como en la Brisca.
+- Puntos de la mano: cartas ganadas (120), cantes y 10 de últimas. Gana la mano el bando que más suma; con empate, nadie. La partida, quien gana antes la mitad más una de `bestOf` manos.
+- Variantes (`TuteVariants`): cambio del 7, partida a 1, 3 o 5 manos, dificultad de los bots y temporizador.
+- Bot (`tuteBot.ts`): canta en cuanto puede (tute, luego las 40 y luego las 20) y, para jugar cartas, usa el bot de la Brisca con el arrastre activado. Las pistas de «Aprender» usan su decisión.
+- Salas con código: Edge Function `tute-game` y migración `20261209130000_tute_rooms.sql` (tipo `tute`, hasta 4 miembros, solo se entra antes de empezar). Expulsar a alguien pasa su asiento a la máquina (`tuteSeatToBot`).
+- Contadores (`tuteScore.ts`, `TuteCounter`): por cada mano se apuntan los puntos de cada bando o qué bando cantó tute; partida al mejor de N, con deshacer, guardada en el dispositivo.
+
 ## Escoba del 15 (Fase 15)
 
 Decisiones del 2026-12-09.

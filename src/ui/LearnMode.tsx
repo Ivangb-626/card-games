@@ -22,6 +22,7 @@ import type { Language } from './language'
 import { learnCopy } from './learnCopy'
 import { LocalBrisca } from './LocalBrisca'
 import { LocalEscoba } from './LocalEscoba'
+import { LocalTute } from './LocalTute'
 import { LocalChinchon } from './LocalChinchon'
 import { LocalPoker } from './LocalPoker'
 import { RatscrewLocal } from './RatscrewLocal'
@@ -35,10 +36,11 @@ const GAME_ROUTES: Record<LearnGame, Route> = {
   chinchon: { name: 'learn-chinchon' },
   brisca: { name: 'learn-brisca' },
   escoba: { name: 'learn-escoba' },
+  tute: { name: 'learn-tute' },
   poker: { name: 'learn-poker' },
   ratscrew: { name: 'learn-ratscrew' },
 }
-const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', poker: '♠', ratscrew: '✋' }
+const GAME_ICONS: Record<LearnGame, string> = { chinchon: '♧', brisca: '♧', escoba: '♧', tute: '♧', poker: '♠', ratscrew: '✋' }
 
 const isSpanish = (card: AnyCard): card is ChinchonCard => typeof card.suit === 'string' && ['oros', 'copas', 'espadas', 'bastos', 'comodin'].includes(card.suit)
 const nameOf = (card: AnyCard, language: Language) => isSpanish(card) ? cardName(card, language) : americanCardName(card, language)
@@ -129,6 +131,7 @@ export function LearnGamePage({ game, language, profile }: GameProps) {
     const noPresets = () => undefined
     return game === 'chinchon' ? <LocalChinchon language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'brisca' ? <LocalBrisca language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
+      : game === 'tute' ? <LocalTute language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'escoba' ? <LocalEscoba language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : game === 'poker' ? <LocalPoker language={language} profile={profile} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
       : <RatscrewLocal language={language} defaultName={profile?.displayName} variantPresets={null} onVariantPresetsChange={noPresets} practice={practice} />
