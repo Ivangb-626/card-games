@@ -200,7 +200,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Lectura incorrecta en lectores de pantalla (WCAG 2.2) y riesgo alto de pulsación errónea en móvil.  
 **Gravedad:** ALTA (`alt` Blackjack) / MEDIA (Ocho loco y Picas)  
 **Recomendación:** Reutilizar el formateador localizado de baraja americana en Blackjack; añadir etiqueta visible + color rojo/blanco en palos de Ocho loco; rotular `0 (Nil)` y usar rejilla de 2 filas (o selector amplio ≥ 44×44 px) en Picas.  
-**Resultado esperado:** Mejor accesibilidad y precisión táctil.
+**Resultado esperado:** Mejor accesibilidad y precisión táctil.  
+**Estado (2026-12-10):** Corregido. El `alt`/`aria-label` de Blackjack ya se corrigió en A11Y-001 (ver más arriba). En Ocho loco (`OchoTable.tsx`), los 4 botones de palo muestran ahora el nombre localizado visible junto al icono (antes solo el icono monocromo, con `aria-label` ya correcto pero sin texto en pantalla), con los palos rojos en color (`var(--suit-hearts)`) y mínimo 44×44px. En Picas (`SpadesTable.tsx`), `0` ya se mostraba como `Nil` (no hubo que cambiarlo); la fila de 14 botones de puja pasó a una rejilla de 7×2 (5 columnas en móvil estrecho) con 44×44px mínimo por botón.
 
 ---
 

@@ -1203,6 +1203,13 @@ a.button.primary { color: #17191f; }
 .variants-toggle small, .variants-note { color: var(--muted); font-size: 13px; }
 .variants-toggle:has(input:disabled) { cursor: default; opacity: .55; }
 .variants-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+/* Elegir palo en Ocho loco: icono + nombre del palo, no solo el icono monocromo. */
+.ocho-suit-choice { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; }
+.ocho-suit-glyph { font-size: 18px; }
+/* Pujar en Picas (0 a 13): rejilla de dos filas con controles de al menos 44×44px, no una fila estrecha de 14. */
+.spades-bid-choice { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 6px; }
+.spades-bid-choice .button { min-height: 44px; min-width: 44px; padding: 8px 4px; }
+@media (max-width: 520px) { .spades-bid-choice { grid-template-columns: repeat(5, minmax(44px, 1fr)); } }
 .variants-choice legend { width: 100%; margin-bottom: 6px; font-weight: 600; }
 .variants-choice-hint { width: 100%; }
 .variants-chip { position: relative; cursor: pointer; }

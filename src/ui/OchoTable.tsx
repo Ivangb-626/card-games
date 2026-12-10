@@ -33,7 +33,15 @@ export function OchoTable({ view, hand = [], meId, language, pending = false, on
     <ol className="brisca-seats">{view.seats.map((seat) => <li key={seat.id} className={`brisca-seat${view.phase === 'playing' && view.activePlayerId === seat.id ? ' is-active' : ''}${seat.id === meId ? ' is-me' : ''}`}><strong>{seat.name}{seat.id === meId && ` (${t.you})`}</strong><small>{t.cards(view.counts[seat.id] ?? 0)} · {view.scores[seat.id] ?? 0}{view.lastHand && view.phase !== 'playing' ? ` (${t.points(view.lastHand.points[seat.id] ?? 0)})` : ''}</small></li>)}</ol>
     {view.phase === 'playing' && <p className={`dc-status${myTurn ? ' is-my-turn' : ''}`} role="status">{myTurn ? (canPlay ? t.yourTurn : t.mustDraw) : t.turnOf(nameOf(view.activePlayerId))}</p>}
     {hand.length > 0 && <section className="brisca-hand" aria-label={t.yourCards}><h2>{t.yourCards}</h2><div className="brisca-hand-cards">{hand.map((card) => <button key={card.id} className={`dc-card pk-card${myTurn && !playable(card) ? ' is-muted' : ''}`} type="button" disabled={!playable(card)} aria-label={americanCardName(card, language)} onClick={() => play(card)}><AmericanCardFace card={card} /></button>)}</div>
-      {choosing && <fieldset className="variants-choice"><legend>{t.chooseSuit}</legend>{POKER_SUITS.map((suit) => <button key={suit} className="button secondary" type="button" aria-label={americanSuitName(suit, language)} onClick={() => { onPlay(choosing, suit); setChoosing(null) }}>{SUIT_GLYPHS[suit]}</button>)}</fieldset>}
+      {choosing && <fieldset className="variants-choice"><legend>{t.chooseSuit}</legend>{POKER_SUITS.map((suit) => {
+        const red = suit === 'hearts' || suit === 'diamonds'
+        return (
+          <button key={suit} className="button secondary ocho-suit-choice" type="button" onClick={() => { onPlay(choosing, suit); setChoosing(null) }}>
+            <span className="ocho-suit-glyph" aria-hidden="true" style={red ? { color: 'var(--suit-hearts, #e2574c)' } : undefined}>{SUIT_GLYPHS[suit]}</span>
+            {americanSuitName(suit, language)}
+          </button>
+        )
+      })}</fieldset>}
       {myTurn && !canPlay && <div className="dc-actions"><button className="button primary" type="button" disabled={pending} onClick={onDraw}>{t.draw}</button></div>}</section>}
     {view.phase !== 'playing' && view.lastHand && <section className="brisca-result" aria-live="polite"><h2>{view.phase === 'finished' ? (view.winners.length === 1 ? t.winner(winners) : t.winners(winners)) : (view.lastHand.blocked ? t.blocked(nameOf(view.lastHand.winnerId)) : t.handWon(nameOf(view.lastHand.winnerId)))}</h2>{view.phase === 'hand-ended' && <button className="button primary" type="button" onClick={onNextHand}>{t.next}</button>}</section>}
     {actions && <div className="dc-actions">{actions}</div>}
