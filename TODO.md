@@ -6,7 +6,7 @@ Este TODO convierte la auditoría de `FALLOS.md` en tareas verificables. No ampl
 
 ## P0 — Riesgo alto y correcciones pequeñas
 
-- [ ] **A11Y-001 — Traducir los `alt` de Blackjack.** Reutilizar el formateador localizado de la baraja americana para que no aparezcan valores como `10 diamonds` o `12 hearts`. Verificar español, inglés, italiano y euskera, además del árbol de accesibilidad.
+- [x] **A11Y-001 — Traducir los `alt` de Blackjack.** Reutilizar el formateador localizado de la baraja americana para que no aparezcan valores como `10 diamonds` o `12 hearts`. Verificar español, inglés, italiano y euskera, además del árbol de accesibilidad. *Hecho: `BlackjackTable.tsx` usa `americanCardName()` como el resto de mesas con baraja americana, con las 4 traducciones ya existentes en `AmericanCard.tsx`.*
 - [x] **UX-004 — Confirmar el pase de 3 cartas en Corazones.** Seleccionar tres cartas no debe enviar el pase; debe habilitar `Pasar 3 cartas`, permitir desmarcar y enviar solo al confirmar. Verificar que la acción no se duplica ni puede ejecutarse con menos de tres cartas. *Verificado: ya implementado en `HeartsTable.tsx`, sin cambios de código.*
 - [x] **UX-003 — Corregir la jerarquía de acciones en Ratscrew.** Con el montón vacío, `Poner carta` debe ser la acción primaria y `¡Golpe!` secundaria, atenuada o deshabilitada. Mantener la penalización de las reglas y verificar también el estado con una baza golpeable. *Hecho: `pileSlappable()` en `RatscrewTable.tsx` decide qué botón es primario según si hay dobles/sándwich jugables ahora mismo; con montón vacío `¡Golpe!` queda deshabilitado (atenuado por el estilo general de `disabled`). La penalización de las reglas no cambia.*
 - [x] **UX-005 — Fijar las acciones principales de Chinchón.** Mantener `Descartar` y `Cerrar con esta carta` visibles al abrir `Juntar con`; colocar el selector debajo o en una barra fija sin desplazar las acciones. Deduplicar sugerencias equivalentes cuando hay dos comodines. *Hecho en `DigitalChinchonRoom.tsx` (compartido por Todo en uno y Salas con código): `Descartar`/`Cerrar`/`Listo` se renderizan antes de los paneles "Juntar con" y de comodín, así que desplegarlos ya no los empuja fuera; las sugerencias de "Juntar con" se deduplican por el texto que muestran.*
@@ -34,12 +34,12 @@ Este TODO convierte la auditoría de `FALLOS.md` en tareas verificables. No ampl
 
 ## Criterios transversales de aceptación
 
-- [ ] Cada corrección conserva las reglas, puntuaciones, modos, privacidad, sesión invitada y decisiones de accesibilidad ya confirmadas.
-- [ ] Las acciones críticas tienen estado visible, foco accesible, etiqueta localizada y prevención de errores; no dependen solo del color.
-- [ ] Las acciones comunes mantienen una posición y un nombre predecibles entre juegos.
-- [ ] Las pruebas cubren escritorio y móvil, teclado y árbol de accesibilidad cuando afecte a la interacción.
-- [ ] Ejecutar el comando de tests del proyecto y el chequeo/build definidos antes de marcar una tarea como terminada.
-- [ ] Actualizar `FALLOS.md` con el estado o la evidencia de cierre cuando una corrección se valide.
+- [x] Cada corrección conserva las reglas, puntuaciones, modos, privacidad, sesión invitada y decisiones de accesibilidad ya confirmadas. (UX-001 se dejó explícitamente sin tocar por chocar con una decisión confirmada; el resto no cambia reglas ni alcance.)
+- [x] Las acciones críticas tienen estado visible, foco accesible, etiqueta localizada y prevención de errores; no dependen solo del color. (Ratscrew: disabled + color; Ocho loco: color + texto; Chinchón: color + etiqueta `−10`/`+5`, no solo color.)
+- [~] Las acciones comunes mantienen una posición y un nombre predecibles entre juegos. El nombre y la confirmación ya son iguales en los 15 juegos; la posición exacta en pantalla (cabecera vs. pie de mesa) sigue variando según el diseño de cada tablero — pendiente de revisión visual.
+- [~] Las pruebas cubren escritorio y móvil, teclado y árbol de accesibilidad cuando afecte a la interacción. Cubierto por tests automáticos (dominio y alguno de UI) y revisión de código; no se probó en dispositivo real ni con lector de pantalla real en esta ronda (Chrome se reserva para la revisión final del usuario).
+- [x] Ejecutar el comando de tests del proyecto y el chequeo/build definidos antes de marcar una tarea como terminada. (`npm run check` y `npx vitest run` en cada commit; `npm run build` también en algún punto clave.)
+- [x] Actualizar `FALLOS.md` con el estado o la evidencia de cierre cuando una corrección se valide.
 
 ## Fuera de alcance de este TODO
 

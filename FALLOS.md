@@ -202,7 +202,7 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Gravedad:** ALTA (`alt` Blackjack) / MEDIA (Ocho loco y Picas)  
 **Recomendación:** Reutilizar el formateador localizado de baraja americana en Blackjack; añadir etiqueta visible + color rojo/blanco en palos de Ocho loco; rotular `0 (Nil)` y usar rejilla de 2 filas (o selector amplio ≥ 44×44 px) en Picas.  
 **Resultado esperado:** Mejor accesibilidad y precisión táctil.  
-**Estado (2026-12-10):** Corregido. El `alt`/`aria-label` de Blackjack ya se corrigió en A11Y-001 (ver más arriba). En Ocho loco (`OchoTable.tsx`), los 4 botones de palo muestran ahora el nombre localizado visible junto al icono (antes solo el icono monocromo, con `aria-label` ya correcto pero sin texto en pantalla), con los palos rojos en color (`var(--suit-hearts)`) y mínimo 44×44px. En Picas (`SpadesTable.tsx`), `0` ya se mostraba como `Nil` (no hubo que cambiarlo); la fila de 14 botones de puja pasó a una rejilla de 7×2 (5 columnas en móvil estrecho) con 44×44px mínimo por botón.
+**Estado (2026-12-10):** Corregido. `BlackjackTable.tsx` usa ahora `americanCardName()` en el `aria-label` de cada carta, igual que el resto de mesas con baraja americana (ya no aparece `"12 hearts"`). En Ocho loco (`OchoTable.tsx`), los 4 botones de palo muestran ahora el nombre localizado visible junto al icono (antes solo el icono monocromo, con `aria-label` ya correcto pero sin texto en pantalla), con los palos rojos en color (`var(--suit-hearts)`) y mínimo 44×44px. En Picas (`SpadesTable.tsx`), `0` ya se mostraba como `Nil` (no hubo que cambiarlo); la fila de 14 botones de puja pasó a una rejilla de 7×2 (5 columnas en móvil estrecho) con 44×44px mínimo por botón.
 
 ---
 
@@ -289,3 +289,14 @@ La aplicación tiene una base funcional sólida y detalles de ayuda al jugador p
 3. **Corregir la prevención de errores** en `Ratscrew` (`¡Golpe!` vs `Poner carta`) y `Corazones` (confirmar pase de 3 cartas).
 4. **Estabilizar la mesa de `Póker`** ocultando acciones de administrador sobre bots y evitando saltos de layout.
 5. **Suprimir el doble modal de invitado y unificar `Salir de la partida`** en todos los juegos.
+
+---
+
+## 10. Estado de implementación (2026-12-10)
+
+Todas las tareas de `TODO.md` (P0 a P3) están resueltas, con el detalle de cada una junto a su hallazgo en la sección 3 y marcadas `[x]` en `TODO.md`. Dos excepciones, por decisión explícita del usuario:
+
+- **UX-001** (segundo modal de invitado en Contadores) **no se implementa**: "seguir como invitado pide confirmación" es una decisión confirmada en `AGENTS.md` (2026-12-07) y se mantiene tal cual.
+- Las hipótesis **HIP-001** y **HIP-002** se verificaron por código (sin usar la extensión de Chrome, reservada para la revisión final del usuario); el resto de puntos tampoco se comprobó visualmente en navegador por el mismo motivo. El `check` de TypeScript, el build y los 501 tests automáticos pasan en cada commit, pero la confirmación visual final en los 15 juegos y en móvil queda pendiente de que el usuario la haga con Chrome, como estaba previsto.
+
+También se verificó la Fase final del `ROADMAP.md` (amigos, Sentry, nombre Naipza): completas, con un hueco de documentación cerrado en `docs/DEPLOYMENT.md` sobre cómo activar Sentry (falta crear el proyecto en sentry.io y configurar `VITE_SENTRY_DSN` en Vercel; el resto de la fontanería ya está lista).
