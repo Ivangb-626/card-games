@@ -19,6 +19,8 @@ if (dsn) {
     ignoreErrors: [
       'ResizeObserver loop',
       'Non-Error promise rejection captured',
+      // Scripts inyectados por bots/escáneres externos (HeadlessChrome) que comprueban sourcemaps, no de Naipza.
+      "Cannot read properties of null (reading 'sourcemapCheck')",
     ],
   })
 }
