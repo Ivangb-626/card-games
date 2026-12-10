@@ -100,7 +100,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Oculta el botón de finalizar turno justo al ordenar la mano y genera ambigüedad entre dos opciones iguales.  
 **Gravedad:** ALTA  
 **Recomendación:** Mantener `"Descartar"` y `"Cerrar con esta carta"` en una fila fija sobre `"Juntar con"` (o barra fija inferior) y deduplicar sugerencias equivalentes con comodín.  
-**Resultado esperado:** Acciones principales siempre visibles y menú de combinación limpio.
+**Resultado esperado:** Acciones principales siempre visibles y menú de combinación limpio.  
+**Estado (2026-12-10):** Corregido en `src/ui/DigitalChinchonRoom.tsx` (compartido por Todo en uno y Salas con código). El bloque de `Descartar`/`Cerrar con esta carta`/`Listo` se renderiza antes que los paneles `Juntar con` y de comodín en el DOM, así que desplegarlos ya no los desplaza fuera de la pantalla. Las sugerencias de `Juntar con` ahora se deduplican por el texto que muestran (`tieLabel`), así que con dos comodines no aparecen dos opciones idénticas como `"7 de espadas · Comodín"`.
 
 ---
 

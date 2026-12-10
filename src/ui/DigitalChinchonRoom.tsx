@@ -968,10 +968,20 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const discarder = activeNow !== null && lastActive.current !== null && lastActive.current !== activeNow ? lastActive.current : null
 
   const selectedRegular = selectedCard && !isJoker(selectedCard) ? selectedCard : null
-  const tieOptions = selectedRegular ? meldsWithCard(availableHand, selectedRegular.id).slice(0, 8) : []
-  const selectedTieKey = selectedRegular
-    ? meldIds(arrangement.melds.find((meld) => meld.some((card) => card.id === selectedRegular.id)) ?? [])
-    : ''
+  /** Texto de una combinación tal como se ve: con dos comodines, dos combinaciones distintas pueden verse igual («Comodín»). */
+  const tieLabel = (meld: ChinchonCard[]) => selectedRegular ? meld.filter((card) => card.id !== selectedRegular.id).map((card) => cardName(card, language)).join(' · ') : ''
+  // Se deduplican las sugerencias que se ven igual (mismo texto), para no repetir "7 de espadas · Comodín" dos veces.
+  const tieOptions = selectedRegular ? (() => {
+    const seen = new Set<string>()
+    return meldsWithCard(availableHand, selectedRegular.id).filter((meld) => {
+      const label = tieLabel(meld)
+      if (seen.has(label)) return false
+      seen.add(label)
+      return true
+    }).slice(0, 8)
+  })() : []
+  const selectedTieMeld = selectedRegular ? arrangement.melds.find((meld) => meld.some((card) => card.id === selectedRegular.id)) ?? null : null
+  const selectedTieLabel = selectedTieMeld ? tieLabel(selectedTieMeld) : ''
   const selectedIsFixed = selectedRegular ? fixedMelds.some((ids) => ids.includes(selectedRegular.id)) : false
 
   // Opciones para colocar el comodín seleccionado: una por cada combinación distinta que puede formar.
@@ -1413,14 +1423,32 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
               </div>
             ))}
           </div>
+          {/* Descartar/Cerrar (o Listo, al ligar) van antes del selector "Juntar con": así nunca quedan fuera de la pantalla al desplegarlo. */}
+          {canPlayCard && (
+            <div className="dc-actions">
+              <button className="button primary" type="button" disabled={!selectedCard} onClick={() => selectedCard && void run({ type: 'discard', cardId: selectedCard.id })}>{t.discard}</button>
+              <button
+                className="button secondary"
+                type="button"
+                disabled={!canCloseSelected}
+                onClick={() => selectedCard && void run({ type: 'close', cardId: selectedCard.id, jokerEnd: closingEnd, jokerPins, jokerSuit: closingSuit, melds: fixedMelds })}
+              >{closeLabel}</button>
+              <p className="dc-hint">{view.firstLap ? t.firstLapHint : t.closeHint}</p>
+            </div>
+          )}
+          {layingOff && (
+            <div className="dc-actions">
+              <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'lay-off-ready' })}>{t.ready}</button>
+            </div>
+          )}
           {selectedRegular && (tieOptions.length > 0 || selectedIsFixed) && (
             <div className="dc-joker-place dc-tie-place" role="group" aria-label={t.tiePlace}>
               <span className="dc-joker-place-label">{t.tiePlace}</span>
               {tieOptions.map((meld) => {
                 const key = meldIds(meld)
                 return (
-                  <button key={key} className="button secondary" type="button" aria-pressed={selectedIsFixed && key === selectedTieKey} onClick={() => tieMeld(meld)}>
-                    {meld.filter((card) => card.id !== selectedRegular.id).map((card) => cardName(card, language)).join(' · ')}
+                  <button key={key} className="button secondary" type="button" aria-pressed={selectedIsFixed && tieLabel(meld) === selectedTieLabel} onClick={() => tieMeld(meld)}>
+                    {tieLabel(meld)}
                   </button>
                 )
               })}
@@ -1476,23 +1504,6 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
                 </div>
               )}
               <p className="dc-hint">{t.jokerHint}</p>
-            </div>
-          )}
-          {canPlayCard && (
-            <div className="dc-actions">
-              <button className="button primary" type="button" disabled={!selectedCard} onClick={() => selectedCard && void run({ type: 'discard', cardId: selectedCard.id })}>{t.discard}</button>
-              <button
-                className="button secondary"
-                type="button"
-                disabled={!canCloseSelected}
-                onClick={() => selectedCard && void run({ type: 'close', cardId: selectedCard.id, jokerEnd: closingEnd, jokerPins, jokerSuit: closingSuit, melds: fixedMelds })}
-              >{closeLabel}</button>
-              <p className="dc-hint">{view.firstLap ? t.firstLapHint : t.closeHint}</p>
-            </div>
-          )}
-          {layingOff && (
-            <div className="dc-actions">
-              <button className="button primary" type="button" disabled={pending} onClick={() => void run({ type: 'lay-off-ready' })}>{t.ready}</button>
             </div>
           )}
         </section>
