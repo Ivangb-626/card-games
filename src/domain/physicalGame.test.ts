@@ -3,6 +3,7 @@ import {
   adjustRoundScore,
   canCloseRound,
   canRejoin,
+  canReopenRound,
   canStartNextRound,
   closeRound,
   createPhysicalGame,
@@ -14,6 +15,7 @@ import {
   getWinners,
   isGameFinished,
   rejoinPlayer,
+  reopenRound,
   setRoundScore,
   startNextRound,
   type PhysicalGame,
@@ -92,6 +94,39 @@ describe('Physical scorekeeper rounds', () => {
 
   it('does not start a new round while the current one is open', () => {
     expect(startNextRound(newGame())).toEqual({ ok: false, error: 'round-open' })
+  })
+
+  it('undoes a round close, restoring the scores from before it and keeping the round entries editable', () => {
+    let game = playRound(newGame(), { 'player-1': 10, 'player-2': -10, 'player-3': 4 })
+    expect(reopenRound(newGame())).toEqual({ ok: false, error: 'round-open' })
+    expect(canReopenRound(game)).toBe(true)
+
+    game = unwrap(reopenRound(game))
+    expect(game.roundClosed).toBe(false)
+    expect(game.round).toBe(1)
+    expect(game.scores).toEqual({ 'player-1': 0, 'player-2': 0, 'player-3': 0 })
+    expect(game.roundScores).toEqual({ 'player-1': 10, 'player-2': -10, 'player-3': 4 })
+    expect(game.rounds).toHaveLength(0)
+
+    game = unwrap(setRoundScore(game, 'player-1', 1))
+    game = unwrap(closeRound(game))
+    expect(game.scores).toEqual({ 'player-1': 1, 'player-2': -10, 'player-3': 4 })
+
+    game = playRound(unwrap(startNextRound(game)), { 'player-1': 5, 'player-2': 5, 'player-3': 5 })
+    expect(canReopenRound(game)).toBe(true)
+    game = unwrap(reopenRound(game))
+    expect(game.scores).toEqual({ 'player-1': 1, 'player-2': -10, 'player-3': 4 })
+    expect(game.round).toBe(2)
+  })
+
+  it('cannot undo a round close once someone has rejoined', () => {
+    let game = playRounds(newGame(), [
+      { 'player-1': 70, 'player-2': 5, 'player-3': 5 },
+      { 'player-1': 70, 'player-2': 5, 'player-3': 5 },
+    ])
+    game = unwrap(rejoinPlayer(game, 'player-1'))
+    expect(canReopenRound(game)).toBe(false)
+    expect(reopenRound(game)).toEqual({ ok: false, error: 'rejoin-done' })
   })
 
   it('caps scores at -50 and declares that player the winner', () => {

@@ -163,7 +163,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Mayor riesgo de error al introducir puntos y dificultad para leer reenganches o corregir un cierre equivocado.  
 **Gravedad:** MEDIA  
 **Recomendación:** Usar placeholder tenue (`0` o `"Pts"`) en lugar de `—`; neutralizar o alinear los colores rojo/verde al sentido real del Chinchón; rotular `−1` / `+1`; añadir botón `"Deshacer cierre"` tras cerrar ronda.  
-**Resultado esperado:** Registro más rápido y sin errores semánticos.
+**Resultado esperado:** Registro más rápido y sin errores semánticos.  
+**Estado (2026-12-10):** Corregido en `src/App.tsx` / `src/styles.css` / `src/domain/physicalGame.ts`. Placeholder `0`; botones `−1`/`+1`; los atajos de puntuación ahora llevan `tone: 'good' | 'neutral' | 'bad'` (no `locks`) para el color: `−10`/`−50` en verde, `0` neutro, `+5`/`+10` en coral. `REENGANCHES` con algo más de tamaño. Nuevo `Deshacer cierre`: `reopenRound()` vuelve a los puntos de antes de cerrar la ronda (con las casillas tal como se escribieron, para corregir y volver a cerrar); `canReopenRound()` lo bloquea en cuanto alguien se ha reenganchado con esa ronda, para no pisar ese reenganche.
 
 ---
 

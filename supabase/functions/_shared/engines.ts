@@ -132,6 +132,7 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   rejoinPlayer,
+  reopenRound,
   setRoundScore,
   startNextRound,
   type PhysicalGame,
@@ -730,6 +731,7 @@ export type PhysicalChinchonAction =
   | { type: 'set-score'; playerId: string; points: number | null }
   | { type: 'adjust-score'; playerId: string; amount: number }
   | { type: 'close-round' }
+  | { type: 'reopen-round' }
   | { type: 'start-next-round' }
   | { type: 'add-player'; player: PhysicalPlayer }
   | { type: 'rejoin'; playerId: string }
@@ -757,6 +759,7 @@ export const physicalChinchonScoreboard: ScoreboardEngine<PhysicalGame, Physical
       case 'set-score': return fromPhysicalResult(setRoundScore(game, action.playerId, action.points))
       case 'adjust-score': return fromPhysicalResult(adjustRoundScore(game, action.playerId, action.amount))
       case 'close-round': return fromPhysicalResult(closeRound(game))
+      case 'reopen-round': return fromPhysicalResult(reopenRound(game))
       case 'start-next-round': return fromPhysicalResult(startNextRound(game))
       case 'add-player': return fromPhysicalResult(addPlayerBetweenRounds(game, action.player))
       case 'rejoin': return fromPhysicalResult(rejoinPlayer(game, action.playerId))

@@ -3,6 +3,7 @@ import type { KeyboardEvent, TouchEvent, WheelEvent } from 'react'
 import {
   canCloseRound,
   canRejoin,
+  canReopenRound,
   canStartNextRound,
   eliminationScoreOf,
   getBustRoundPoints,
@@ -117,13 +118,16 @@ type RoundEdit =
   | { kind: 'type'; raw: string }
 type PendingRoundEdit = { playerId: string; edit: RoundEdit; quickLabel?: string }
 
-/** `locks`: tras pulsarlo, el siguiente cambio del jugador en la ronda pide confirmación. */
-const QUICK_ROUND_EDITS: { label: string; edit: RoundEdit; locks: boolean }[] = [
-  { label: '−10', edit: { kind: 'value', points: -10 }, locks: true },
-  { label: '−50', edit: { kind: 'value', points: -50 }, locks: true },
-  { label: '0', edit: { kind: 'value', points: 0 }, locks: true },
-  { label: '+5', edit: { kind: 'adjust', amount: 5 }, locks: false },
-  { label: '+10', edit: { kind: 'adjust', amount: 10 }, locks: false },
+/**
+ * `locks`: tras pulsarlo, el siguiente cambio del jugador en la ronda pide confirmación.
+ * `tone`: en Chinchón menos puntos es mejor, así que −10/−50 son favorables (verde) y +5/+10 desfavorables (coral); 0 es neutro.
+ */
+const QUICK_ROUND_EDITS: { label: string; edit: RoundEdit; locks: boolean; tone: 'good' | 'neutral' | 'bad' }[] = [
+  { label: '−10', edit: { kind: 'value', points: -10 }, locks: true, tone: 'good' },
+  { label: '−50', edit: { kind: 'value', points: -50 }, locks: true, tone: 'good' },
+  { label: '0', edit: { kind: 'value', points: 0 }, locks: true, tone: 'neutral' },
+  { label: '+5', edit: { kind: 'adjust', amount: 5 }, locks: false, tone: 'bad' },
+  { label: '+10', edit: { kind: 'adjust', amount: 10 }, locks: false, tone: 'bad' },
 ]
 
 const copy = {
@@ -294,6 +298,7 @@ const copy = {
     roundClosedStatus: (round: number) => `Ronda ${round} cerrada. Puntuaciones guardadas.`,
     rejoinStatus: (limit: number) => `Quien tenga ${limit} puntos o más puede reengancharse antes de empezar la siguiente ronda.`,
     closeRound: 'Cerrar ronda',
+    reopenRound: 'Deshacer cierre',
     nextRound: (round: number) => `Empezar ronda ${round}`,
     rejoin: (score: number) => `Reengancharse con ${score}`,
     rejoinLabel: (name: string, score: number) => `Reenganchar a ${name} con ${score} puntos`,
@@ -310,6 +315,7 @@ const copy = {
     gameFinishedError: 'La partida ha terminado.',
     notEnoughPlayersError: 'Se necesitan al menos dos jugadores en juego para continuar.',
     rejoinUnavailableError: 'El reenganche solo está disponible entre rondas para quien haya quedado fuera.',
+    reopenUnavailableError: 'Ya no se puede deshacer: alguien se ha reenganchado con esta ronda.',
     storageLoading: 'Recuperando la partida guardada…',
     storageSaved: 'Partida guardada en este dispositivo.',
     storageUnavailable: 'No se puede acceder al almacenamiento local. La partida solo estará disponible mientras esta pestaña permanezca abierta.',
@@ -483,6 +489,7 @@ const copy = {
     roundClosedStatus: (round: number) => `Round ${round} closed. Scores saved.`,
     rejoinStatus: (limit: number) => `Players on ${limit} or more can rejoin before the next round starts.`,
     closeRound: 'Close round',
+    reopenRound: 'Undo close',
     nextRound: (round: number) => `Start round ${round}`,
     rejoin: (score: number) => `Rejoin at ${score}`,
     rejoinLabel: (name: string, score: number) => `Rejoin ${name} at ${score} points`,
@@ -499,6 +506,7 @@ const copy = {
     gameFinishedError: 'The game is over.',
     notEnoughPlayersError: 'At least two players must be in to continue.',
     rejoinUnavailableError: 'Rejoining is only available between rounds for players who are out.',
+    reopenUnavailableError: 'This can no longer be undone: someone has already rejoined with this round.',
     storageLoading: 'Restoring the saved game…',
     storageSaved: 'Game saved on this device.',
     storageUnavailable: 'Local storage is unavailable. This game will only remain available while this tab is open.',
@@ -672,6 +680,7 @@ const copy = {
     roundClosedStatus: (round: number) => `Mano ${round} chiusa. Punteggi salvati.`,
     rejoinStatus: (limit: number) => `Chi ha ${limit} o più può rientrare prima che inizi la prossima mano.`,
     closeRound: 'Chiudi la mano',
+    reopenRound: 'Annulla chiusura',
     nextRound: (round: number) => `Inizia la mano ${round}`,
     rejoin: (score: number) => `Rientra a ${score}`,
     rejoinLabel: (name: string, score: number) => `Fai rientrare ${name} a ${score} punti`,
@@ -688,6 +697,7 @@ const copy = {
     gameFinishedError: 'La partita è finita.',
     notEnoughPlayersError: 'Per continuare devono restare almeno due giocatori.',
     rejoinUnavailableError: 'Si può rientrare solo tra una mano e l’altra e solo chi è fuori.',
+    reopenUnavailableError: 'Non si può più annullare: qualcuno è già rientrato in questa mano.',
     storageLoading: 'Recupero la partita salvata…',
     storageSaved: 'Partita salvata su questo dispositivo.',
     storageUnavailable: 'La memoria locale non è disponibile. Questa partita resterà solo finché questa scheda è aperta.',
@@ -861,6 +871,7 @@ const copy = {
     roundClosedStatus: (round: number) => `${round}. txanda itxita. Puntuazioak gordeta.`,
     rejoinStatus: (limit: number) => `${limit} edo gehiago dutenak itzul daitezke hurrengo txanda hasi aurretik.`,
     closeRound: 'Itxi txanda',
+    reopenRound: 'Desegin itxiera',
     nextRound: (round: number) => `Hasi ${round}. txanda`,
     rejoin: (score: number) => `Itzuli ${score}ean`,
     rejoinLabel: (name: string, score: number) => `Itzularazi ${name} ${score} puntutan`,
@@ -877,6 +888,7 @@ const copy = {
     gameFinishedError: 'Partida amaituta dago.',
     notEnoughPlayersError: 'Jarraitzeko gutxienez bi jokalarik egon behar dute.',
     rejoinUnavailableError: 'Txanden artean bakarrik itzul daiteke, eta kanpoan daudenak bakarrik.',
+    reopenUnavailableError: 'Jada ez da desegin daiteke: norbait txanda honetara itzuli da jada.',
     storageLoading: 'Gordetako partida berreskuratzen…',
     storageSaved: 'Partida gailu honetan gordeta.',
     storageUnavailable: 'Tokiko biltegia ez dago erabilgarri. Partida hau fitxa hau irekita dagoen bitartean bakarrik egongo da.',
@@ -1253,6 +1265,11 @@ function App() {
     if (applyGameAction(physicalGame, { type: 'close-round' })) resetRoundEditing()
   }
 
+  const reopenCurrentRound = () => {
+    if (!physicalGame) return
+    applyGameAction(physicalGame, { type: 'reopen-round' })
+  }
+
   const beginNextRound = () => {
     if (!physicalGame) return
     if (!applyGameAction(physicalGame, { type: 'start-next-round' })) return
@@ -1490,6 +1507,7 @@ function App() {
     'game-finished': t.gameFinishedError,
     'not-enough-players': t.notEnoughPlayersError,
     'rejoin-unavailable': t.rejoinUnavailableError,
+    'rejoin-done': t.reopenUnavailableError,
   }[scoreError]
 
   const winners = physicalGame ? getWinners(physicalGame) : []
@@ -1964,14 +1982,14 @@ function App() {
                                       type="button"
                                       onClick={() => changePlayerScore(player.id, -1)}
                                       aria-label={t.decreaseScore(player.name)}
-                                    >−</button>
+                                    >−1</button>
                                     <input
                                       className="round-score-input"
                                       type="text"
                                       inputMode="numeric"
                                       pattern="-?[0-9]*"
                                       maxLength={3}
-                                      placeholder="—"
+                                      placeholder="0"
                                       autoComplete="off"
                                       aria-label={t.roundPointsLabel(player.name)}
                                       value={roundScoreDrafts[player.id] ?? (roundPoints === null ? '' : String(roundPoints))}
@@ -1983,7 +2001,7 @@ function App() {
                                       type="button"
                                       onClick={() => changePlayerScore(player.id, 1)}
                                       aria-label={t.increaseScore(player.name)}
-                                    >+</button>
+                                    >+1</button>
                                   </div>
                                 ) : physicalGame.roundClosed && canRejoin(physicalGame, player.id) && rejoinScore !== null ? (
                                   <button
@@ -2001,10 +2019,10 @@ function App() {
                                 )}
                                 {editable && (
                                   <div className="score-quick-steps">
-                                    {QUICK_ROUND_EDITS.map(({ label, edit, locks }) => (
+                                    {QUICK_ROUND_EDITS.map(({ label, edit, locks, tone }) => (
                                       <button
                                         key={label}
-                                        className={locks ? 'score-quick-step' : 'score-quick-step is-add'}
+                                        className={`score-quick-step is-${tone}`}
                                         type="button"
                                         onClick={() => requestRoundEdit(player.id, edit, locks ? label : undefined)}
                                         aria-label={t.quickEditLabel(label, player.name)}
@@ -2055,6 +2073,9 @@ function App() {
                         )}
                         {canStartNextRound(physicalGame) && (
                           <button className="button primary" type="button" onClick={beginNextRound}>{t.nextRound(physicalGame.round + 1)}</button>
+                        )}
+                        {canReopenRound(physicalGame) && (
+                          <button className="button secondary" type="button" onClick={reopenCurrentRound}>{t.reopenRound}</button>
                         )}
                         {!confirmingEndGame && (
                           <button className="button secondary end-game-button" type="button" onClick={() => setConfirmingEndGame(true)}>{t.endGame}</button>

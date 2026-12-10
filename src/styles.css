@@ -320,11 +320,14 @@ h1 { max-width: 620px; margin-bottom: 24px; font-size: clamp(42px, 5.2vw, 78px);
 .round-score-input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .round-score-input::placeholder { color: var(--muted); }
 .score-quick-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.score-quick-step { min-width: 56px; min-height: 32px; padding: 4px 10px; color: var(--coral); background: rgba(255,118,95,.1); border: 1px solid rgba(255,118,95,.45); border-radius: 999px; font: 600 13px 'DM Mono', monospace; touch-action: manipulation; }
-.score-quick-step:hover { background: rgba(255,118,95,.2); border-color: var(--coral); }
+/* El color sigue si el cambio suma o resta puntos (menos es mejor en Chinchón), no si pide confirmación. */
+.score-quick-step { min-width: 56px; min-height: 32px; padding: 4px 10px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; font: 600 13px 'DM Mono', monospace; touch-action: manipulation; }
+.score-quick-step:hover { border-color: var(--yellow); }
 .score-quick-step:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-.score-quick-step.is-add { color: var(--success); background: rgba(121,225,155,.1); border-color: rgba(121,225,155,.45); }
-.score-quick-step.is-add:hover { background: rgba(121,225,155,.2); border-color: var(--success); }
+.score-quick-step.is-good { color: var(--success); background: rgba(121,225,155,.1); border-color: rgba(121,225,155,.45); }
+.score-quick-step.is-good:hover { background: rgba(121,225,155,.2); border-color: var(--success); }
+.score-quick-step.is-bad { color: var(--coral); background: rgba(255,118,95,.1); border-color: rgba(255,118,95,.45); }
+.score-quick-step.is-bad:hover { background: rgba(255,118,95,.2); border-color: var(--coral); }
 .score-quick-step.is-bust { color: #17191f; background: var(--lilac); border-color: var(--lilac); }
 .score-quick-step.is-bust:hover { background: #c3beff; }
 .quick-confirm { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; overflow-y: auto; background: rgb(var(--surface-rgb) / .96); border-radius: inherit; text-align: center; }
@@ -335,7 +338,7 @@ h1 { max-width: 620px; margin-bottom: 24px; font-size: clamp(42px, 5.2vw, 78px);
 .end-game-confirm p { flex: 1 1 260px; margin: 0; font-size: 13px; text-align: center; }
 .button.primary.danger { color: #17191f; background: var(--coral); border-color: var(--coral); }
 .end-game-button { color: var(--coral); border-color: rgba(255,118,95,.45); }
-.score-badge.rejoins { color: var(--lilac); border: 1px solid rgba(170,164,255,.45); }
+.score-badge.rejoins { color: var(--lilac); border: 1px solid rgba(170,164,255,.45); font-size: 12px; letter-spacing: .05em; }
 .game-summary-panel { max-width: 860px; }
 .summary-winner { margin: 0 0 24px; color: var(--success) !important; font-size: 20px; font-weight: 700; line-height: 1.35; }
 .summary-standings { display: grid; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; counter-reset: standing; }

@@ -58,6 +58,7 @@ export type PhysicalGameError =
   | 'game-finished'
   | 'not-enough-players'
   | 'rejoin-unavailable'
+  | 'rejoin-done'
 
 export type PhysicalGameResult =
   | { ok: true; game: PhysicalGame }
@@ -247,6 +248,23 @@ export function closeRound(game: PhysicalGame): PhysicalGameResult {
     rejoins: [],
   }
   return { ok: true, game: { ...game, scores, roundClosed: true, rounds: [...game.rounds, record] } }
+}
+
+/** Si la última ronda cerrada se puede deshacer: todavía nadie se ha reenganchado con ella. */
+export function canReopenRound(game: PhysicalGame): boolean {
+  if (!game.roundClosed || game.ended) return false
+  const last = game.rounds[game.rounds.length - 1]
+  return last !== undefined && last.round === game.round && last.rejoins.length === 0
+}
+
+/** Deshace el cierre que se acaba de confirmar: vuelve a los puntos de antes de cerrarla, con las mismas casillas escritas para poder corregirlas y cerrar de nuevo. */
+export function reopenRound(game: PhysicalGame): PhysicalGameResult {
+  if (!game.roundClosed) return { ok: false, error: 'round-open' }
+  if (!canReopenRound(game)) return { ok: false, error: 'rejoin-done' }
+  const rounds = game.rounds.slice(0, -1)
+  const previous = rounds[rounds.length - 1]
+  const scores = previous ? { ...previous.totals } : Object.fromEntries(game.players.map((player) => [player.id, 0]))
+  return { ok: true, game: { ...game, scores, roundClosed: false, rounds } }
 }
 
 export function startNextRound(game: PhysicalGame): PhysicalGameResult {
