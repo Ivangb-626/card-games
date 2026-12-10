@@ -164,6 +164,7 @@ const copy = {
     guestNameLabel: 'Nombre temporal',
     createRoom: 'Crear sala',
     creatingRoom: 'Creando sala…',
+    roomOr: 'o',
     joinCodeLabel: 'Código de invitación',
     joinRoom: 'Entrar',
     joiningRoom: 'Entrando…',
@@ -352,6 +353,7 @@ const copy = {
     guestNameLabel: 'Temporary name',
     createRoom: 'Create room',
     creatingRoom: 'Creating room…',
+    roomOr: 'or',
     joinCodeLabel: 'Invite code',
     joinRoom: 'Join',
     joiningRoom: 'Joining…',
@@ -540,6 +542,7 @@ const copy = {
     guestNameLabel: 'Nome temporaneo',
     createRoom: 'Crea stanza',
     creatingRoom: 'Creazione della stanza…',
+    roomOr: 'o',
     joinCodeLabel: 'Codice d’invito',
     joinRoom: 'Entra',
     joiningRoom: 'Entro…',
@@ -728,6 +731,7 @@ const copy = {
     guestNameLabel: 'Behin-behineko izena',
     createRoom: 'Sortu gela',
     creatingRoom: 'Gela sortzen…',
+    roomOr: 'edo',
     joinCodeLabel: 'Gonbidapen-kodea',
     joinRoom: 'Sartu',
     joiningRoom: 'Sartzen…',
@@ -2246,14 +2250,17 @@ function App() {
                       {digitalError?.field === 'name' && <p className="form-error" id="guest-name-error" role="alert">{digitalError.message}</p>}
                     </div>
                     <div className={routeRoomCode ? 'room-actions is-invite' : 'room-actions'}>
-                      <button
-                        className={routeRoomCode ? 'button secondary' : 'button primary'}
-                        type="button"
-                        onClick={createDigitalRoom}
-                        disabled={digitalPending !== null || restoringRoomCode !== null || !supabaseConfiguration.ok}
-                      >{digitalPending === 'create' ? t.creatingRoom : t.createRoom}</button>
+                      <div className="room-action-block">
+                        <button
+                          className={routeRoomCode ? 'button secondary' : 'button primary'}
+                          type="button"
+                          onClick={createDigitalRoom}
+                          disabled={digitalPending !== null || restoringRoomCode !== null || !supabaseConfiguration.ok}
+                        >{digitalPending === 'create' ? t.creatingRoom : t.createRoom}</button>
+                      </div>
+                      <div className="room-actions-divider" aria-hidden="true"><span>{t.roomOr}</span></div>
                       <form
-                        className="join-room"
+                        className="join-room room-action-block"
                         onSubmit={(event) => {
                           event.preventDefault()
                           void joinDigitalRoom()

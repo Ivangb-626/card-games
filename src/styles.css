@@ -231,13 +231,18 @@ h1 { max-width: 620px; margin-bottom: 24px; font-size: clamp(42px, 5.2vw, 78px);
 .room-identity label, .join-room label { color: var(--muted); font-size: 13px; }
 .room-identity .form-error { margin: 0; }
 .room-identity input, .join-room input { width: 100%; padding: 11px 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-.room-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; margin-top: 18px; }
-.join-room { display: grid; grid-template-columns: minmax(120px, 180px) auto; gap: 8px; align-items: end; }
+/* Crear sala y entrar con código: dos bloques separados, nunca uno junto al otro como si dependieran entre sí. */
+.room-actions { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+.room-action-block { display: grid; order: 1; }
+.room-actions-divider { display: flex; align-items: center; gap: 10px; order: 2; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.room-actions-divider::before, .room-actions-divider::after { flex: 1; height: 1px; background: var(--line); content: ''; }
+.join-room { display: grid; grid-template-columns: minmax(120px, 180px) auto; gap: 8px; align-items: end; order: 3; }
 .join-room label, .join-room .form-error { grid-column: 1 / -1; }
 .join-room .form-error { margin: 0; }
-.join-room .button, .room-actions > .button { min-height: 44px; font-size: 13px; }
-.room-actions.is-invite { grid-template-columns: minmax(0, 1fr) auto; }
-.room-actions.is-invite .join-room { order: -1; }
+.join-room .button, .room-action-block .button { min-height: 44px; font-size: 13px; }
+/* Llegando por enlace de invitación, entrar con el código es la acción principal: va primero. */
+.room-actions.is-invite .room-action-block { order: 3; }
+.room-actions.is-invite .join-room { order: 1; }
 .room-status { color: var(--yellow) !important; text-transform: uppercase; font: 600 11px 'DM Mono', monospace; letter-spacing: .12em; }
 .room-members { display: grid; gap: 8px; margin: 24px 0; }
 .room-member { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
@@ -468,7 +473,6 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
   .dc-hand { padding: 12px 10px; }
   .dc-hand-cards { gap: 8px; }
   .dc-meld { padding: 4px; gap: 3px; }
-  .room-actions, .room-actions.is-invite { grid-template-columns: 1fr; }
   .join-room { grid-template-columns: 1fr; }
   .score-counter-grid { grid-template-columns: 1fr; }
   .scorekeeper-shell .scorekeeper-panel { gap: 8px; padding: 58px 10px max(10px, env(safe-area-inset-bottom)); }

@@ -147,7 +147,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Sugiere por proximidad (Gestalt) que `"Crear sala"` depende del campo de código.  
 **Gravedad:** MEDIA  
 **Recomendación:** Separar en dos bloques claros (*Crear nueva sala* vs. *Entrar con código*) con divisor visual `"o"`.  
-**Resultado esperado:** Comprensión inmediata de ambas rutas sin lectura extra.
+**Resultado esperado:** Comprensión inmediata de ambas rutas sin lectura extra.  
+**Estado (2026-12-10):** Corregido. `.room-actions` (`src/App.tsx`, `src/styles.css`) ahora apila dos bloques (`Crear sala` y `Entrar con código`) separados por un divisor `o` en vez de ponerlos en la misma fila de rejilla. Se mantiene el orden invertido (código primero) al entrar por enlace de invitación.
 
 ---
 
