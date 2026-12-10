@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { createSpanishDeck, cardPoints, type ChinchonCard } from '../domain/chinchon'
+import { createSpanishDeck, type ChinchonCard } from '../domain/chinchon'
 import {
   completeLesson,
   gameProgress,
@@ -337,7 +337,7 @@ function LessonRunner({ game, lesson, language, hasNext, onComplete, onNext, onP
 
 type Deck = 'spanish' | 'american'
 
-/** Galería de cartas: todas las de cada baraja con su nombre (y, en la española, lo que valen en el Chinchón). */
+/** Galería de cartas: todas las de cada baraja con su nombre, sin acoplarla a un juego concreto. */
 export function CardGallery({ language }: { language: Language }) {
   const t = learnCopy[language]
   const [deck, setDeck] = useState<Deck>('spanish')
@@ -364,7 +364,6 @@ export function CardGallery({ language }: { language: Language }) {
             <li key={card.id}>
               <LearnCard card={card} language={language} />
               <span className="learn-gallery-name">{nameOf(card, language)}</span>
-              {isSpanish(card) && <small>{t.chinchonPoints(cardPoints(card))}</small>}
             </li>
           ))}
         </ul>

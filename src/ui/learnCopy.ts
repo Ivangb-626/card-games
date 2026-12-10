@@ -36,7 +36,6 @@ export type LearnCopy = {
   galleryText: string
   spanishDeck: string
   americanDeck: string
-  chinchonPoints: (points: number) => string
   cardBack: string
   hints: {
     button: string
@@ -399,7 +398,6 @@ const es: LearnCopy = {
   galleryText: 'Todas las cartas de las barajas española y americana, con su nombre.',
   spanishDeck: 'Baraja española',
   americanDeck: 'Baraja americana',
-  chinchonPoints: (points) => `${points} ${points === 1 ? 'punto' : 'puntos'} en el chinchón`,
   cardBack: 'Reverso',
   hints: {
     button: 'Pista',
@@ -779,7 +777,6 @@ const en: LearnCopy = {
   galleryText: 'Every card of the Spanish and American decks, with its name.',
   spanishDeck: 'Spanish deck',
   americanDeck: 'American deck',
-  chinchonPoints: (points) => `${points} ${points === 1 ? 'point' : 'points'} in chinchón`,
   cardBack: 'Back',
   hints: {
     button: 'Hint',
@@ -834,12 +831,12 @@ const it: LearnCopy = {
     tute: { title: 'Tute', text: 'Mazzo spagnolo: prese, accuse da 20 e 40 e l’obbligo di rispondere.' },
     cinquillo: { title: 'Cinquillo', text: 'Mazzo spagnolo: aprire con i cinque e liberarsi prima delle carte.' },
     sieteymedio: { title: 'Sette e mezzo', text: 'Mazzo spagnolo: avvicinarsi a sette e mezzo senza sballare, contro il banco.' },
-    blackjack: { title: 'Blackjack', text: 'Mazzo francese: avvicinarsi a 21 contro il banco.' },
-    ocho: { title: 'Otto matto', text: 'Mazzo francese: stesso seme o numero e uso degli otto.' },
-    hearts: { title: 'Cuori', text: 'Mazzo francese: prese, passaggio di carte e come evitare la donna di picche.' },
-    spades: { title: 'Picche', text: 'Mazzo francese: dichiarare le prese, picche di briscola e gioco a coppie.' },
-    gin: { title: 'Ginnala', text: 'Mazzo francese: combinare, pescare, scartare e chiudere con pochi punti isolati.' },
-    klondike: { title: 'Solitario Klondike', text: 'Mazzo francese: colonne, fondazioni e come non bloccarsi.' },
+    blackjack: { title: 'Blackjack', text: 'Mazzo americano: avvicinarsi a 21 contro il banco.' },
+    ocho: { title: 'Otto matto', text: 'Mazzo americano: stesso seme o numero e uso degli otto.' },
+    hearts: { title: 'Cuori', text: 'Mazzo americano: prese, passaggio di carte e come evitare la donna di picche.' },
+    spades: { title: 'Picche', text: 'Mazzo americano: dichiarare le prese, picche di briscola e gioco a coppie.' },
+    gin: { title: 'Ginnala', text: 'Mazzo americano: combinare, pescare, scartare e chiudere con pochi punti isolati.' },
+    klondike: { title: 'Solitario Klondike', text: 'Mazzo americano: colonne, fondazioni e come non bloccarsi.' },
     mus: { title: 'Mus', text: 'Mazzo spagnolo, a coppie: le quattro fasi e come si contano le pietre.' },
     poker: { title: 'Poker', text: "Texas Hold'em: le mani, quale vince e quando puntare." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Riflessi: figure, doppie e sandwich.' },
@@ -1159,7 +1156,6 @@ const it: LearnCopy = {
   galleryText: 'Tutte le carte dei mazzi spagnolo e americano, con il loro nome.',
   spanishDeck: 'Mazzo spagnolo',
   americanDeck: 'Mazzo americano',
-  chinchonPoints: (points) => `${points} ${points === 1 ? 'punto' : 'punti'} nel chinchón`,
   cardBack: 'Dorso',
   hints: {
     button: 'Suggerimento',
@@ -1214,12 +1210,12 @@ const eu: LearnCopy = {
     tute: { title: 'Tute', text: 'Karta espainiarrak: bazak, 20ko eta 40ko kantuak eta arrastrea.' },
     cinquillo: { title: 'Cinquillo', text: 'Karta espainiarrak: bostekoekin ireki eta kartak lehenik kendu.' },
     sieteymedio: { title: 'Zazpi eta erdi', text: 'Karta espainiarrak: zazpi eta erdira hurbildu pasatu gabe, bankaren aurka.' },
-    blackjack: { title: 'Blackjack', text: 'Karta frantsesak: 21era hurbildu bankaren aurka.' },
-    ocho: { title: 'Zortzi eroa', text: 'Karta frantsesak: palu edo zenbaki bera jokatu eta zortziak erabili.' },
-    hearts: { title: 'Bihotzak', text: 'Karta frantsesak: bazak, karta-pasea eta pikako erregina saihestea.' },
-    spades: { title: 'Pikak', text: 'Karta frantsesak: bazak apustu egin, pikak triunfo eta bikoteka jokatu.' },
-    gin: { title: 'Gin Rummy', text: 'Karta frantsesak: konbinatu, hartu, baztertu eta puntu solte gutxirekin itxi.' },
-    klondike: { title: 'Klondike solitarioa', text: 'Karta frantsesak: zutabeak, oinarriak eta nola ez trabatu.' },
+    blackjack: { title: 'Blackjack', text: 'Karta amerikarrak: 21era hurbildu bankaren aurka.' },
+    ocho: { title: 'Zortzi eroa', text: 'Karta amerikarrak: palu edo zenbaki bera jokatu eta zortziak erabili.' },
+    hearts: { title: 'Bihotzak', text: 'Karta amerikarrak: bazak, karta-pasea eta pikako erregina saihestea.' },
+    spades: { title: 'Pikak', text: 'Karta amerikarrak: bazak apustu egin, pikak triunfo eta bikoteka jokatu.' },
+    gin: { title: 'Gin Rummy', text: 'Karta amerikarrak: konbinatu, hartu, baztertu eta puntu solte gutxirekin itxi.' },
+    klondike: { title: 'Klondike solitarioa', text: 'Karta amerikarrak: zutabeak, oinarriak eta nola ez trabatu.' },
     mus: { title: 'Musa', text: 'Karta espainiarrak, bikoteka: lau jokaldiak eta harriak nola zenbatzen diren.' },
     poker: { title: 'Pokerra', text: "Texas Hold'em: eskuak, zeinek irabazten duen eta noiz apustu egin." },
     ratscrew: { title: 'Egyptian Ratscrew', text: 'Erreflexuak: irudiak, bikoitzak eta ogitartekoak.' },
@@ -1539,7 +1535,6 @@ const eu: LearnCopy = {
   galleryText: 'Sorta espainiarreko eta amerikarreko karta guztiak, beren izenarekin.',
   spanishDeck: 'Karta espainiarrak',
   americanDeck: 'Karta amerikarrak',
-  chinchonPoints: (points) => `${points} puntu chinchónean`,
   cardBack: 'Atzealdea',
   hints: {
     button: 'Laguntza',

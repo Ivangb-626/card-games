@@ -77,7 +77,7 @@ const copy = {
     accessSettings: {
       largeCards: ['Large cards', 'Cards on the tables look bigger.'],
       highContrast: ['High contrast', 'Stronger text and borders, and darker backgrounds.'],
-      colorBlind: ['Colour-blind mode', 'Suit written on every card, four-colour English deck, and blue and orange cues instead of green and red.'],
+      colorBlind: ['Colour-blind mode', 'Suit written on every card, four-colour American deck, and blue and orange cues instead of green and red.'],
     },
     home: 'Home',
     homeIntro: 'Order the modes with the arrows and choose which ones show.',
@@ -116,7 +116,7 @@ const copy = {
     accessSettings: {
       largeCards: ['Carte grandi', 'Le carte dei tavoli si vedono più grandi.'],
       highContrast: ['Alto contrasto', 'Testi e bordi più marcati, e sfondi più scuri.'],
-      colorBlind: ['Modalità daltonici', 'Seme scritto su ogni carta, mazzo francese a quattro colori e avvisi in blu e arancione invece di verde e rosso.'],
+      colorBlind: ['Modalità daltonici', 'Seme scritto su ogni carta, mazzo americano a quattro colori e avvisi in blu e arancione invece di verde e rosso.'],
     },
     home: 'Inizio',
     homeIntro: 'Ordina le modalità con le frecce e scegli quali si vedono.',
@@ -155,7 +155,7 @@ const copy = {
     accessSettings: {
       largeCards: ['Karta handiak', 'Mahaietako kartak handiagoak ikusten dira.'],
       highContrast: ['Kontraste handia', 'Testu eta ertz nabarmenagoak, eta atzealde ilunagoak.'],
-      colorBlind: ['Daltonismorako modua', 'Paloa karta bakoitzean idatzita, sorta frantsesa lau kolorez eta abisuak urdinez eta laranjaz berdearen eta gorriaren ordez.'],
+      colorBlind: ['Daltonismorako modua', 'Paloa karta bakoitzean idatzita, sorta amerikarra lau kolorez eta abisuak urdinez eta laranjaz berdearen eta gorriaren ordez.'],
     },
     home: 'Hasiera',
     homeIntro: 'Ordenatu moduak geziekin eta aukeratu zein ikusten diren.',

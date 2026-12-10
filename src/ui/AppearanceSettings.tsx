@@ -15,7 +15,7 @@ const copy = {
     cardBack: 'Reverso de las cartas',
     cardBacks: { classic: 'Lila', red: 'Rojo', blue: 'Azul', green: 'Verde', black: 'Negro' } satisfies Record<CardBackStyle, string>,
     fourColor: 'Baraja a cuatro colores',
-    fourColorHint: 'Baraja inglesa: diamantes en azul y tréboles en verde, para distinguirlos mejor.',
+    fourColorHint: 'Baraja americana: diamantes en azul y tréboles en verde, para distinguirlos mejor.',
     preview: 'Vista previa',
   },
   en: {
@@ -28,7 +28,7 @@ const copy = {
     cardBack: 'Card back',
     cardBacks: { classic: 'Lilac', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black' } satisfies Record<CardBackStyle, string>,
     fourColor: 'Four-colour deck',
-    fourColorHint: 'English deck: diamonds in blue and clubs in green, so they are easier to tell apart.',
+    fourColorHint: 'American deck: diamonds in blue and clubs in green, so they are easier to tell apart.',
     preview: 'Preview',
   },
   it: {
@@ -41,7 +41,7 @@ const copy = {
     cardBack: 'Dorso delle carte',
     cardBacks: { classic: 'Lilla', red: 'Rosso', blue: 'Blu', green: 'Verde', black: 'Nero' } satisfies Record<CardBackStyle, string>,
     fourColor: 'Mazzo a quattro colori',
-    fourColorHint: 'Mazzo francese: quadri in blu e fiori in verde, per distinguerli meglio.',
+    fourColorHint: 'Mazzo americano: quadri in blu e fiori in verde, per distinguerli meglio.',
     preview: 'Anteprima',
   },
   eu: {
@@ -54,7 +54,7 @@ const copy = {
     cardBack: 'Karten atzealdea',
     cardBacks: { classic: 'Lila', red: 'Gorria', blue: 'Urdina', green: 'Berdea', black: 'Beltza' } satisfies Record<CardBackStyle, string>,
     fourColor: 'Lau koloreko sorta',
-    fourColorHint: 'Sorta frantsesa: diamanteak urdinez eta hirustak berdez, hobeto bereizteko.',
+    fourColorHint: 'Sorta amerikarra: diamanteak urdinez eta hirustak berdez, hobeto bereizteko.',
     preview: 'Aurrebista',
   },
 } as const

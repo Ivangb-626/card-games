@@ -187,7 +187,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Inconsistencia editorial y poca utilidad de la galería para otros 14 juegos.  
 **Gravedad:** BAJA  
 **Recomendación:** Usar siempre `Baraja americana` y añadir en `Galería de cartas` un selector de juego (o mostrar solo el nombre por defecto).  
-**Resultado esperado:** Coherencia terminológica total.
+**Resultado esperado:** Coherencia terminológica total.  
+**Estado (2026-12-10):** Corregido. Español e inglés ya decían "Baraja americana"/"American deck" casi en todas partes; italiano y euskera usaban "francesa" de forma generalizada (`App.tsx`, `GameSelection.tsx`, `AppearanceSettings.tsx`, `SettingsMenu.tsx`, `HowToPlay.tsx`, `learnCopy.ts`) y se corrigieron a "americano"/"amerikarra". En `Galería de cartas` (`LearnMode.tsx`) se quitó la anotación de puntos de Chinchón en la baraja española (la única referencia a un juego concreto), dejando solo el nombre de cada carta en ambas barajas: la opción "mostrar solo el nombre por defecto" de las dos que ofrecía la recomendación.
 
 ---
 

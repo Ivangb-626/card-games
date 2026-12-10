@@ -7,7 +7,7 @@ type GameCopy = { icon: string; range: string; title: string; text: string }
 
 export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: string; title: string }>; games: Record<GameId, GameCopy>; select: string; addFavorite: (name: string) => string; removeFavorite: (name: string) => string }> = {
   es: {
-    decks: { spanish: { icon: '♧', title: 'Baraja española' }, english: { icon: '♠', title: 'Baraja inglesa' }, any: { icon: '✚', title: 'Cualquier juego' } },
+    decks: { spanish: { icon: '♧', title: 'Baraja española' }, english: { icon: '♠', title: 'Baraja americana' }, any: { icon: '✚', title: 'Cualquier juego' } },
     games: {
       physical: { icon: '♧', range: '2–4 jugadores', title: 'Chinchón', text: 'Marcador físico para partidas de 2 a 4 jugadores (hasta 6 si queréis).' },
       'physical-brisca': { icon: '♧', range: '2–4 jugadores', title: 'Brisca', text: 'Marcador de manos con cartas reales: puntos de cada mano y quién gana la partida.' },
@@ -60,7 +60,7 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
     removeFavorite: (name: string) => `Quitar ${name} de tus juegos del inicio`,
   },
   en: {
-    decks: { spanish: { icon: '♧', title: 'Spanish deck' }, english: { icon: '♠', title: 'English deck' }, any: { icon: '✚', title: 'Any game' } },
+    decks: { spanish: { icon: '♧', title: 'Spanish deck' }, english: { icon: '♠', title: 'American deck' }, any: { icon: '✚', title: 'Any game' } },
     games: {
       physical: { icon: '♧', range: '2–4 players', title: 'Chinchón', text: 'Physical scorekeeper for 2 to 4 players (up to 6 if you like).' },
       'physical-brisca': { icon: '♧', range: '2–4 players', title: 'Brisca', text: 'Hand scorekeeper with real cards: points of each hand and who wins the match.' },
@@ -113,7 +113,7 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
     removeFavorite: (name: string) => `Remove ${name} from your home games`,
   },
   it: {
-    decks: { spanish: { icon: '♧', title: 'Mazzo spagnolo' }, english: { icon: '♠', title: 'Mazzo francese' }, any: { icon: '✚', title: 'Qualsiasi gioco' } },
+    decks: { spanish: { icon: '♧', title: 'Mazzo spagnolo' }, english: { icon: '♠', title: 'Mazzo americano' }, any: { icon: '✚', title: 'Qualsiasi gioco' } },
     games: {
       physical: { icon: '♧', range: '2–4 giocatori', title: 'Chinchón', text: 'Segnapunti per carte vere da 2 a 4 giocatori (fino a 6 se volete).' },
       'physical-brisca': { icon: '♧', range: '2–4 giocatori', title: 'Briscola', text: 'Segnapunti delle mani con carte vere: punti di ogni mano e chi vince la partita.' },
@@ -166,7 +166,7 @@ export const gameCopy: Record<Language, { decks: Record<DeckGroup, { icon: strin
     removeFavorite: (name: string) => `Togli ${name} dai giochi dell’inizio`,
   },
   eu: {
-    decks: { spanish: { icon: '♧', title: 'Karta espainiarrak' }, english: { icon: '♠', title: 'Karta frantsesak' }, any: { icon: '✚', title: 'Edozein joko' } },
+    decks: { spanish: { icon: '♧', title: 'Karta espainiarrak' }, english: { icon: '♠', title: 'Karta amerikarrak' }, any: { icon: '✚', title: 'Edozein joko' } },
     games: {
       physical: { icon: '♧', range: '2–4 jokalari', title: 'Chinchón', text: 'Benetako kartekin jokatzeko markagailua, 2tik 4ra jokalari (6 arte nahi baduzue).' },
       'physical-brisca': { icon: '♧', range: '2–4 jokalari', title: 'Brisca', text: 'Esku-markagailua benetako kartekin: esku bakoitzeko puntuak eta nork irabazten duen partida.' },
