@@ -8,6 +8,7 @@ import { HowToPlay } from './HowToPlay'
 import { KlondikeBoard, klondikeCopy } from './KlondikeBoard'
 import type { Language } from './language'
 import { PracticeHint } from './PracticeHint'
+import { ConfirmButton, presenceCopy } from './RoomPresence'
 import { ShareResultButton } from './ShareResultButton'
 
 export const klondikeTitle = { es: 'Solitario Klondike', en: 'Klondike Solitaire', it: 'Solitario Klondike', eu: 'Klondike solitarioa' } as const
@@ -28,7 +29,7 @@ const hints = {
 type Props = { language: Language; profile: Profile | null; practice?: { onExit: () => void } }
 
 export function LocalKlondike({ language, practice }: Props) {
-  const t = copy[language]; const k = klondikeCopy[language]
+  const t = copy[language]; const k = klondikeCopy[language]; const p = presenceCopy[language]
   const [draw, setDraw] = useState<1 | 3>(3)
   const [state, setState] = useState<KlondikeState | null>(null)
   const stateRef = useRef<KlondikeState | null>(null)
@@ -57,6 +58,6 @@ export function LocalKlondike({ language, practice }: Props) {
   }
   const exit = practice ? practice.onExit : () => setState(null)
   const finished = state.phase === 'finished'
-  const actions = <>{finished && <button className="button primary" type="button" onClick={() => start(state.draw)}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${klondikeTitle[language]} · ${t.label}`} subtitle={state.won ? k.won : k.lost} rows={[{ name: klondikeTitle[language], value: `${view.onFoundations}/52`, winner: state.won }]} />}<button className="button secondary" type="button" onClick={exit}>{t.leave}</button></>
+  const actions = <>{finished && <button className="button primary" type="button" onClick={() => start(state.draw)}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${klondikeTitle[language]} · ${t.label}`} subtitle={state.won ? k.won : k.lost} rows={[{ name: klondikeTitle[language], value: `${view.onFoundations}/52`, winner: state.won }]} />}{finished ? <button className="button secondary" type="button" onClick={exit}>{t.leave}</button> : <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={exit} className="button secondary" />}</>
   return <KlondikeBoard view={view} language={language} label={t.label} onDraw={() => act({ type: 'draw' })} onMove={(from, to, count) => act({ type: 'move', from, to, count })} onUndo={() => act({ type: 'undo' })} onGiveUp={() => act({ type: 'give-up' })} actions={actions} top={practice && <PracticeHint language={language} resetKey={`${state.moves}`} compute={hint} />} />
 }

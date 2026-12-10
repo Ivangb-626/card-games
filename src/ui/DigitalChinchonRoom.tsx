@@ -1256,7 +1256,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
           <h1>{t.round(view.scoreboard.round)}</h1>
           {view.variants && <VariantsSummary game="chinchon" variants={view.variants} language={language} />}
         </div>
-        <button className="button secondary" type="button" onClick={onLeave}>{localSource ? t.leaveLocal : t.leave}</button>
+        <ConfirmButton label={localSource ? t.leaveLocal : t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={onLeave} className="button secondary" />
       </div>
 
       {!localSource && <RoomReactions roomId={room.id} memberId={memberId} language={language} signedIn={signedIn} nameOf={nameOf} />}

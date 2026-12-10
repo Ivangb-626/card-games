@@ -175,7 +175,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Impide generar memoria muscular entre juegos (Nielsen #4).  
 **Gravedad:** MEDIA  
 **Recomendación:** Estandarizar un único botón `Salir de la partida` en la misma esquina de cabecera en los 15 juegos (con confirmación si hay partida activa).  
-**Resultado esperado:** Navegación de salida 100 % predecible.
+**Resultado esperado:** Navegación de salida 100 % predecible.  
+**Estado (2026-12-10):** Corregido en parte. Se añadió confirmación (`presenceCopy.leaveConfirm`/`confirmLeave`, nuevo `ConfirmButton`) al salir con partida activa en los 15 juegos; antes no pedía confirmar en ninguno. Egyptian Ratscrew en Todo en uno no tenía ningún botón de salida durante la partida (solo al acabar, como señalaba la auditoría): ahora lo tiene, en la cabecera. `Rendirse` (Klondike) y `Acabar partida` (admin) no se tocan: son acciones distintas de `Salir`, confirmadas por separado. No se igualó la posición exacta en pantalla del botón entre los 15 juegos (unos lo tienen en la cabecera, otros al pie de la mesa, según el diseño de cada tablero): requiere una revisión visual que queda para la pasada final del usuario con Chrome.
 
 ---
 

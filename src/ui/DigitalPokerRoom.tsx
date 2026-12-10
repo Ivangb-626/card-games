@@ -600,7 +600,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
         </div>
         <div className="poker-header-side">
           {hand && <p className="poker-pot"><span>{t.pot}</span> <strong key={potTotal}>{potTotal}</strong></p>}
-          <button className="poker-tool" type="button" onClick={onLeave}>{localSource ? d.leaveLocal : d.leave}</button>
+          <ConfirmButton label={localSource ? d.leaveLocal : d.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={onLeave} className="poker-tool" />
         </div>
       </header>
 

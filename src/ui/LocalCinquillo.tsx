@@ -10,6 +10,7 @@ import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { PassDevice } from './LocalTable'
 import { cinquilloHintText, PracticeHint } from './PracticeHint'
+import { ConfirmButton, presenceCopy } from './RoomPresence'
 import { ShareResultButton } from './ShareResultButton'
 import { useTurnCountdown } from './TurnCountdown'
 import { VariantsPanel } from './VariantsPanel'
@@ -105,6 +106,7 @@ type Props = {
 
 export function LocalCinquillo({ language, profile, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
+  const p = presenceCopy[language]
   const b = cinquilloCopy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(2)
@@ -254,7 +256,7 @@ export function LocalCinquillo({ language, profile, variantPresets, onVariantPre
                 rows={state.seats.map((seat) => ({ name: seat.name, value: String(state.scores[seat.id]), winner: seat.id === state.winner }))}
               />
             )}
-            <button className="button secondary" type="button" onClick={exit}>{t.leave}</button>
+            {state.phase === 'finished' ? <button className="button secondary" type="button" onClick={exit}>{t.leave}</button> : <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={exit} className="button secondary" />}
           </>
         )}
       />

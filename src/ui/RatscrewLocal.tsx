@@ -14,6 +14,7 @@ import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { pileSlappable, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { useKeepAwake, useSoundOnChange } from './gameEffects'
+import { ConfirmButton, presenceCopy } from './RoomPresence'
 import { ShareResultButton } from './ShareResultButton'
 import { VariantsPanel, VariantsSummary } from './VariantsPanel'
 import { PracticeHint, ratscrewHintText } from './PracticeHint'
@@ -39,6 +40,7 @@ const copy = {
     total: (count: number) => `${count} jugadores en total (de 2 a ${RATSCREW_MAX_PLAYERS}).`,
     again: 'Jugar otra vez',
     change: 'Cambiar jugadores',
+    leave: 'Salir de la partida',
   },
   en: {
     eyebrow: 'All in one',
@@ -54,6 +56,7 @@ const copy = {
     total: (count: number) => `${count} players in total (2 to ${RATSCREW_MAX_PLAYERS}).`,
     again: 'Play again',
     change: 'Change players',
+    leave: 'Leave the game',
   },
   it: {
     eyebrow: 'Tutto in uno',
@@ -69,6 +72,7 @@ const copy = {
     total: (count: number) => `${count} giocatori in totale (da 2 a ${RATSCREW_MAX_PLAYERS}).`,
     again: 'Gioca di nuovo',
     change: 'Cambia giocatori',
+    leave: 'Esci dalla partita',
   },
   eu: {
     eyebrow: 'Dena batean',
@@ -84,6 +88,7 @@ const copy = {
     total: (count: number) => `${count} jokalari guztira (2tik ${RATSCREW_MAX_PLAYERS}ra).`,
     again: 'Jokatu berriro',
     change: 'Aldatu jokalariak',
+    leave: 'Irten partidatik',
   },
 } as const
 
@@ -106,6 +111,7 @@ type Props = {
 export function RatscrewLocal({ language, defaultName, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
   const r = ratscrewCopy[language]
+  const p = presenceCopy[language]
   const [setup, setSetup] = useState<Setup>({ humans: 1, names: [defaultName ?? '', ''], bots: 1 })
   useEffect(() => {
     if (defaultName) setSetup((current) => current.names[0] === '' ? { ...current, names: [defaultName, current.names[1]] } : current)
@@ -257,9 +263,15 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
     )
   }
 
+  const exit = practice ? practice.onExit : () => setState(null)
   return (
     <div className={`digital-room-panel rs-panel${twoHumans ? ' is-shared' : ''}`}>
-      <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+      <div className="dc-heading">
+        <p className="eyebrow">{r.title} · {t.eyebrow}</p>
+        {state.phase !== 'finished' && (
+          <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={exit} className="button secondary" />
+        )}
+      </div>
       {practice && <PracticeHint language={language} resetKey={state.moves} compute={() => ratscrewHintText(state, humans[0].id, language)} />}
       {state.variants && <VariantsSummary game="ratscrew" variants={state.variants} language={language} />}
       {/* La segunda persona juega desde el otro lado de la pantalla: sus controles van arriba. */}
@@ -283,7 +295,7 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
             subtitle={view.winnerId ? r.winner(view.players.find((player) => player.id === view.winnerId)?.name ?? '?') : r.title}
             rows={view.players.map((player) => ({ name: player.name, value: r.cards(view.counts[player.id] ?? 0), winner: player.id === view.winnerId })).sort((first, second) => Number(second.winner) - Number(first.winner))}
           />
-          <button className="button secondary" type="button" onClick={practice ? practice.onExit : () => setState(null)}>{t.change}</button>
+          <button className="button secondary" type="button" onClick={exit}>{t.change}</button>
         </div>
       )}
     </div>

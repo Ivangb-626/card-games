@@ -347,7 +347,7 @@ export function DigitalTuteRoom({ room, memberId, language, onLeave, onRoomChang
                 rows={view.sides.map((_, index) => ({ name: tuteSideName(view, index, language), value: String(view.handsWon[index]), winner: index === view.winner }))}
               />
             )}
-            <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
+            <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={onLeave} className="button secondary" />
           </>
         )}
       />

@@ -10,6 +10,7 @@ import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { PassDevice } from './LocalTable'
 import { briscaHintText, PracticeHint } from './PracticeHint'
+import { ConfirmButton, presenceCopy } from './RoomPresence'
 import { ShareResultButton } from './ShareResultButton'
 import { useTurnCountdown } from './TurnCountdown'
 import { VariantsPanel } from './VariantsPanel'
@@ -107,6 +108,7 @@ type Props = {
 
 export function LocalBrisca({ language, profile, variantPresets, onVariantPresetsChange, practice }: Props) {
   const t = copy[language]
+  const p = presenceCopy[language]
   const b = briscaCopy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [bots, setBots] = useState(1)
@@ -258,7 +260,7 @@ export function LocalBrisca({ language, profile, variantPresets, onVariantPreset
                 rows={state.sides.map((_, index) => ({ name: briscaSideName(view, index, language), value: String(state.handsWon[index]), winner: index === state.winner }))}
               />
             )}
-            <button className="button secondary" type="button" onClick={exit}>{t.leave}</button>
+            {state.phase === 'finished' ? <button className="button secondary" type="button" onClick={exit}>{t.leave}</button> : <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={exit} className="button secondary" />}
           </>
         )}
       />

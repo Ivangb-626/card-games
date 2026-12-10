@@ -341,7 +341,7 @@ export function DigitalBriscaRoom({ room, memberId, language, onLeave, onRoomCha
                 rows={view.sides.map((_, index) => ({ name: briscaSideName(view, index, language), value: String(view.handsWon[index]), winner: index === view.winner }))}
               />
             )}
-            <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
+            <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={onLeave} className="button secondary" />
           </>
         )}
       />

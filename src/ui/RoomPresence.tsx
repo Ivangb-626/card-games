@@ -34,6 +34,8 @@ export const presenceCopy = {
     endGame: 'Acabar partida',
     endGameConfirm: '¿Acabar la partida ahora? La ronda en curso no cuenta y se muestra el resumen final.',
     confirmEnd: 'Sí, acabar',
+    leaveConfirm: '¿Salir de la partida en curso?',
+    confirmLeave: 'Sí, salir',
     reconnecting: 'Reconectando…',
   },
   en: {
@@ -60,6 +62,8 @@ export const presenceCopy = {
     endGame: 'End game',
     endGameConfirm: 'End the game now? The current round does not count and the final summary is shown.',
     confirmEnd: 'Yes, end',
+    leaveConfirm: 'Leave the game in progress?',
+    confirmLeave: 'Yes, leave',
     reconnecting: 'Reconnecting…',
   },
   it: {
@@ -86,6 +90,8 @@ export const presenceCopy = {
     endGame: 'Termina la partita',
     endGameConfirm: 'Terminare ora la partita? La mano in corso non conta e si mostra il riepilogo finale.',
     confirmEnd: 'Sì, termina',
+    leaveConfirm: 'Uscire dalla partita in corso?',
+    confirmLeave: 'Sì, esci',
     reconnecting: 'Riconnessione…',
   },
   eu: {
@@ -112,6 +118,8 @@ export const presenceCopy = {
     endGame: 'Amaitu partida',
     endGameConfirm: 'Partida orain amaitu? Uneko txandak ez du balio eta azken laburpena erakusten da.',
     confirmEnd: 'Bai, amaitu',
+    leaveConfirm: 'Irten martxan dagoen partidatik?',
+    confirmLeave: 'Bai, irten',
     reconnecting: 'Berriro konektatzen…',
   },
 } as const

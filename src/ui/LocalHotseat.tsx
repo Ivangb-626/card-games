@@ -8,6 +8,7 @@ import { HowToPlay, type RulesGame } from './HowToPlay'
 import type { Language } from './language'
 import { PassDevice } from './LocalTable'
 import { PracticeHint } from './PracticeHint'
+import { ConfirmButton, presenceCopy } from './RoomPresence'
 import { ShareResultButton } from './ShareResultButton'
 
 const context = (): EngineContext => ({ now: Date.now(), random: Math.random })
@@ -43,6 +44,7 @@ type Props<S, A, V, H, E extends string, Setup> = {
 /** Partida contra bots o pasando el móvil, para cualquier motor con cartas. */
 export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string, never>>({ engine, setup, optionsGame, rules, title, intro, language, profile, practice, fixedPlayers, winnersOf, hint, renderTable }: Props<S, A, V, H, E, Setup>) {
   const t = hotseatCopy[language]
+  const p = presenceCopy[language]
   const [names, setNames] = useState<string[]>([profile?.displayName ?? ''])
   const [botCount, setBotCount] = useState(1)
   const [options, setOptions] = useState<GameOptionValues>(() => optionsGame ? defaultGameOptions(optionsGame) : {})
@@ -94,7 +96,7 @@ export function LocalHotseat<S, A, V, H, E extends string, Setup = Record<string
   const finished = summary.status === 'finished'
   const winners = finished ? winnersOf(state) : []
   const seatName = (id: string) => summary.players.find((player) => player.id === id)?.name ?? ''
-  const actions = <>{notice && <p className="form-error" role="alert">{notice}</p>}{finished && <button className="button primary" type="button" onClick={start}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${title[language]} · ${t.label}`} subtitle={`${t.winner}: ${winners.map(seatName).join(t.and)}`} rows={summary.players.map((player) => ({ name: player.name, value: String(player.score), winner: winners.includes(player.id) }))} />}<button className="button secondary" type="button" onClick={exit}>{t.leave}</button></>
+  const actions = <>{notice && <p className="form-error" role="alert">{notice}</p>}{finished && <button className="button primary" type="button" onClick={start}>{t.again}</button>}{finished && <ShareResultButton language={language} title={`${title[language]} · ${t.label}`} subtitle={`${t.winner}: ${winners.map(seatName).join(t.and)}`} rows={summary.players.map((player) => ({ name: player.name, value: String(player.score), winner: winners.includes(player.id) }))} />}{finished ? <button className="button secondary" type="button" onClick={exit}>{t.leave}</button> : <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={exit} className="button secondary" />}</>
   const top = practice && hint ? <PracticeHint language={language} resetKey={`${summary.round}-${summary.turn}-${JSON.stringify(engine.publicView(state)).length}`} compute={() => stateRef.current ? hint(stateRef.current, game.humans[0], language) : ''} /> : undefined
   return <>{renderTable({ view: engine.publicView(state), hand: needsPass ? undefined : engine.privateHands(state)[viewer], meId: viewer, label: t.label, state, act: (action) => act(viewer, action), actions, top })}{needsPass && <PassDevice language={language} name={seatName(viewer)} onReveal={() => setRevealed(viewer)} />}</>
 }

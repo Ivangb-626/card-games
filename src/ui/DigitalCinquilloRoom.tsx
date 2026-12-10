@@ -334,7 +334,7 @@ export function DigitalCinquilloRoom({ room, memberId, language, onLeave, onRoom
                 rows={view.seats.map((seat) => ({ name: seat.name, value: String(view.scores[seat.id]), winner: seat.id === view.winner }))}
               />
             )}
-            <button className="button secondary" type="button" onClick={onLeave}>{t.leave}</button>
+            <ConfirmButton label={t.leave} question={p.leaveConfirm} confirmLabel={p.confirmLeave} cancelLabel={p.cancel} onConfirm={onLeave} className="button secondary" />
           </>
         )}
       />
