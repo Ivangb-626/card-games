@@ -633,7 +633,8 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
       )}
 
       {hand && hand.street === 'preflop' && poker.phase === 'betting' && (
-        <p className="poker-note">{d.blindsPosted(nameOf(hand.smallBlindId), hand.seats[hand.smallBlindId].bet, nameOf(hand.bigBlindId), hand.seats[hand.bigBlindId].bet)}</p>
+        // Las ciegas iniciales, no la apuesta actual: tras igualar o subir, hand.seats[...].bet ya no coincide con ellas.
+        <p className="poker-note">{d.blindsPosted(nameOf(hand.smallBlindId), poker.config.smallBlind, nameOf(hand.bigBlindId), poker.config.bigBlind)}</p>
       )}
 
       {error && !dialog && <p className="form-error" role="alert">{error}</p>}
@@ -720,7 +721,7 @@ export function DigitalPokerRoom({ room, memberId, language, onLeave, onGoHome, 
                 <span>{t.chips(player.stack)}</span>
               </div>
               {seat && seat.bet > 0 && <p className="poker-seat-bet">{t.betLabel}: <strong>{seat.bet}</strong></p>}
-              {isHost && !poker.paused && (
+              {isHost && !poker.paused && !membersById[player.id]?.isBot && (
                 <div className="poker-seat-admin">
                   {isActive && player.id !== memberId && (
                     <>

@@ -135,7 +135,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Ruido visual con controles de moderación humana inaplicables a bots y movimiento brusco de la zona de cartas propias.  
 **Gravedad:** MEDIA  
 **Recomendación:** Ocultar suplantación/expulsión en asientos bot, mantener fijo el contenedor de `Tus cartas` entre turnos y mostrar el valor real de las ciegas iniciales (`10 / 20`).  
-**Resultado esperado:** Mesa estable y limpia en partidas contra bots.
+**Resultado esperado:** Mesa estable y limpia en partidas contra bots.  
+**Estado (2026-12-10):** Corregido en `src/ui/DigitalPokerRoom.tsx`. El panel de administración por asiento (pasar/retirar por ausente, corregir apuesta, expulsar) ya comprueba `!membersById[player.id]?.isBot` y no aparece en bots. El aviso de ciegas en preflop (`d.blindsPosted`) ahora usa `poker.config.smallBlind`/`bigBlind` en vez de `hand.seats[...].bet`, así que ya no cambia cuando alguien iguala o sube antes del flop. `Tus cartas` ya iba antes que la rejilla de asientos en el documento; el salto venía del bloque de administración (ya retirado en bots), no de su posición.
 
 ---
 
