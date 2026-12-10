@@ -223,7 +223,7 @@ h1 { max-width: 620px; margin-bottom: 24px; font-size: clamp(42px, 5.2vw, 78px);
 .form-error::before { content: '⚠ '; }
 .storage-message { margin: 0 0 18px; color: var(--coral); font-size: 12px; line-height: 1.5; }
 .storage-message.success { color: var(--success); }
-.digital-room-panel { max-width: 760px; margin: 66px auto 0; padding: 38px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.digital-room-panel { max-width: 760px; margin: 40px auto 0; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .digital-room-panel h1 { font-size: clamp(36px, 5vw, 56px); margin-bottom: 14px; }
 .digital-room-panel > p:not(.eyebrow) { color: var(--muted); line-height: 1.6; }
 .digital-room-panel .room-config-error { color: var(--coral) !important; }
@@ -459,7 +459,7 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
   .playing-card { min-height: 190px; }
   .demo-panel { margin-top: 65px; padding: 26px; }
   .physical-panel { margin-top: 50px; padding: 23px; }
-  .digital-room-panel { margin-top: 50px; padding: 23px; }
+  .digital-room-panel { margin-top: 30px; padding: 18px; }
   .digital-room-panel.dc-table { padding: 16px 12px; gap: 14px; }
   .dc-heading { flex-direction: column; }
   .dc-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -969,7 +969,7 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .dc-undo .button span { margin: 0 6px 0 0; }
 
 /* Egyptian Ratscrew */
-.rs-panel { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
+.rs-panel { max-width: 860px; display: flex; flex-direction: column; gap: 12px; }
 .rs-panel > p:not(.eyebrow) { margin: 0; }
 .rs-rules { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .rs-rules summary { cursor: pointer; font-weight: 600; }

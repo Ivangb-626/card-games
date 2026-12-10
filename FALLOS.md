@@ -65,7 +65,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Obliga a hacer scroll en cada partida para encontrar el botón de inicio.  
 **Gravedad:** ALTA  
 **Recomendación:** Compactar el espaciado vertical del formulario de setup (o fijar una barra inferior *sticky* con `"Empezar partida"`) y colapsar `"Cómo se juega"` por defecto en Ratscrew.  
-**Resultado esperado:** CTA principal visible sin scroll desde el primer instante en los 15 juegos.
+**Resultado esperado:** CTA principal visible sin scroll desde el primer instante en los 15 juegos.  
+**Estado (2026-12-10):** Parcialmente corregido por código. `HowToPlay` ya no se abre por defecto en Ratscrew (`RatscrewLocal.tsx`, se quitó el `open` forzado). Se redujo el espaciado común de `.digital-room-panel` y `.rs-panel` (margen superior 66px→40px, padding 38px→28px, `gap` 16px→12px, y proporcional en móvil), lo que compacta el setup de los 15 juegos y las mesas en partida (incluida la zona de `Siguiente mano` en Blackjack). No se implementó una barra inferior *sticky*: `.app-shell` tiene `overflow: hidden`, que puede romper `position: sticky` respecto al scroll real de la página, y no se pudo verificar en navegador en esta ronda (decisión del usuario: Chrome se usa al final de todo el TODO para el informe final). Queda pendiente confirmar visualmente que el CTA ya no requiere scroll en cada una de las 15 configuraciones.
 
 ---
 

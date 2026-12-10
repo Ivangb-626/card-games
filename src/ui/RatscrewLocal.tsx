@@ -201,7 +201,7 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
         <p className="eyebrow">{r.title} · {t.eyebrow}</p>
         <h1>{r.title}</h1>
         <p>{t.intro}</p>
-        <HowToPlay game="ratscrew" language={language} open />
+        <HowToPlay game="ratscrew" language={language} />
         <fieldset className="account-choices rs-choice">
           <legend>{t.humans}</legend>
           {([1, 2] as const).map((count) => (
