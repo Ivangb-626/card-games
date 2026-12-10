@@ -55,7 +55,7 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Gravedad:** ALTA  
 **Recomendación:** Reducir a un único diálogo con acción directa `"Continuar como invitado"` (1 clic), o sustituir por un aviso no bloqueante en cabecera.  
 **Resultado esperado:** Acceso inmediato al catálogo reduciendo el abandono de usuarios invitados.  
-**Estado (2026-12-10):** No se implementa, por decisión expresa del usuario. `"Seguir como invitado pide confirmación"` es una decisión confirmada en `AGENTS.md` (2026-12-07) y el usuario ha decidido mantenerla: "eso no se cambia". Se deja `LoginPrompt.tsx` sin modificar.
+**Estado (2026-12-10):** Corregido. Se preguntó primero por el choque con la decisión confirmada en `AGENTS.md` (2026-12-07); el usuario autorizó el cambio después. `LoginPrompt.tsx` ya no tiene el paso de confirmación: `"Continuar como invitado"` cierra el aviso en un solo clic. Se actualizó la decisión confirmada en `AGENTS.md` para reflejarlo.
 
 ---
 
@@ -294,9 +294,9 @@ La aplicación tiene una base funcional sólida y detalles de ayuda al jugador p
 
 ## 10. Estado de implementación (2026-12-10)
 
-Todas las tareas de `TODO.md` (P0 a P3) están resueltas, con el detalle de cada una junto a su hallazgo en la sección 3 y marcadas `[x]` en `TODO.md`. Dos excepciones, por decisión explícita del usuario:
+Todas las tareas de `TODO.md` (P0 a P3) están resueltas, con el detalle de cada una junto a su hallazgo en la sección 3 y marcadas `[x]` en `TODO.md`.
 
-- **UX-001** (segundo modal de invitado en Contadores) **no se implementa**: "seguir como invitado pide confirmación" es una decisión confirmada en `AGENTS.md` (2026-12-07) y se mantiene tal cual.
+- **UX-001** (segundo modal de invitado en Contadores) chocaba con una decisión confirmada en `AGENTS.md` (2026-12-07): se preguntó antes de tocarla y el usuario autorizó el cambio, que ya está implementado y reflejado en `AGENTS.md`.
 - Las hipótesis **HIP-001** y **HIP-002** se verificaron por código (sin usar la extensión de Chrome, reservada para la revisión final del usuario); el resto de puntos tampoco se comprobó visualmente en navegador por el mismo motivo. El `check` de TypeScript, el build y los 501 tests automáticos pasan en cada commit, pero la confirmación visual final en los 15 juegos y en móvil queda pendiente de que el usuario la haga con Chrome, como estaba previsto.
 
 También se verificó la Fase final del `ROADMAP.md` (amigos, Sentry, nombre Naipza): completas, con un hueco de documentación cerrado en `docs/DEPLOYMENT.md` sobre cómo activar Sentry (falta crear el proyecto en sentry.io y configurar `VITE_SENTRY_DSN` en Vercel; el resto de la fontanería ya está lista).

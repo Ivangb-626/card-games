@@ -13,6 +13,10 @@ Este repositorio contiene primero una planificación de producto y técnica. Los
 5. Mantener el español en la documentación.
 6. Conservar nombres y acuerdos existentes si se añadiera una implementación posterior.
 
+## Prioridad de trabajo pendiente
+
+Antes de iniciar cualquier nueva implementación o funcionalidad, revisar `TODO.md` y resolver primero los fallos UX/UI documentados en `FALLOS.md`, respetando su prioridad P0–P3. No ampliar el producto ni empezar trabajo nuevo mientras queden correcciones pendientes, salvo instrucción expresa del usuario.
+
 ## Antes de trabajar
 
 - Revisar `PROJECT_CONTEXT.md` para conocer objetivos y decisiones.
@@ -29,7 +33,7 @@ Un agente no debe sustituir estas decisiones por suposiciones:
 
 - Modos físico y digital privado por invitación.
 - Barajas española y americana.
-- Personalización solo con la sesión iniciada (decisión del 2026-12-07): los invitados solo cambian idioma y animaciones. Con cuenta: tema, tapete y cartas (en Cuenta, sección «Apariencia»), orden de los modos del inicio, de las barajas y de los juegos de cada modo, y juegos favoritos (en la pantalla de Ajustes). En las pantallas de modo se invita a iniciar sesión una vez por visita; seguir como invitado pide confirmación.
+- Personalización solo con la sesión iniciada (decisión del 2026-12-07, actualizada el 2026-12-10): los invitados solo cambian idioma y animaciones. Con cuenta: tema, tapete y cartas (en Cuenta, sección «Apariencia»), orden de los modos del inicio, de las barajas y de los juegos de cada modo, y juegos favoritos (en la pantalla de Ajustes). En las pantallas de modo se invita a iniciar sesión una vez por visita; seguir como invitado es una sola acción directa («Continuar como invitado»), sin pantalla de confirmación adicional (hasta el 2026-12-10 pedía confirmar; se simplificó por UX-001 de `FALLOS.md`).
 - Inicio con cuatro modos: Contadores (cartas reales, antes «modo físico»), Salas con código (antes «modo digital»), Todo en uno (un solo dispositivo, sin sala ni conexión: Chinchón, póker y Egyptian Ratscrew, pasando el móvil o contra bots) y Aprender (decisión del 2026-12-08, Fase 12). El póker con cartas reales en sala se crea desde Contadores; el póker de Salas con código siempre reparte la máquina.
 - Modo «Aprender» (decisión del 2026-12-08): lecciones guiadas en mesa de los tres juegos, que solo aceptan la jugada correcta; después, una partida de prueba contra bots fáciles con botón «Pista» a petición; galería de cartas de las dos barajas. El progreso (lecciones completadas) se guarda solo en el dispositivo, también para invitados, y no cuenta como estadística ni historial.
 - «Los más jugados» no se implementa: exigiría contar partidas y el proyecto no guarda estadísticas ni historial (decisión del 2026-12-07).
