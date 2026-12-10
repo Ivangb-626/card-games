@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { handTotal, type BlackjackOutcome, type BlackjackPublicView } from '../domain/blackjack'
 import type { PokerCard } from '../domain/pokerCards'
-import { AmericanCardFace } from './AmericanCard'
+import { americanCardName, AmericanCardFace } from './AmericanCard'
 import type { Language } from './language'
 import { CardBack } from './SpanishCard'
 
@@ -14,7 +14,7 @@ export const blackjackCopy = {
 const copy = blackjackCopy
 
 type Props = { view: BlackjackPublicView; hand: PokerCard[]; meId: string; language: Language; onHit: () => void; onStand: () => void; onNextHand: () => void; label: string; actions?: ReactNode; top?: ReactNode }
-const Card = ({ card, language }: { card: PokerCard; language: Language }) => <span className="dc-card pk-card" role="img" aria-label={`${card.rank} ${card.suit}`}><AmericanCardFace card={card} /></span>
+const Card = ({ card, language }: { card: PokerCard; language: Language }) => <span className="dc-card pk-card" role="img" aria-label={americanCardName(card, language)}><AmericanCardFace card={card} /></span>
 
 export function BlackjackTable({ view, hand, meId, language, onHit, onStand, onNextHand, label, actions, top }: Props) {
   const t = copy[language]
