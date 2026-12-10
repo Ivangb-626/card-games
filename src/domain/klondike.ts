@@ -75,8 +75,12 @@ function pickCards(state: KlondikeState, from: KlondikePile, count: number): Pok
   return run ? cards : null
 }
 
-/** Si las cartas se pueden dejar en el destino. */
-export function canPlaceKlondike(state: KlondikeState, cards: PokerCard[], to: KlondikePile): boolean {
+/** Si las cartas se pueden dejar en el destino. Acepta también la vista pública (columnas con `card: null` en lo tapado): el tope de una columna no vacía siempre está boca arriba. */
+export function canPlaceKlondike(
+  state: { tableau: { card: PokerCard | null; up: boolean }[][]; foundations: Record<PokerSuit, PokerCard[]> },
+  cards: PokerCard[],
+  to: KlondikePile,
+): boolean {
   if (to === 'waste') return false
   if (to.startsWith('f')) {
     if (cards.length !== 1) return false
@@ -86,7 +90,23 @@ export function canPlaceKlondike(state: KlondikeState, cards: PokerCard[], to: K
   const column = state.tableau[Number(to.slice(1))]
   const top = column[column.length - 1]
   if (!top) return klondikeValue(cards[0]) === 13
-  return top.up && isRedSuit(top.card.suit) !== isRedSuit(cards[0].suit) && klondikeValue(top.card) === klondikeValue(cards[0]) + 1
+  return top.up && top.card !== null && isRedSuit(top.card.suit) !== isRedSuit(cards[0].suit) && klondikeValue(top.card) === klondikeValue(cards[0]) + 1
+}
+
+/**
+ * Columnas y fundaciones donde ahora mismo se podría dejar la carta de abajo de la selección (para resaltar destinos
+ * en la mesa). `count` solo decide si la fundación entra en juego: siempre se mueve ahí una carta sola.
+ */
+export function klondikeValidTargets(
+  state: { tableau: { card: PokerCard | null; up: boolean }[][]; foundations: Record<PokerSuit, PokerCard[]> },
+  card: PokerCard,
+  count: number,
+  from: KlondikePile,
+): KlondikePile[] {
+  const targets: KlondikePile[] = []
+  if (count === 1) for (const suit of POKER_SUITS) { const target: KlondikePile = `f${suit}`; if (target !== from && canPlaceKlondike(state, [card], target)) targets.push(target) }
+  for (let i = 0; i < state.tableau.length; i += 1) { const target: KlondikePile = `t${i}`; if (target !== from && canPlaceKlondike(state, [card], target)) targets.push(target) }
+  return targets
 }
 
 export function applyKlondikeAction(state: KlondikeState, playerId: string, action: KlondikeAction): KlondikeResult {

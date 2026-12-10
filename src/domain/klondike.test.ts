@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyKlondikeAction, canPlaceKlondike, klondikePublicView, startKlondike, suggestKlondikeMove, type KlondikeState } from './klondike'
+import { applyKlondikeAction, canPlaceKlondike, klondikePublicView, klondikeValidTargets, startKlondike, suggestKlondikeMove, type KlondikeState } from './klondike'
 import type { PokerCard } from './pokerCards'
 
 const card = (rank: PokerCard['rank'], suit: PokerCard['suit']): PokerCard => ({ id: `${rank}${suit[0]}`, rank, suit })
@@ -49,6 +49,13 @@ describe('klondike', () => {
     expect(moved.ok && moved.state.tableau[0].map((entry) => entry.card.id)).toEqual(['9s', '8h'])
     expect(applyKlondikeAction(state, 'p', { type: 'move', from: 't1', to: 't3' })).toEqual({ ok: false, error: 'illegal-move' })
     expect(applyKlondikeAction(state, 'p', { type: 'move', from: 'x', to: 't3' })).toEqual({ ok: false, error: 'invalid-pile' })
+  })
+
+  it('lists every valid destination of the selection, to highlight them on the board', () => {
+    const state = { ...empty(), tableau: [[{ card: card(9, 'spades'), up: true }], [{ card: card(8, 'hearts'), up: true }], [], [{ card: card(13, 'clubs'), up: true }, { card: card(12, 'hearts'), up: true }], [], [], []] }
+    expect(klondikeValidTargets(state, card(8, 'hearts'), 1, 't1')).toEqual(['t0'])
+    expect(klondikeValidTargets(state, card(12, 'hearts'), 2, 't3')).toEqual([])
+    expect(klondikeValidTargets({ ...state, foundations: { ...state.foundations, hearts: [card(14, 'hearts')] } }, card(2, 'hearts'), 1, 'waste')).toEqual(['fhearts'])
   })
 
   it('moves runs, turns the card underneath face up and detects the win', () => {

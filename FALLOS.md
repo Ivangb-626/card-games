@@ -116,7 +116,12 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Resta control táctico al jugador, reduce fluidez y rompe la expectativa de ayuda (`Pista`).  
 **Gravedad:** ALTA  
 **Recomendación:** Implementar selección origen -> resaltado de destinos válidos (manteniendo acceso rápido si solo hay 1 destino o doble toque a fundación) + arrastre fluido; mostrar hasta 3 cartas escalonadas en el descarte en modo robo de 3; añadir `Pista` o alinear la ficha.  
-**Resultado esperado:** Solitario fluido, predecible y coherente con su descripción.
+**Resultado esperado:** Solitario fluido, predecible y coherente con su descripción.  
+**Estado (2026-12-10):** Corregido en su mayor parte.
+1. El tablero ya seleccionaba origen y pedía un segundo toque para el destino (no se movía solo); lo que faltaba era ver las columnas/fundaciones válidas. Se añadió `klondikeValidTargets()` en `src/domain/klondike.ts` (reutiliza `canPlaceKlondike`, generalizado para aceptar también la vista pública) y `KlondikeBoard.tsx` la usa para poner `is-target` en los destinos válidos de la carta seleccionada. Con un único destino válido se mueve directamente (atajo conservado); el doble toque a fundación ya existía y se mantiene.
+2. El descarte ya mostraba hasta 3 cartas en la vista pública (`klondikePublicView` recorta a `slice(-3)`), pero `KlondikeBoard.tsx` solo pintaba la de arriba. Ahora se ven las 3 escalonadas (`.kl-waste`), con solo la de arriba jugable.
+3. La ficha de `Todo en uno` (`GameSelection.tsx`) prometía "pista" en las 4 traducciones fuera de la partida de prueba, donde no existe. Se corrigió el texto; `Pista` sigue estando solo en la partida de prueba, por ser así la decisión confirmada en `AGENTS.md` (no se amplía esa decisión sin pedirlo).
+4. No se implementó arrastre con el dedo/ratón (*drag and drop*): no se pudo verificar en navegador en esta ronda (Chrome se usa al final, por decisión del usuario) y el toque en dos pasos con destinos resaltados ya cubre mover cualquier carta de forma predecible. Se deja como posible mejora futura si se confirma que hace falta tras la revisión visual.
 
 ---
 

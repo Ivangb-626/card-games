@@ -1487,12 +1487,17 @@ a.button.primary { color: #17191f; }
 .kl-card { width: 100%; height: auto; aspect-ratio: 52 / 74; }
 .kl-card svg { width: 100%; height: 100%; }
 .kl-slot { display: flex; align-items: center; justify-content: center; color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 6px; font-size: 20px; }
-.kl-waste { display: block; }
+/* Descarte: hasta 3 cartas escalonadas en robo de 3; solo la de arriba (la última) se puede jugar. */
+.kl-waste { display: flex; }
+.kl-waste > .kl-card:not(:first-child) { margin-left: -58%; }
+.kl-waste-under { pointer-events: none; opacity: .85; }
 .kl-gap { display: block; }
 .kl-column { display: flex; flex-direction: column; min-height: 80px; }
 .kl-column > .kl-card + .kl-card { margin-top: -112%; }
 .kl-column > .kl-down + .kl-card, .kl-column > .kl-down + .kl-down { margin-top: -124%; }
 .kl-card.is-selected { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--yellow); z-index: 2; }
+/* Destinos válidos de la carta seleccionada: mismo resalte que "seleccionada" pero sin levantar la carta. */
+.kl-card.is-target, .kl-slot.is-target { box-shadow: 0 0 0 3px var(--success); z-index: 1; }
 @media (max-width: 520px) { .kl-top, .kl-columns { gap: 3px; } }
 
 /* Amigos */
