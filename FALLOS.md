@@ -54,7 +54,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Añade 2 interrupciones y 2 clics forzados antes de elegir juego en un modo pensado para abrir rápido en mesa física.  
 **Gravedad:** ALTA  
 **Recomendación:** Reducir a un único diálogo con acción directa `"Continuar como invitado"` (1 clic), o sustituir por un aviso no bloqueante en cabecera.  
-**Resultado esperado:** Acceso inmediato al catálogo reduciendo el abandono de usuarios invitados.
+**Resultado esperado:** Acceso inmediato al catálogo reduciendo el abandono de usuarios invitados.  
+**Estado (2026-12-10):** No se implementa, por decisión expresa del usuario. `"Seguir como invitado pide confirmación"` es una decisión confirmada en `AGENTS.md` (2026-12-07) y el usuario ha decidido mantenerla: "eso no se cambia". Se deja `LoginPrompt.tsx` sin modificar.
 
 ---
 
