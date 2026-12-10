@@ -208,8 +208,10 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 
 ### Hipótesis y oportunidades (pendientes de prueba en mesa móvil)
 
-- **HIP-001:** En mesas con 10–13 cartas (`Cinquillo`, `Corazones`, `Picas`, `Gin Rummy`), las manos ya ocupan dos filas en escritorio (`recording_7.mp4 00:23`, `recording_8.mp4 01:41`, `02:10`). **Hipótesis:** en móvil (`360–390 px`) pueden generar scroll constante entre mesa y mano; conviene validarlo en móvil real.
-- **HIP-002:** En `recording_10.mp4 (00:46)`, la barra superior de utilidades (`ES | EN | IT | EU`, Ajustes, Cuenta) en `390×844` queda muy pegada al título `Naipza`. **Oportunidad:** dar algo más de aire vertical bajo la barra superior.
+- **HIP-001:** En mesas con 10–13 cartas (`Cinquillo`, `Corazones`, `Picas`, `Gin Rummy`), las manos ya ocupan dos filas en escritorio (`recording_7.mp4 00:23`, `recording_8.mp4 01:41`, `02:10`). **Hipótesis:** en móvil (`360–390 px`) pueden generar scroll constante entre mesa y mano; conviene validarlo en móvil real.  
+  **Estado (2026-12-10):** Revisado por código, sin usar Chrome (decisión del usuario para esta ronda). Los 4 juegos comparten `.brisca-hand-cards` con `flex-wrap: wrap`: una mano de 10-13 cartas pasa a varias filas en vez de forzar scroll horizontal; no hay `overflow` que lo impida. No se encontró problema estructural, pero la confirmación visual en un móvil real queda pendiente de la revisión final del usuario.
+- **HIP-002:** En `recording_10.mp4 (00:46)`, la barra superior de utilidades (`ES | EN | IT | EU`, Ajustes, Cuenta) en `390×844` queda muy pegada al título `Naipza`. **Oportunidad:** dar algo más de aire vertical bajo la barra superior.  
+  **Estado (2026-12-10):** Confirmado por código y corregido. `.top-tools` no tenía `flex-wrap`: con 3 controles (idioma, ajustes, cuenta) en una pantalla estrecha podía desbordarse hacia los lados en vez de pasar a una segunda línea, a diferencia de `.subpage-bar`, que ya lo hacía en otras pantallas. Se añadió `flex-wrap: wrap; justify-content: flex-end`. Además, `.app-shell.mode-picker-shell` fijaba un `padding-top` de 76px por debajo de 520px de ancho, ignorando el alto real de la pantalla (en vez del `clamp(76px, 18vh, 200px)` habitual); en un móvil alto y estrecho como 390×844 eso daba menos aire justo donde más falta hacía. Ahora usa `clamp(76px, 12vh, 110px)`.
 
 ---
 

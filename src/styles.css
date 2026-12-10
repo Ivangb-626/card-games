@@ -108,7 +108,8 @@ a.mode-picker-card, a.game-selection-card, a.back-link { color: inherit; text-de
 .language-toggle button { min-width: 44px; min-height: 38px; padding: 0 10px; color: var(--muted); background: transparent; border: 0; border-radius: 999px; font: 600 12px 'DM Mono', monospace; letter-spacing: .08em; }
 .language-toggle button:hover { color: var(--ink); }
 .language-toggle button[aria-pressed="true"] { color: #17191f; background: var(--yellow); }
-.top-tools { display: flex; align-items: center; gap: 8px; }
+/* Si los 3 controles no caben en una línea (móvil estrecho), pasan a una segunda en vez de desbordarse fuera de la pantalla. */
+.top-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .settings-menu { position: relative; }
 .settings-button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; color: var(--muted); background: rgb(var(--surface-rgb) / .78); border: 1px solid var(--line); border-radius: 999px; transition: color .25s ease, transform .45s cubic-bezier(.22,1,.36,1); }
 .settings-button:hover, .settings-button[aria-expanded="true"] { color: var(--ink); }
@@ -454,7 +455,8 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 }
 @media (max-width: 520px) {
   .app-shell { padding: 0 16px; }
-  .app-shell.mode-picker-shell { padding: 76px 16px 16px; }
+  /* Con 3 controles (idioma, ajustes, cuenta) la barra superior puede ocupar 2 líneas en móvil estrecho: más aire que el mínimo fijo para no pegarse al título. */
+  .app-shell.mode-picker-shell { padding: clamp(76px, 12vh, 110px) 16px 16px; }
   .home-heading p { min-height: calc(3em * 1.55); }
   .mode-picker { grid-template-columns: 1fr; }
   .mode-picker-card { min-height: 120px; padding: 20px; }
