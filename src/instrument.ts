@@ -14,6 +14,12 @@ if (dsn) {
     // En desarrollo se muestrean todas las trazas para verlas; en producción, una de cada diez.
     tracesSampleRate: import.meta.env.DEV ? 1.0 : 0.1,
     tracePropagationTargets: [/^\//],
+    // Ruido de extensiones del navegador (bloqueadores de anuncios, gestores de contraseñas…), no de Naipza.
+    denyUrls: [/^chrome-extension:\/\//, /^moz-extension:\/\//, /^safari-extension:\/\//, /^extension:\/\//],
+    ignoreErrors: [
+      'ResizeObserver loop',
+      'Non-Error promise rejection captured',
+    ],
   })
 }
 
