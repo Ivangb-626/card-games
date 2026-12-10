@@ -1,6 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import type { PokerCard } from '../domain/pokerCards'
-import { CLAIM_DELAY_MS, type RatscrewEvent, type RatscrewPublicView, type SlapReason } from '../domain/ratscrew'
+import { CLAIM_DELAY_MS, slapReason, variantsOf, type RatscrewEvent, type RatscrewPublicView, type SlapReason } from '../domain/ratscrew'
 import { AmericanCardFace, americanCardName } from './AmericanCard'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -271,6 +271,11 @@ export function useRatscrewKeys(bindings: { play: string; slap: string; onPlay: 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+}
+
+/** Si ahora mismo hay una baza golpeable (dobles, sándwich u otra variante activa): el golpe debe ser la acción primaria solo en ese caso. */
+export function pileSlappable(view: Pick<RatscrewPublicView, 'pile' | 'variants'>): boolean {
+  return view.pile.length > 0 && slapReason(view.pile, variantsOf(view)) !== null
 }
 
 /** Cuánto falta (ms) para poder recoger el montón ganado en un desafío, según la hora de la última jugada. */

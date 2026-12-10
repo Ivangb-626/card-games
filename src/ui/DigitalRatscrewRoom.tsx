@@ -13,7 +13,7 @@ import {
 import type { Language } from './language'
 import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
-import { claimWaitMs, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+import { claimWaitMs, pileSlappable, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
 import { RoomReactions } from './RoomReactions'
 import { useKeepAwake, useSoundOnChange } from './gameEffects'
@@ -322,6 +322,7 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
     )
   }
 
+  const slappable = pileSlappable(view)
   const seats = view.players.map((player) => {
     const member = room.members.find((candidate) => candidate.id === player.id)
     return { id: player.id, name: member?.name ?? player.name, avatar: member?.avatar, color: member?.color, avatarUrl: member?.avatarUrl }
@@ -355,8 +356,8 @@ export function DigitalRatscrewRoom({ room, memberId, language, onLeave, onRoomC
         onSlapPile={playing && !out ? slap : undefined}
         controls={playing && (
           <div className="rs-player-controls">
-            <button className="button secondary rs-play" type="button" disabled={!myTurn || out} onClick={play}>{r.play}</button>
-            <button className="button primary rs-slap" type="button" disabled={out} onPointerDown={(event) => { event.preventDefault(); slap() }} onClick={(event) => { if (event.detail === 0) slap() }}>{r.slap}</button>
+            <button className={`button ${slappable ? 'secondary' : 'primary'} rs-play`} type="button" disabled={!myTurn || out} onClick={play}>{r.play}</button>
+            <button className={`button ${slappable ? 'primary' : 'secondary'} rs-slap`} type="button" disabled={out || view.pile.length === 0} onPointerDown={(event) => { event.preventDefault(); slap() }} onClick={(event) => { if (event.detail === 0) slap() }}>{r.slap}</button>
             <small className="rs-keys">{t.keys}</small>
           </div>
         )}

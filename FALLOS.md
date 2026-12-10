@@ -76,7 +76,8 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 **Impacto en el usuario:** Induce errores por jerarquía visual engañosa (viola prevención de errores, Nielsen #5).  
 **Gravedad:** ALTA  
 **Recomendación:** Dar estilo primario a `Poner carta` mientras no haya baza golpeable/esté vacío el montón, y atenuar o deshabilitar `¡Golpe!` cuando el montón esté vacío.  
-**Resultado esperado:** Desaparición de penalizaciones accidentales al inicio de ronda.
+**Resultado esperado:** Desaparición de penalizaciones accidentales al inicio de ronda.  
+**Estado (2026-12-10):** Corregido. `pileSlappable()` (`src/ui/RatscrewTable.tsx`) calcula si el montón tiene ahora una baza golpeable (dobles, sándwich u otra variante activa); `DigitalRatscrewRoom.tsx` y `RatscrewLocal.tsx` usan ese valor para decidir cuál botón es `primary` y cuál `secondary`, y `¡Golpe!` se deshabilita del todo cuando el montón está vacío (con la atenuación ya existente de `button:disabled`). Con baza golpeable, `¡Golpe!` sigue siendo la acción primaria, como antes.
 
 ---
 

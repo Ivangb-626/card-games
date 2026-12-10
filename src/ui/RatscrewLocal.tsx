@@ -12,7 +12,7 @@ import {
 } from '../domain/ratscrew'
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
-import { ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
+import { pileSlappable, ratscrewCopy, RatscrewTable, useRatscrewKeys } from './RatscrewTable'
 import { useKeepAwake, useSoundOnChange } from './gameEffects'
 import { ShareResultButton } from './ShareResultButton'
 import { VariantsPanel, VariantsSummary } from './VariantsPanel'
@@ -242,6 +242,7 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
   const seats = state.players.map((player) => ({ id: player.id, name: player.name }))
   const twoHumans = humans.length === 2
 
+  const slappable = pileSlappable(view)
   const controlsFor = (playerId: string, index: number) => {
     const out = state.eliminated.includes(playerId)
     const myTurn = state.phase === 'playing' && state.activePlayerId === playerId
@@ -249,8 +250,8 @@ export function RatscrewLocal({ language, defaultName, variantPresets, onVariant
     return (
       <div className={`rs-player-controls${twoHumans && index === 1 ? ' is-flipped' : ''}`} key={playerId}>
         {twoHumans && <p className="rs-controls-name">{name}</p>}
-        <button className="button secondary rs-play" type="button" disabled={!myTurn || out} onClick={playFor(playerId)}>{r.play}</button>
-        <button className="button primary rs-slap" type="button" disabled={out} onPointerDown={(event) => { event.preventDefault(); slapFor(playerId)() }} onClick={(event) => { if (event.detail === 0) slapFor(playerId)() }}>{r.slap}</button>
+        <button className={`button ${slappable ? 'secondary' : 'primary'} rs-play`} type="button" disabled={!myTurn || out} onClick={playFor(playerId)}>{r.play}</button>
+        <button className={`button ${slappable ? 'primary' : 'secondary'} rs-slap`} type="button" disabled={out || view.pile.length === 0} onPointerDown={(event) => { event.preventDefault(); slapFor(playerId)() }} onClick={(event) => { if (event.detail === 0) slapFor(playerId)() }}>{r.slap}</button>
         <small className="rs-keys">{r.keys(KEYS[index].play.toUpperCase(), KEYS[index].slap.toUpperCase())}</small>
       </div>
     )

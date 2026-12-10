@@ -1010,8 +1010,9 @@ button.dc-card:disabled { cursor: default; opacity: 1; }
 .rs-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 .rs-player-controls { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; width: min(100%, 420px); }
 .rs-player-controls .button { min-height: 64px; font-size: 16px; touch-action: manipulation; user-select: none; }
-.rs-slap { font-size: 22px !important; letter-spacing: .02em; }
-.rs-slap:active:not(:disabled) { transform: scale(.96); }
+/* El tamaño y el color siguen a quién es la acción primaria ahora mismo (poner carta o golpear), no a cuál botón es: así nunca se invita a golpear sin motivo. */
+.rs-player-controls .button.primary.rs-play, .rs-player-controls .button.primary.rs-slap { font-size: 22px !important; letter-spacing: .02em; }
+.rs-player-controls .button.primary.rs-slap:active:not(:disabled) { transform: scale(.96); }
 .rs-keys, .rs-controls-name { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
 .rs-controls-name { color: var(--ink); font-weight: 600; font-size: 14px; }
 /* Dos personas en la misma pantalla: la segunda juega desde el otro lado, con sus controles girados (en móvil y tableta). */
@@ -1123,10 +1124,10 @@ a.button.primary { color: #17191f; }
 
 /* Egyptian Ratscrew en el móvil: botones grandes, montón que se toca para golpear y animaciones de cada suceso */
 .rs-player-controls { grid-template-columns: 1fr; width: min(100%, 520px); gap: 12px; }
-.rs-player-controls .rs-play { min-height: 72px; font-size: 18px; }
-.rs-player-controls .rs-slap { min-height: 112px; font-size: 30px !important; border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .08s ease, box-shadow .08s ease; }
-.rs-player-controls .rs-slap:active:not(:disabled) { transform: translateY(4px) scale(.98); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
-@media (min-width: 700px) { .rs-player-controls { grid-template-columns: 1fr 1.4fr; } .rs-player-controls .rs-play { min-height: 112px; } }
+.rs-player-controls .button.secondary.rs-play, .rs-player-controls .button.secondary.rs-slap { min-height: 72px; font-size: 18px; }
+.rs-player-controls .button.primary.rs-play, .rs-player-controls .button.primary.rs-slap { min-height: 112px; font-size: 30px !important; border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .08s ease, box-shadow .08s ease; }
+.rs-player-controls .button.primary.rs-play:active:not(:disabled), .rs-player-controls .button.primary.rs-slap:active:not(:disabled) { transform: translateY(4px) scale(.98); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+@media (min-width: 700px) { .rs-player-controls { grid-template-columns: 1fr 1.4fr; } .rs-player-controls .button.secondary.rs-play, .rs-player-controls .button.secondary.rs-slap { min-height: 112px; font-size: 18px; } }
 .rs-pile.is-tappable { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; border-radius: 16px; }
 .rs-pile.is-tappable:focus-visible { outline: 3px solid var(--yellow); outline-offset: 6px; }
 .rs-pile.is-tappable:active { transform: scale(.96); }
