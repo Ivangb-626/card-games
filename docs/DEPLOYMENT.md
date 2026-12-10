@@ -75,6 +75,18 @@ Solo en caso de emergencia, sin pasar por GitHub: `npx vercel@latest deploy --pr
 
 La carpeta ya se enlazó con `npx vercel link --project card-games --scope ivangb-626s-projects`. Eso crea `.vercel/project.json` (ignorado por Git) con el `projectId` y el `orgId`, y añade un `VERCEL_OIDC_TOKEN` temporal a `.env.local`.
 
+## Monitorización de errores (Sentry)
+
+Decisión del 2026-12-09 (Fase 27): Sentry solo se activa si existe `VITE_SENTRY_DSN`; sin ella, la aplicación funciona igual y no manda nada. No se activan Session Replay ni el widget de comentarios.
+
+| Variable | Tipo | Dónde se configura | Para qué |
+|---|---|---|---|
+| `VITE_SENTRY_DSN` | Variable de entorno de Vercel (no secreta: va en el bundle) | Vercel → proyecto `card-games` → *Settings* → *Environment Variables*, entorno `Production` | Activa `Sentry.init` en `src/instrument.ts`. `vercel pull`/`vercel build` la recoge sola; no hace falta tocar el workflow. |
+| `SENTRY_AUTH_TOKEN` | Secreto de GitHub | *Settings* → *Environments* → `vercel-production` (o secretos del repositorio) | Con ella, `vite.config.ts` crea la versión en Sentry (`VITE_RELEASE`, el commit) y sube los source maps ocultos; sin ella, la build es la de siempre. |
+| `SENTRY_ORG` / `SENTRY_PROJECT` | Fijas en `deploy-vercel.yml` (`upvehu-tc` / `naipza-frontend`) | — | Identifican el proyecto de Sentry al subir los source maps. |
+
+Sin `VITE_SENTRY_DSN` configurada en Vercel, el resto de la fontanería (versión, source maps) está lista pero Sentry no recibe nada: hace falta crear el proyecto en sentry.io y poner su DSN en Vercel para que la monitorización quede activa de verdad.
+
 ## Dónde sacar cada dato
 
 | Dato | Dónde |
@@ -83,3 +95,4 @@ La carpeta ya se enlazó con `npx vercel link --project card-games --scope ivang
 | `VERCEL_PROJECT_ID` | Vercel → proyecto `card-games` → *Settings* → *General* → *Project ID*, o `.vercel/project.json`. |
 | `VERCEL_ORG_ID` | Vercel → ámbito `ivangb-626s-projects` → *Settings* → *General* → *Team ID*, o `.vercel/project.json`. |
 | Secretos de GitHub | https://github.com/Ivangb-626/card-games/settings/secrets/actions, o por entorno en *Settings* → *Environments* → `vercel-production`. |
+| DSN de Sentry | sentry.io → proyecto `naipza-frontend` (org `upvehu-tc`) → *Settings* → *Client Keys (DSN)*. |
