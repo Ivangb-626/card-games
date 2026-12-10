@@ -238,7 +238,7 @@ Las principales debilidades no están en el aspecto estético, sino en **consist
 1. Traducir los atributos `alt` de cartas en `Blackjack` usando el formateador común.
 2. Colapsar `"Cómo se juega"` por defecto en `Egyptian Ratscrew`.
 3. Cambiar `BARAJA INGLESA` a `BARAJA AMERICANA` en `/fisico`, `/digital` y `/dispositivo`.
-4. Corregir `"ciérrala"` por `"cierra"` en el aviso de turno de `Gin Rummy` (`recording_8.mp4 02:42`).
+4. Corregir `"ciérrala"` por `"cierra"` en el aviso de turno de `Gin Rummy` (`recording_8.mp4 02:42`). *Hecho (2026-12-10): `GinTable.tsx`, solo afectaba al español.*
 5. Reemplazar `—` por `0` (o placeholder) y rotular `−1`/`+1` en marcador de `Chinchón`.
 6. Mostrar ciegas iniciales reales (`10 / 20`) y ocultar botones admin sobre bots en `Póker`.
 7. Invertir jerarquía visual de `¡Golpe!` vs `Poner carta` cuando el montón está vacío en `Ratscrew`.
