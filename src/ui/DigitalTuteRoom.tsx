@@ -287,7 +287,7 @@ export function DigitalTuteRoom({ room, memberId, language, onLeave, onRoomChang
               <p className="room-status" role="status">{t.waitingHost}</p>
             )}
           </>
-        ) : <p role="status">{t.loading}</p>}
+        ) : <p className="loading-state" role="status">{t.loading}</p>}
         {notice && <p className="form-error" role="alert">{notice}</p>}
         <button className="button secondary dc-leave" type="button" onClick={onLeave}>{t.leave}</button>
       </div>

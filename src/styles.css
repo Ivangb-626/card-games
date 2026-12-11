@@ -224,6 +224,8 @@ h1 { max-width: 620px; margin-bottom: 24px; font-size: clamp(42px, 5.2vw, 78px);
 .extra-player-confirm .button { min-height: 44px; font-size: 13px; }
 .start-game { display: block; margin-top: 24px; }
 .form-error { margin: 16px 0 0; color: var(--coral); font-size: 13px; line-height: 1.45; }
+/* B-04: mismo lenguaje visual para todos los estados de carga de texto ("Cargando la mesa…", "Cargando la partida…"…). */
+.loading-state { color: var(--muted); font-size: 14px; }
 .form-error::before { content: '⚠ '; }
 .storage-message { margin: 0 0 18px; color: var(--coral); font-size: 12px; line-height: 1.5; }
 .storage-message.success { color: var(--success); }

@@ -15,7 +15,6 @@ import {
   rankLabel,
   type ChinchonCard,
   type JokerEnd,
-  type JokerPins,
   type MeldSlot,
   type SpanishSuit,
 } from '../domain/chinchon'
@@ -32,6 +31,7 @@ import {
 import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase, setMemberAutoPlayInSupabase } from '../infrastructure/supabase/roomRepository'
 import type { Language } from './language'
 import { HowToPlay } from './HowToPlay'
+import { useJokerPlacement } from './useJokerPlacement'
 import { PlayerAvatar } from './PlayerAvatar'
 import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, presenceStatusLabel, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
@@ -690,13 +690,8 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
-  const [jokerPins, setJokerPins] = useState<JokerPins>({})
-  /** Combinaciones que el jugador ha fijado a mano (ids de carta), por ejemplo 5-6-7 en lugar del trío de sietes. */
-  const [fixedMelds, setFixedMelds] = useState<string[][]>([])
-  /** Extremo de la escalera que ocupa cada comodín cuando puede ir por los dos (3-4 → 2 o 5). */
-  const [jokerEnds, setJokerEnds] = useState<Record<string, JokerEnd>>({})
-  /** Palo que representa cada comodín en un grupo con dos palos libres (4-4 → 4 de espadas o de bastos). */
-  const [jokerSuits, setJokerSuits] = useState<Record<string, SpanishSuit>>({})
+  const roundForJokers = snapshot?.view.scoreboard.round ?? 0
+  const { jokerPins, setJokerPins, fixedMelds, setFixedMelds, jokerEnds, setJokerEnd, jokerSuits, setJokerSuit } = useJokerPlacement(roundForJokers)
   const [dropTarget, setDropTarget] = useState<{ id: string; valid: boolean } | null>(null)
   const [, setDragTick] = useState(0)
   const drag = useRef<{ cardId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
@@ -818,14 +813,6 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     const timer = window.setTimeout(() => setLastDraw(null), DRAW_NOTICE_MS)
     return () => window.clearTimeout(timer)
   }, [lastDraw?.key])
-  const round = view?.scoreboard.round ?? 0
-  // Los comodines colocados a mano solo valen para la ronda en curso.
-  useEffect(() => {
-    setJokerPins({})
-    setJokerEnds({})
-    setJokerSuits({})
-    setFixedMelds([])
-  }, [round])
   const activeNow = view?.phase === 'playing' ? view.activePlayerId : null
   useEffect(() => { lastActive.current = activeNow })
   const names = useMemo(() => Object.fromEntries(room.members.map((member) => [member.id, member.name])), [room.members])
@@ -900,7 +887,7 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     return (
       <div className="digital-room-panel" ref={tableRef}>
         <p className="eyebrow">{tableLabel ? `Chinchón · ${tableLabel}` : '02 · Chinchón'}</p>
-        {room.status === 'waiting' ? lobby : <p role="status">{t.loading}</p>}
+        {room.status === 'waiting' ? lobby : <p className="loading-state" role="status">{t.loading}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button secondary dc-leave" type="button" onClick={onLeave}>{localSource ? t.leaveLocal : t.leave}</button>
       </div>
@@ -1005,13 +992,11 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
     ? (['low', 'high'] as const).map((end) => ({ end, rank: jokerRankForEnd(selectedJokerMeld, end) }))
     : []
   const currentEnd = selectedJoker ? jokerEnds[selectedJoker.id] ?? 'low' : 'low'
-  const setJokerEnd = (jokerId: string, end: JokerEnd) => setJokerEnds((current) => ({ ...current, [jokerId]: end }))
   const groupRank = selectedJokerMeld?.find((card) => !isJoker(card))?.rank ?? 0
   const jokerSuitChoices = selectedJoker && selectedJokerMeld && jokerSuitOptions(selectedJokerMeld).length > 1 ? jokerSuitOptions(selectedJokerMeld) : []
   const currentSuit = selectedJoker
     ? jokerSuitChoices.find((suit) => suit === jokerSuits[selectedJoker.id]) ?? jokerSuitChoices[0]
     : undefined
-  const setJokerSuit = (jokerId: string, suit: SpanishSuit) => setJokerSuits((current) => ({ ...current, [jokerId]: suit }))
   /** Ata el comodín a una combinación concreta y recuerda con qué carta va, para cerrar con ella. */
   const placeJoker = (jokerId: string, meld: ChinchonCard[] | null) => {
     if (meld) tieMeld(meld)

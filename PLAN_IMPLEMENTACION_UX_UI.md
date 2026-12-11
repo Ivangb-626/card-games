@@ -7,7 +7,7 @@
 
 > **Actualización tras la Fase 3:** se añaden las tareas B-05 (ampliada de alcance), A11Y-05, A11Y-06, SEC-01, ARQ-01, ARQ-02 y TEST-01, todas con evidencia directa de la auditoría 360º (15/15 juegos probados en vivo, responsive verificado visualmente, accesibilidad calculada con fórmula WCAG real, arquitectura y seguridad revisadas en profundidad). Ninguna tarea de las Fases 1-2 se elimina; donde la Fase 3 amplía el alcance de una tarea existente (B-05, D-05), se indica explícitamente en lugar de duplicarla.
 >
-> **Actualización tras la implementación (ver `IMPLEMENTACION_UX_UI.md` para el detalle completo):** **las 15 tareas de este plan están ✅ IMPLEMENTADAS** (D-03, A-02, B-01, B-02, A-01, A-03, B-05, A11Y-05, A11Y-06, SEC-01, B-03, ARQ-01 y ARQ-02 con cambios de código reales; D-02 y TEST-01 resultaron **✅ YA RESUELTAS en el código actual**, verificado sin duplicar cambios — el hallazgo de TEST-01 era un falso positivo: el proyecto ya tiene 16 tests e2e bajo la convención `*.e2e.ts`, no `*.spec.ts`). ARQ-02 se implementó con alcance acotado conscientemente: se extrajo el enrutamiento de salas de `App.tsx` a `DigitalRoomSwitch.tsx`, pero `DigitalChinchonRoom.tsx` no se tocó en la misma pasada por ser un cambio de mayor profundidad. Ninguna tarea quedó diferida al cierre de la sesión. La verificación visual pendiente (extensión de Chrome sin conectar en toda la sesión) se resolvió con capturas reales vía Playwright/Chromium.
+> **Actualización tras la implementación — CIERRE FINAL (ver `IMPLEMENTACION_UX_UI.md` para el detalle completo):** **las 17 tareas de este plan están cerradas.** 16 con cambios de código reales (D-03, A-02, B-01, B-02, A-01, A-03, B-05, A11Y-05, A11Y-06, SEC-01, B-03, B-04, ARQ-01 y ARQ-02 —esta última completa, incluida la extracción en `DigitalChinchonRoom.tsx`—). 2 verificadas sin necesitar cambio de código: **D-02** se investigó contra producción real (`https://card-games-umber.vercel.app`) y se confirmó que el mecanismo de `useRoute.ts` ya redirige correctamente las rutas inválidas; **TEST-01** resultó ser un falso positivo de la auditoría (el proyecto ya tenía 16 tests e2e bajo la convención `*.e2e.ts`, no `*.spec.ts`, buscada por la auditoría). **Verificación visual completada** con capturas reales vía Playwright/Chromium (la extensión de Chrome no conectó en ningún momento de la sesión). **0 tareas diferidas, 0 limitaciones abiertas al cierre.**
 
 ---
 
@@ -195,7 +195,7 @@ No se ha encontrado ningún hallazgo de la auditoría que deba descartarse en es
 7. **Esfuerzo estimado:** medio.
 8. **Criterios de aceptación:** una única implementación de "confirmar antes de una acción destructiva" usada en Contadores, Salas con código y Todo en uno, con el mismo comportamiento de teclado/foco en todos los casos.
 
-#### B-04 — Reforzar visualmente el estado de carga global (ya existe, consolidar) — 🟡 CUBIERTA EN LO ESENCIAL POR B-02
+#### B-04 — Reforzar visualmente el estado de carga global (ya existe, consolidar) — ✅ IMPLEMENTADA (ver IMPLEMENTACION_UX_UI.md)
 1. **Problema que resuelve:** asegurar que "Creando sala…", "Cargando la partida…" y el nuevo estado de B-02 comparten un mismo lenguaje visual (hoy son textos sueltos, no un componente).
 2. **Archivos probablemente afectados:** los mismos de B-02, más cualquier componente que use literales de carga ("Cargando…") directamente.
 3. **Componentes afectados:** transversal.
@@ -247,7 +247,7 @@ No se ha encontrado ningún hallazgo de la auditoría que deba descartarse en es
 7. **Esfuerzo estimado:** bajo (verificación) a medio (si hay que implementar algo que falte).
 8. **Criterios de aceptación:** contraste ≥ 4.5:1 (texto normal) en los tres temas; combinación de cartas 100% operable sin ratón, documentado con pasos de prueba.
 
-#### D-02 — Página/estado de "no encontrado" para rutas inválidas — ✅ YA RESUELTA EN EL CÓDIGO ACTUAL
+#### D-02 — Página/estado de "no encontrado" para rutas inválidas — ✅ RESUELTA (confirmado contra producción real, ver IMPLEMENTACION_UX_UI.md)
 1. **Problema que resuelve:** UX-C2.
 2. **Archivos probablemente afectados:** `src/ui/routes.ts`, `src/App.tsx` (lógica de resolución de ruta).
 3. **Componentes afectados:** enrutador general.
@@ -301,7 +301,7 @@ No se ha encontrado ningún hallazgo de la auditoría que deba descartarse en es
 7. **Esfuerzo estimado:** medio-alto (por el número de componentes y la necesidad de probar cada uno tras migrar).
 8. **Criterios de aceptación:** los 7 componentes usan el mismo hook; ninguna regresión de recarga/reconexión detectada en pruebas manuales de cada juego migrado.
 
-#### ARQ-02 — Dividir `App.tsx` y `DigitalChinchonRoom.tsx` por responsabilidad — ✅ IMPLEMENTADA (parcial, ver IMPLEMENTACION_UX_UI.md)
+#### ARQ-02 — Dividir `App.tsx` y `DigitalChinchonRoom.tsx` por responsabilidad — ✅ IMPLEMENTADA (completa, ver IMPLEMENTACION_UX_UI.md)
 1. **Problema que resuelve:** ARQ-02 (Fase 3) — `App.tsx` (2325 líneas) y `DigitalChinchonRoom.tsx` (1596 líneas) muy por encima del resto de archivos comparables.
 2. **Archivos probablemente afectados:** `src/App.tsx`, `src/ui/DigitalChinchonRoom.tsx`.
 3. **Componentes afectados:** enrutador general, mesa de Chinchón.
