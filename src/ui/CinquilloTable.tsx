@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { SpanishSuit } from '../domain/chinchon'
 import { CINQUILLO_SUITS, legalCinquilloCards, lineCards, type CinquilloCard, type CinquilloPublicView } from '../domain/cinquillo'
 import { briscaSuitName } from './BriscaTable'
@@ -30,6 +30,7 @@ export const cinquilloCopy = {
     left: (name: string, cards: number, total: number) => `${name}: +${cards} (total ${total})`,
     nextHand: 'Siguiente mano',
     winner: (name: string) => `¡${name} gana la partida!`,
+    invalidPlay: 'Esa carta no se puede poner: su fila todavía está cerrada (hace falta el 5 de ese palo) o no continúa ninguno de los dos extremos abiertos.',
   },
   en: {
     title: 'Cinquillo',
@@ -52,6 +53,7 @@ export const cinquilloCopy = {
     left: (name: string, cards: number, total: number) => `${name}: +${cards} (total ${total})`,
     nextHand: 'Next hand',
     winner: (name: string) => `${name} wins the match!`,
+    invalidPlay: 'That card cannot be placed: its row is still closed (it needs the 5 of that suit) or it does not continue either open end.',
   },
   it: {
     title: 'Cinquillo',
@@ -74,6 +76,7 @@ export const cinquilloCopy = {
     left: (name: string, cards: number, total: number) => `${name}: +${cards} (totale ${total})`,
     nextHand: 'Mano successiva',
     winner: (name: string) => `${name} vince la partita!`,
+    invalidPlay: 'Quella carta non si può mettere: la sua fila è ancora chiusa (serve il 5 di quel seme) o non continua nessuno dei due estremi aperti.',
   },
   eu: {
     title: 'Cinquillo',
@@ -96,6 +99,7 @@ export const cinquilloCopy = {
     left: (name: string, cards: number, total: number) => `${name}: +${cards} (guztira ${total})`,
     nextHand: 'Hurrengo eskua',
     winner: (name: string) => `${name}(e)k irabazi du partida!`,
+    invalidPlay: 'Karta hori ezin da jarri: bere lerroa itxita dago oraindik (palu horretako 5a behar da) edo ez du irekitako bi muturretako bat ere jarraitzen.',
   },
 } as const
 
@@ -117,6 +121,8 @@ type Props = {
 /** Mesa del Cinquillo: puntos, las cuatro líneas de palos, la última jugada y las cartas de quien mira. */
 export function CinquilloTable({ view, hand, meId, language, pending = false, countdown = null, onPlay, onPass, onNextHand, label, actions, top }: Props) {
   const t = cinquilloCopy[language]
+  const [reason, setReason] = useState<string | null>(null)
+  useEffect(() => { setReason(null) }, [view.activePlayerId, view.table])
   const nameOf = (id: string) => view.seats.find((seat) => seat.id === id)?.name ?? '?'
   const myTurn = view.phase === 'playing' && view.activePlayerId === meId
   const legal = new Set(legalCinquilloCards(hand, view.table).map((card) => card.id))
@@ -182,14 +188,15 @@ export function CinquilloTable({ view, hand, meId, language, pending = false, co
                 key={card.id}
                 className={`dc-card suit-${card.suit}${myTurn && !legal.has(card.id) ? ' is-muted' : ''}`}
                 type="button"
-                disabled={!myTurn || !legal.has(card.id) || pending}
+                disabled={!myTurn || pending}
                 aria-label={cardName(card, language)}
-                onClick={() => onPlay(card.id)}
+                onClick={() => { if (!legal.has(card.id)) { setReason(t.invalidPlay); return } setReason(null); onPlay(card.id) }}
               >
                 <SpanishCardFace card={card} />
               </button>
             ))}
           </div>
+          {reason && <p className="dc-hint" role="status">{reason}</p>}
           {myTurn && legal.size === 0 && <button className="button primary" type="button" disabled={pending} onClick={onPass}>{t.pass}</button>}
         </section>
       )}

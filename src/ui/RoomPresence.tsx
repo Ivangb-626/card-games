@@ -124,6 +124,19 @@ export const presenceCopy = {
   },
 } as const
 
+/** Texto del estado de conexión, para quien no puede percibir el punto de color (`.connection-dot`). */
+const connectionStatusCopy = {
+  es: { connected: 'Conectado', reconnecting: 'Reconectando', absent: 'Ausente', paused: 'En pausa' },
+  en: { connected: 'Connected', reconnecting: 'Reconnecting', absent: 'Away', paused: 'Paused' },
+  it: { connected: 'Connesso', reconnecting: 'Riconnessione', absent: 'Assente', paused: 'In pausa' },
+  eu: { connected: 'Konektatuta', reconnecting: 'Berriro konektatzen', absent: 'Kanpoan', paused: 'Etenda' },
+} as const
+
+/** Equivalente en texto del color de `.connection-dot`, para lectores de pantalla (A11Y-NEW-1). */
+export function presenceStatusLabel(connection: RoomMember['connection'], language: Language): string {
+  return connectionStatusCopy[language][connection]
+}
+
 /** Mientras se está en una sala, avisa al servidor cada 10 s y al volver a la pestaña. */
 export function useRoomHeartbeat(roomId: string | null) {
   useEffect(() => {

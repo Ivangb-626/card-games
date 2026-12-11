@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { SIETE_MAX_PLAYERS, SIETE_MIN_PLAYERS } from '../domain/sieteYMedio'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
-import { loadSieteSnapshot, sendSieteAction, type SieteGameAction, type SieteSnapshot } from '../infrastructure/supabase/sieteGameRepository'
-import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import { loadSieteSnapshot, sendSieteAction, type SieteGameAction } from '../infrastructure/supabase/sieteGameRepository'
 import {
   addBotInSupabase,
   expelMemberInSupabase,
@@ -15,10 +14,11 @@ import { turnNotice, useKeepAwake, useSoundOnChange, useTurnAlert } from './game
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
-import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, presenceStatusLabel, ShareRoomLink } from './RoomPresence'
 import { RoomReactions } from './RoomReactions'
 import { ShareResultButton } from './ShareResultButton'
 import { useTurnCountdown } from './TurnCountdown'
+import { useGameSync } from './useGameSync'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -34,7 +34,7 @@ const copy = {
     host: 'Anfitrión',
     you: 'Tú',
     bot: 'Bot',
-    addBot: 'Añadir bot',
+    addBot: 'Añadir bot', addingBot: 'Añadiendo…',
     removeBot: (name: string) => `Quitar a ${name}`,
     botHint: 'Los bots juegan con las mismas reglas y sin ver las cartas de nadie.',
     start: 'Empezar partida',
@@ -62,7 +62,7 @@ const copy = {
     host: 'Host',
     you: 'You',
     bot: 'Bot',
-    addBot: 'Add bot',
+    addBot: 'Add bot', addingBot: 'Adding…',
     removeBot: (name: string) => `Remove ${name}`,
     botHint: 'Bots play by the same rules without seeing anyone’s cards.',
     start: 'Start game',
@@ -90,7 +90,7 @@ const copy = {
     host: 'Host',
     you: 'Tu',
     bot: 'Bot',
-    addBot: 'Aggiungi bot',
+    addBot: 'Aggiungi bot', addingBot: 'Aggiunta…',
     removeBot: (name: string) => `Togli ${name}`,
     botHint: 'I bot giocano con le stesse regole e senza vedere le carte di nessuno.',
     start: 'Inizia la partita',
@@ -118,7 +118,7 @@ const copy = {
     host: 'Antolatzailea',
     you: 'Zu',
     bot: 'Bota',
-    addBot: 'Gehitu bota',
+    addBot: 'Gehitu bota', addingBot: 'Gehitzen…',
     removeBot: (name: string) => `Kendu ${name}`,
     botHint: 'Botek arau berberekin jokatzen dute, inoren kartak ikusi gabe.',
     start: 'Hasi partida',
@@ -159,27 +159,14 @@ export function DigitalSieteRoom({ room, memberId, language, onLeave, onRoomChan
   const t = copy[language]
   const b = sieteCopy[language]
   const p = presenceCopy[language]
-  const [snapshot, setSnapshot] = useState<SieteSnapshot | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const isHost = memberId !== null && memberId === room.hostMemberId
   // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo.
   const { variants, setVariants, roomVariants } = useRoomVariants('sieteymedio', room, isHost, false, variantPresets, onRoomChange)
 
-  const reload = useCallback(async () => {
-    const next = await loadSieteSnapshot(room.id, memberId)
-    if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
-  }, [room.id, memberId])
-
-  useEffect(() => {
-    void reload()
-    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
-    const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
-    return () => {
-      unsubscribe?.()
-      window.clearInterval(interval)
-    }
-  }, [reload, room.id, room.status])
+  const load = useCallback(() => loadSieteSnapshot(room.id, memberId), [room.id, memberId])
+  const { snapshot, setSnapshot, reload } = useGameSync(room.id, room.status, load, GAME_REFRESH_MS)
 
   const send = async (action: SieteGameAction, quiet = false) => {
     setPending(!quiet)
@@ -231,10 +218,20 @@ export function DigitalSieteRoom({ room, memberId, language, onLeave, onRoomChan
             <h1>{t.room(room.code)}</h1>
             <p>{t.shareCode}</p>
             <ShareRoomLink code={room.code} language={language} />
+            <HowToPlay game="sieteymedio" language={language} />
+            {isHost ? (
+              <VariantsPanel game="sieteymedio" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
+            ) : (
+              <>
+                <VariantsSummary game="sieteymedio" variants={roomVariants} language={language} />
+                <HostChoosesRules language={language} />
+              </>
+            )}
             <div className="room-members" aria-label={t.players}>
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
+                  <span className="sr-only">{presenceStatusLabel(member.connection, language)}</span>
                   <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{t.host}</span>}
                   {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
@@ -256,24 +253,16 @@ export function DigitalSieteRoom({ room, memberId, language, onLeave, onRoomChan
             </div>
             {isHost && room.members.length < SIETE_MAX_PLAYERS && (
               <div className="room-bots">
-                <button className="button secondary" type="button" disabled={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
-                  <span aria-hidden="true">+</span> {t.addBot}
+                <button className="button secondary" type="button" disabled={pending} aria-busy={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
+                  <span aria-hidden="true">+</span> {pending ? t.addingBot : t.addBot}
                 </button>
                 <p className="dc-hint">{t.botHint}</p>
               </div>
             )}
-            <HowToPlay game="sieteymedio" language={language} />
             {isHost ? (
-              <>
-                <VariantsPanel game="sieteymedio" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
-                <button className="button primary" type="button" disabled={pending || room.members.length < SIETE_MIN_PLAYERS} onClick={() => void send({ type: 'start-game', variants })}>{t.start}</button>
-              </>
+              <button className="button primary" type="button" disabled={pending || room.members.length < SIETE_MIN_PLAYERS} onClick={() => void send({ type: 'start-game', variants })}>{t.start}</button>
             ) : (
-              <>
-                <VariantsSummary game="sieteymedio" variants={roomVariants} language={language} />
-                <HostChoosesRules language={language} />
-                <p className="room-status" role="status">{t.waitingHost}</p>
-              </>
+              <p className="room-status" role="status">{t.waitingHost}</p>
             )}
           </>
         ) : <p role="status">{t.loading}</p>}

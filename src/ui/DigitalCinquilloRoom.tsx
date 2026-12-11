@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CINQUILLO_MAX_PLAYERS, CINQUILLO_MIN_PLAYERS } from '../domain/cinquillo'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
-import { loadCinquilloSnapshot, sendCinquilloAction, type CinquilloGameAction, type CinquilloSnapshot } from '../infrastructure/supabase/cinquilloGameRepository'
-import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import { loadCinquilloSnapshot, sendCinquilloAction, type CinquilloGameAction } from '../infrastructure/supabase/cinquilloGameRepository'
 import {
   addBotInSupabase,
   expelMemberInSupabase,
@@ -15,10 +14,11 @@ import { turnNotice, useKeepAwake, useSoundOnChange, useTurnAlert } from './game
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
-import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, presenceStatusLabel, ShareRoomLink } from './RoomPresence'
 import { RoomReactions } from './RoomReactions'
 import { ShareResultButton } from './ShareResultButton'
 import { useTurnCountdown } from './TurnCountdown'
+import { useGameSync } from './useGameSync'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -34,7 +34,7 @@ const copy = {
     host: 'Anfitrión',
     you: 'Tú',
     bot: 'Bot',
-    addBot: 'Añadir bot',
+    addBot: 'Añadir bot', addingBot: 'Añadiendo…',
     removeBot: (name: string) => `Quitar a ${name}`,
     botHint: 'Los bots juegan con las mismas reglas y sin ver las cartas de nadie.',
     needPlayers: 'Hacen falta al menos 3 jugadores (pueden ser bots).',
@@ -64,7 +64,7 @@ const copy = {
     host: 'Host',
     you: 'You',
     bot: 'Bot',
-    addBot: 'Add bot',
+    addBot: 'Add bot', addingBot: 'Adding…',
     removeBot: (name: string) => `Remove ${name}`,
     botHint: 'Bots play by the same rules without seeing anyone’s cards.',
     needPlayers: 'At least 3 players are needed (bots count).',
@@ -94,7 +94,7 @@ const copy = {
     host: 'Host',
     you: 'Tu',
     bot: 'Bot',
-    addBot: 'Aggiungi bot',
+    addBot: 'Aggiungi bot', addingBot: 'Aggiunta…',
     removeBot: (name: string) => `Togli ${name}`,
     botHint: 'I bot giocano con le stesse regole e senza vedere le carte di nessuno.',
     needPlayers: 'Servono almeno 3 giocatori (i bot contano).',
@@ -124,7 +124,7 @@ const copy = {
     host: 'Antolatzailea',
     you: 'Zu',
     bot: 'Bota',
-    addBot: 'Gehitu bota',
+    addBot: 'Gehitu bota', addingBot: 'Gehitzen…',
     removeBot: (name: string) => `Kendu ${name}`,
     botHint: 'Botek arau berberekin jokatzen dute, inoren kartak ikusi gabe.',
     needPlayers: 'Gutxienez 3 jokalari behar dira (botak ere kontatzen dira).',
@@ -167,27 +167,14 @@ export function DigitalCinquilloRoom({ room, memberId, language, onLeave, onRoom
   const t = copy[language]
   const b = cinquilloCopy[language]
   const p = presenceCopy[language]
-  const [snapshot, setSnapshot] = useState<CinquilloSnapshot | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const isHost = memberId !== null && memberId === room.hostMemberId
   // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo.
   const { variants, setVariants, roomVariants } = useRoomVariants('cinquillo', room, isHost, false, variantPresets, onRoomChange)
 
-  const reload = useCallback(async () => {
-    const next = await loadCinquilloSnapshot(room.id, memberId)
-    if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
-  }, [room.id, memberId])
-
-  useEffect(() => {
-    void reload()
-    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
-    const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
-    return () => {
-      unsubscribe?.()
-      window.clearInterval(interval)
-    }
-  }, [reload, room.id, room.status])
+  const load = useCallback(() => loadCinquilloSnapshot(room.id, memberId), [room.id, memberId])
+  const { snapshot, setSnapshot, reload } = useGameSync(room.id, room.status, load, GAME_REFRESH_MS)
 
   const send = async (action: CinquilloGameAction, quiet = false) => {
     setPending(!quiet)
@@ -239,10 +226,20 @@ export function DigitalCinquilloRoom({ room, memberId, language, onLeave, onRoom
             <h1>{t.room(room.code)}</h1>
             <p>{t.shareCode}</p>
             <ShareRoomLink code={room.code} language={language} />
+            <HowToPlay game="cinquillo" language={language} />
+            {isHost ? (
+              <VariantsPanel game="cinquillo" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
+            ) : (
+              <>
+                <VariantsSummary game="cinquillo" variants={roomVariants} language={language} />
+                <HostChoosesRules language={language} />
+              </>
+            )}
             <div className="room-members" aria-label={t.players}>
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
+                  <span className="sr-only">{presenceStatusLabel(member.connection, language)}</span>
                   <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{t.host}</span>}
                   {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
@@ -264,23 +261,19 @@ export function DigitalCinquilloRoom({ room, memberId, language, onLeave, onRoom
             </div>
             {isHost && room.members.length < CINQUILLO_MAX_PLAYERS && (
               <div className="room-bots">
-                <button className="button secondary" type="button" disabled={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
-                  <span aria-hidden="true">+</span> {t.addBot}
+                <button className="button secondary" type="button" disabled={pending} aria-busy={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
+                  <span aria-hidden="true">+</span> {pending ? t.addingBot : t.addBot}
                 </button>
                 <p className="dc-hint">{t.botHint}</p>
               </div>
             )}
-            <HowToPlay game="cinquillo" language={language} />
             {isHost ? (
               <>
-                <VariantsPanel game="cinquillo" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
                 {room.members.length < CINQUILLO_MIN_PLAYERS && <p className="dc-hint">{t.needPlayers}</p>}
                 <button className="button primary" type="button" disabled={pending || room.members.length < CINQUILLO_MIN_PLAYERS} onClick={() => void send({ type: 'start-game', variants })}>{t.start}</button>
               </>
             ) : (
               <>
-                <VariantsSummary game="cinquillo" variants={roomVariants} language={language} />
-                <HostChoosesRules language={language} />
                 <p className="room-status" role="status">{t.waitingHost}</p>
               </>
             )}

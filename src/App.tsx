@@ -31,15 +31,7 @@ import { createGuestIdentity } from './domain/identity'
 import type { DigitalRoom } from './domain/room'
 import { loadGuestIdentity, saveGuestIdentity } from './infrastructure/storage/guestIdentityStorage'
 import { clearSavedDigitalRoom, loadSavedDigitalRoom, saveDigitalRoom } from './infrastructure/storage/digitalRoomStorage'
-import { DigitalChinchonRoom } from './ui/DigitalChinchonRoom'
-import { DigitalPokerRoom } from './ui/DigitalPokerRoom'
-import { DigitalRatscrewRoom } from './ui/DigitalRatscrewRoom'
-import { DigitalBriscaRoom } from './ui/DigitalBriscaRoom'
-import { DigitalEscobaRoom } from './ui/DigitalEscobaRoom'
-import { DigitalTuteRoom } from './ui/DigitalTuteRoom'
-import { DigitalCinquilloRoom } from './ui/DigitalCinquilloRoom'
-import { DigitalSieteRoom } from './ui/DigitalSieteRoom'
-import { DigitalBlackjackRoom } from './ui/DigitalBlackjackRoom'
+import { DigitalRoomSwitch } from './ui/DigitalRoomSwitch'
 import { RatscrewLocal } from './ui/RatscrewLocal'
 import { LocalBrisca } from './ui/LocalBrisca'
 import { BriscaCounter } from './ui/BriscaCounter'
@@ -56,20 +48,14 @@ import { BlackjackCounter } from './ui/BlackjackCounter'
 import { LocalKlondike } from './ui/LocalKlondike'
 import { KlondikeCounter } from './ui/KlondikeCounter'
 import { LocalMus } from './ui/LocalMus'
-import { DigitalMusRoom } from './ui/DigitalMusRoom'
-import { DigitalKlondikeRoom } from './ui/DigitalKlondikeRoom'
 import { LocalGin } from './ui/LocalGin'
 import { GinCounter } from './ui/GinCounter'
-import { DigitalGinRoom } from './ui/DigitalGinRoom'
 import { LocalSpades } from './ui/LocalSpades'
 import { SpadesCounter } from './ui/SpadesCounter'
-import { DigitalSpadesRoom } from './ui/DigitalSpadesRoom'
 import { LocalHearts } from './ui/LocalHearts'
 import { HeartsCounter } from './ui/HeartsCounter'
-import { DigitalHeartsRoom } from './ui/DigitalHeartsRoom'
 import { LocalOcho } from './ui/LocalOcho'
 import { OchoCounter } from './ui/OchoCounter'
-import { DigitalOchoRoom } from './ui/DigitalOchoRoom'
 import { MusCounter } from './ui/MusCounter'
 import { LocalChinchon } from './ui/LocalChinchon'
 import { LocalPoker } from './ui/LocalPoker'
@@ -96,7 +82,7 @@ import { useOnline } from './ui/useOnline'
 import { AccountButton } from './ui/AccountButton'
 import { AccountPage } from './ui/AccountPage'
 import { useAccount } from './ui/useAccount'
-import { useRoomHeartbeat } from './ui/RoomPresence'
+import { ConfirmButton, useRoomHeartbeat } from './ui/RoomPresence'
 import { routePath, type Route } from './ui/routes'
 import { useRoute } from './ui/useRoute'
 
@@ -245,6 +231,10 @@ const copy = {
     pokerTitle: 'Póker',
     cups: 'Copas',
     spades: 'Espadas',
+    resumeTitle: 'Tienes una partida sin terminar',
+    resumeText: 'Hay un marcador de Chinchón guardado en este dispositivo. ¿Quieres continuarlo o empezar uno nuevo?',
+    resumeContinue: 'Continuar',
+    resumeNewGame: 'Empezar una nueva',
     setupTitle: 'Configura la partida',
     setupIntro: 'Añade de 2 a 4 jugadores para crear sus contadores de puntuación. Si queréis, podéis llegar hasta 6.',
     playerName: (number: number) => `Nombre del jugador ${number}`,
@@ -436,6 +426,10 @@ const copy = {
     pokerTitle: 'Poker',
     cups: 'Cups',
     spades: 'Spades',
+    resumeTitle: 'You have an unfinished game',
+    resumeText: 'There is a saved Chinchón scoreboard on this device. Do you want to continue it or start a new one?',
+    resumeContinue: 'Continue',
+    resumeNewGame: 'Start a new one',
     setupTitle: 'Set up the game',
     setupIntro: 'Add 2 to 4 players to create their score counters. You can go up to 6 if you like.',
     playerName: (number: number) => `Player ${number} name`,
@@ -627,6 +621,10 @@ const copy = {
     pokerTitle: 'Poker',
     cups: 'Coppe',
     spades: 'Picche',
+    resumeTitle: 'Hai una partita non finita',
+    resumeText: 'C’è un tabellone di Chinchón salvato su questo dispositivo. Vuoi continuarlo o iniziarne uno nuovo?',
+    resumeContinue: 'Continua',
+    resumeNewGame: 'Inizia una nuova',
     setupTitle: 'Prepara la partita',
     setupIntro: 'Aggiungi da 2 a 4 giocatori per creare i loro segnapunti. Se volete, potete arrivare a 6.',
     playerName: (number: number) => `Nome del giocatore ${number}`,
@@ -818,6 +816,10 @@ const copy = {
     pokerTitle: 'Pokerra',
     cups: 'Kopak',
     spades: 'Pikak',
+    resumeTitle: 'Amaitu gabeko partida bat duzu',
+    resumeText: 'Gailu honetan gordeta dago Chinchón markagailu bat. Jarraitu nahi duzu edo berri bat hasi?',
+    resumeContinue: 'Jarraitu',
+    resumeNewGame: 'Hasi berri bat',
     setupTitle: 'Prestatu partida',
     setupIntro: 'Gehitu 2tik 4ra jokalari beren kontagailuak sortzeko. Nahi baduzue, 6ra arte irits zaitezkete.',
     playerName: (number: number) => `${number}. jokalariaren izena`,
@@ -925,12 +927,13 @@ function App() {
   const mainRef = useRef<HTMLElement>(null)
   const [playerNames, setPlayerNames] = useState(['', ''])
   const [physicalGame, setPhysicalGame] = useState<PhysicalGame | null>(null)
+  // A-01: si al cargar hay una partida guardada en curso, se avisa antes de mostrar el marcador en vez de reanudarla en silencio.
+  const [resumePending, setResumePending] = useState(false)
   const [setupError, setSetupError] = useState<SetupError | null>(null)
   const [scoreError, setScoreError] = useState<PhysicalGameError | null>(null)
   const [roundScoreDrafts, setRoundScoreDrafts] = useState<Record<string, string>>({})
   const [quickEditLocks, setQuickEditLocks] = useState<Record<string, string>>({})
   const [pendingRoundEdit, setPendingRoundEdit] = useState<PendingRoundEdit | null>(null)
-  const [confirmingEndGame, setConfirmingEndGame] = useState(false)
   const [confirmingExtraPlayer, setConfirmingExtraPlayer] = useState(false)
   /** Deslizamiento en curso sobre el recuadro de un jugador: los pasos se aplican una vez por fotograma. */
   const scoreSwipe = useRef<{ playerId: string; lastY: number; travelled: number; carry: number; pending: number; frame: number | null } | null>(null)
@@ -1063,6 +1066,7 @@ function App() {
     const result = loadPhysicalGame()
     if (result.ok) {
       setPhysicalGame(result.game)
+      if (result.game && !isGameFinished(result.game)) setResumePending(true)
       setStorageStatus('ready')
     } else {
       setStorageStatus(result.error)
@@ -1274,7 +1278,6 @@ function App() {
     if (!physicalGame) return
     if (!applyGameAction(physicalGame, { type: 'start-next-round' })) return
     resetRoundEditing()
-    setConfirmingEndGame(false)
   }
 
   const rejoinPhysicalPlayer = (playerId: string) => {
@@ -1288,11 +1291,12 @@ function App() {
     clearPhysicalGame()
     setPhysicalGame(null)
     setScoreError(null)
-    setConfirmingEndGame(false)
     resetRoundEditing()
   }
 
   const startNewPhysicalGame = () => discardPhysicalGame()
+  const resumeSavedPhysicalGame = () => setResumePending(false)
+  const startNewPhysicalGameFromResume = () => { discardPhysicalGame(); setResumePending(false) }
 
   /** Revancha: otra partida con los mismos jugadores y los mismos puntos de eliminación. */
   const rematchPhysicalGame = () => {
@@ -1304,7 +1308,6 @@ function App() {
     if (!result.ok) return
     setPhysicalGame(result.state)
     setScoreError(null)
-    setConfirmingEndGame(false)
     resetRoundEditing()
     window.scrollTo({ top: 0 })
   }
@@ -1316,7 +1319,6 @@ function App() {
 
   const endPhysicalGame = () => {
     if (!physicalGame) return
-    setConfirmingEndGame(false)
     if (!applyGameAction(physicalGame, { type: 'end-game' })) return
     resetRoundEditing()
     window.scrollTo({ top: 0 })
@@ -1795,7 +1797,7 @@ function App() {
                 onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
               />
             ) : view === 'physical' ? (
-                <div className={physicalGame && !gameFinished ? `physical-panel scorekeeper-panel players-${physicalGame.players.length}` : physicalGame ? 'physical-panel game-summary-panel' : 'physical-panel'}>
+                <div className={physicalGame && !gameFinished && !resumePending ? `physical-panel scorekeeper-panel players-${physicalGame.players.length}` : physicalGame ? 'physical-panel game-summary-panel' : 'physical-panel'}>
                   {storageStatusText && <p className={storageStatus === 'saved' ? 'storage-message success' : 'storage-message'} role={storageStatus === 'saved' ? 'status' : 'alert'}>{storageStatusText}</p>}
                   {!physicalGame ? (
                     <>
@@ -1837,6 +1839,16 @@ function App() {
                       <VariantsPanel game="chinchon" fields="scoreboard" language={language} value={physicalVariants} onChange={setPhysicalVariants} presets={variantPresets} onPresetsChange={(presets) => updateSettings({ variantPresets: presets })} />
                       {setupErrorText && <p className="form-error" id="setup-error" role="alert">{setupErrorText}</p>}
                       <button className="button primary start-game" type="button" onClick={startPhysicalGame} disabled={storageStatus === 'loading'}>{t.startGame}<span aria-hidden="true">↗</span></button>
+                    </>
+                  ) : resumePending ? (
+                    <>
+                      <p className="eyebrow">01 · {t.physical}</p>
+                      <h1>{t.resumeTitle}</h1>
+                      <p>{t.resumeText}</p>
+                      <div className="summary-actions">
+                        <button className="button primary" type="button" autoFocus onClick={resumeSavedPhysicalGame}>{t.resumeContinue}</button>
+                        <button className="button secondary" type="button" onClick={startNewPhysicalGameFromResume}>{t.resumeNewGame}</button>
+                      </div>
                     </>
                   ) : gameFinished ? (
                     <>
@@ -2077,174 +2089,31 @@ function App() {
                         {canReopenRound(physicalGame) && (
                           <button className="button secondary" type="button" onClick={reopenCurrentRound}>{t.reopenRound}</button>
                         )}
-                        {!confirmingEndGame && (
-                          <button className="button secondary end-game-button" type="button" onClick={() => setConfirmingEndGame(true)}>{t.endGame}</button>
-                        )}
+                        <ConfirmButton
+                          label={t.endGame}
+                          question={physicalGame.roundClosed ? t.endGameConfirmText : t.endGameMidRoundConfirmText}
+                          confirmLabel={t.endGameConfirm}
+                          cancelLabel={t.cancel}
+                          onConfirm={endPhysicalGame}
+                          className="button secondary end-game-button"
+                        />
                       </div>
-                      {confirmingEndGame && (
-                        <div className="end-game-confirm" role="alertdialog" aria-label={physicalGame.roundClosed ? t.endGameConfirmText : t.endGameMidRoundConfirmText}>
-                          <p>{physicalGame.roundClosed ? t.endGameConfirmText : t.endGameMidRoundConfirmText}</p>
-                          <button className="button primary danger" type="button" onClick={endPhysicalGame} autoFocus>{t.endGameConfirm}</button>
-                          <button className="button secondary" type="button" onClick={() => setConfirmingEndGame(false)}>{t.cancel}</button>
-                        </div>
-                      )}
                       {!physicalGame.roundClosed && <p className="score-note">{t.scoreNote}</p>}
                       {scoreErrorText && <p className="form-error" role="alert">{scoreErrorText}</p>}
                     </>
                   )}
                 </div>
-              ) : showingRoom && digitalRoom?.gameType === 'ratscrew' ? (
-                  <DigitalRatscrewRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-ratscrew')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'brisca' ? (
-                  <DigitalBriscaRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-brisca')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'sieteymedio' ? (
-                  <DigitalSieteRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-sieteymedio')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'blackjack' ? (
-                  <DigitalBlackjackRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-blackjack')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'ocho' ? (
-                  <DigitalOchoRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-ocho')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'hearts' ? (
-                  <DigitalHeartsRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-hearts')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'spades' ? (
-                  <DigitalSpadesRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-spades')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'gin' ? (
-                  <DigitalGinRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-gin')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'klondike' ? (
-                  <DigitalKlondikeRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-klondike')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'mus' ? (
-                  <DigitalMusRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-mus')}
-                    onRoomChange={setDigitalRoom}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'cinquillo' ? (
-                  <DigitalCinquilloRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-cinquillo')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'tute' ? (
-                  <DigitalTuteRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-tute')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'escoba' ? (
-                  <DigitalEscobaRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom('digital-escoba')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
-              ) : showingRoom && digitalRoom?.gameType === 'poker' ? (
-                  <DigitalPokerRoom
-                    room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
-                    language={language}
-                    onLeave={() => leaveDigitalRoom(digitalRoom.physical ? 'physical-poker-room' : 'digital-poker')}
-                    onGoHome={() => leaveDigitalRoom('home')}
-                    onRoomChange={setDigitalRoom}
-                    variantPresets={variantPresets}
-                    onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
-                  />
               ) : showingRoom && digitalRoom ? (
-                  <DigitalChinchonRoom
+                  <DigitalRoomSwitch
                     room={digitalRoom}
-                    memberId={digitalRoom.members.find((member) => member.identityId === digitalIdentityId)?.id ?? null}
+                    digitalIdentityId={digitalIdentityId}
                     language={language}
-                    onLeave={() => leaveDigitalRoom()}
-                    onGoHome={() => leaveDigitalRoom('home')}
-                    onRoomChange={setDigitalRoom}
+                    signedIn={signedIn}
                     variantPresets={variantPresets}
                     onVariantPresetsChange={(presets) => updateSettings({ variantPresets: presets })}
-                    signedIn={signedIn}
+                    onRoomChange={setDigitalRoom}
+                    onLeave={leaveDigitalRoom}
+                    onGoHome={() => leaveDigitalRoom('home')}
                   />
               ) : (
                   <div className="digital-room-panel">

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { TUTE_MAX_PLAYERS, TUTE_MIN_PLAYERS } from '../domain/tute'
 import type { DigitalRoom } from '../domain/room'
 import type { VariantPresets } from '../domain/variants'
-import { loadTuteSnapshot, sendTuteAction, type TuteGameAction, type TuteSnapshot } from '../infrastructure/supabase/tuteGameRepository'
-import { subscribeToGame } from '../infrastructure/supabase/gameRepository'
+import { loadTuteSnapshot, sendTuteAction, type TuteGameAction } from '../infrastructure/supabase/tuteGameRepository'
 import {
   addBotInSupabase,
   expelMemberInSupabase,
@@ -15,10 +14,11 @@ import { turnNotice, useKeepAwake, useSoundOnChange, useTurnAlert } from './game
 import { HowToPlay } from './HowToPlay'
 import type { Language } from './language'
 import { PlayerAvatar } from './PlayerAvatar'
-import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, presenceStatusLabel, ShareRoomLink } from './RoomPresence'
 import { RoomReactions } from './RoomReactions'
 import { ShareResultButton } from './ShareResultButton'
 import { useTurnCountdown } from './TurnCountdown'
+import { useGameSync } from './useGameSync'
 import { useRoomVariants } from './useRoomVariants'
 import { HostChoosesRules, VariantsPanel, VariantsSummary } from './VariantsPanel'
 
@@ -35,7 +35,7 @@ const copy = {
     host: 'Anfitrión',
     you: 'Tú',
     bot: 'Bot',
-    addBot: 'Añadir bot',
+    addBot: 'Añadir bot', addingBot: 'Añadiendo…',
     removeBot: (name: string) => `Quitar a ${name}`,
     botHint: 'Los bots juegan con las mismas reglas y sin ver las cartas de nadie.',
     seatHint: 'El orden de la lista es el de la mesa: con 4, juegan juntos el 1 y el 3, y el 2 y el 4.',
@@ -67,7 +67,7 @@ const copy = {
     host: 'Host',
     you: 'You',
     bot: 'Bot',
-    addBot: 'Add bot',
+    addBot: 'Add bot', addingBot: 'Adding…',
     removeBot: (name: string) => `Remove ${name}`,
     botHint: 'Bots play by the same rules without seeing anyone’s cards.',
     seatHint: 'The list order is the table order: with 4, 1 and 3 play together, and 2 and 4.',
@@ -99,7 +99,7 @@ const copy = {
     host: 'Host',
     you: 'Tu',
     bot: 'Bot',
-    addBot: 'Aggiungi bot',
+    addBot: 'Aggiungi bot', addingBot: 'Aggiunta…',
     removeBot: (name: string) => `Togli ${name}`,
     botHint: 'I bot giocano con le stesse regole e senza vedere le carte di nessuno.',
     seatHint: 'L’ordine della lista è quello del tavolo: in 4 giocano insieme l’1 e il 3, e il 2 e il 4.',
@@ -131,7 +131,7 @@ const copy = {
     host: 'Antolatzailea',
     you: 'Zu',
     bot: 'Bota',
-    addBot: 'Gehitu bota',
+    addBot: 'Gehitu bota', addingBot: 'Gehitzen…',
     removeBot: (name: string) => `Kendu ${name}`,
     botHint: 'Botek arau berberekin jokatzen dute, inoren kartak ikusi gabe.',
     seatHint: 'Zerrendaren ordena mahaikoa da: 4rekin, 1ak eta 3ak jokatzen dute elkarrekin, eta 2ak eta 4ak.',
@@ -176,27 +176,14 @@ export function DigitalTuteRoom({ room, memberId, language, onLeave, onRoomChang
   const t = copy[language]
   const b = tuteCopy[language]
   const p = presenceCopy[language]
-  const [snapshot, setSnapshot] = useState<TuteSnapshot | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const isHost = memberId !== null && memberId === room.hostMemberId
   // Reglas que elige el anfitrión en la sala de espera; los demás las ven en directo.
   const { variants, setVariants, roomVariants } = useRoomVariants('tute', room, isHost, false, variantPresets, onRoomChange)
 
-  const reload = useCallback(async () => {
-    const next = await loadTuteSnapshot(room.id, memberId)
-    if (next) setSnapshot((current) => current && current.version > next.version ? current : next)
-  }, [room.id, memberId])
-
-  useEffect(() => {
-    void reload()
-    const unsubscribe = subscribeToGame(room.id, () => { void reload() })
-    const interval = window.setInterval(() => { void reload() }, GAME_REFRESH_MS)
-    return () => {
-      unsubscribe?.()
-      window.clearInterval(interval)
-    }
-  }, [reload, room.id, room.status])
+  const load = useCallback(() => loadTuteSnapshot(room.id, memberId), [room.id, memberId])
+  const { snapshot, setSnapshot, reload } = useGameSync(room.id, room.status, load, GAME_REFRESH_MS)
 
   const send = async (action: TuteGameAction, quiet = false) => {
     setPending(!quiet)
@@ -249,10 +236,20 @@ export function DigitalTuteRoom({ room, memberId, language, onLeave, onRoomChang
             <h1>{t.room(room.code)}</h1>
             <p>{t.shareCode}</p>
             <ShareRoomLink code={room.code} language={language} />
+            <HowToPlay game="tute" language={language} />
+            {isHost ? (
+              <VariantsPanel game="tute" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
+            ) : (
+              <>
+                <VariantsSummary game="tute" variants={roomVariants} language={language} />
+                <HostChoosesRules language={language} />
+              </>
+            )}
             <div className="room-members" aria-label={t.players}>
               {room.members.map((member) => (
                 <article className="room-member" key={member.id}>
                   <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
+                  <span className="sr-only">{presenceStatusLabel(member.connection, language)}</span>
                   <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
                   {member.isHost && <span className="host-badge">{t.host}</span>}
                   {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
@@ -275,25 +272,19 @@ export function DigitalTuteRoom({ room, memberId, language, onLeave, onRoomChang
             {room.members.length === TUTE_MAX_PLAYERS && <p className="dc-hint">{t.seatHint}</p>}
             {isHost && room.members.length < TUTE_MAX_PLAYERS && (
               <div className="room-bots">
-                <button className="button secondary" type="button" disabled={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
-                  <span aria-hidden="true">+</span> {t.addBot}
+                <button className="button secondary" type="button" disabled={pending} aria-busy={pending} onClick={() => void changeRoom(() => addBotInSupabase(room.id))}>
+                  <span aria-hidden="true">+</span> {pending ? t.addingBot : t.addBot}
                 </button>
                 <p className="dc-hint">{t.botHint}</p>
               </div>
             )}
-            <HowToPlay game="tute" language={language} />
             {isHost ? (
               <>
-                <VariantsPanel game="tute" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
                 {room.members.length < TUTE_MIN_PLAYERS && <p className="dc-hint">{t.needPlayers}</p>}
                 <button className="button primary" type="button" disabled={pending || room.members.length < TUTE_MIN_PLAYERS} onClick={() => void send({ type: 'start-game', variants })}>{t.start}</button>
               </>
             ) : (
-              <>
-                <VariantsSummary game="tute" variants={roomVariants} language={language} />
-                <HostChoosesRules language={language} />
-                <p className="room-status" role="status">{t.waitingHost}</p>
-              </>
+              <p className="room-status" role="status">{t.waitingHost}</p>
             )}
           </>
         ) : <p role="status">{t.loading}</p>}

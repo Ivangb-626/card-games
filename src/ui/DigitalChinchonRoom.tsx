@@ -33,7 +33,7 @@ import { addBotInSupabase, expelMemberInSupabase, removeBotInSupabase, setMember
 import type { Language } from './language'
 import { HowToPlay } from './HowToPlay'
 import { PlayerAvatar } from './PlayerAvatar'
-import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, ShareRoomLink } from './RoomPresence'
+import { AbsencePanel, absentPlayers, ConfirmButton, presenceCopy, presenceStatusLabel, ShareRoomLink } from './RoomPresence'
 import { CardBack, SpanishCardFace, SuitIcon } from './SpanishCard'
 import { motionEnabled, useCardMotion } from './useCardMotion'
 import { StartDrawReveal } from './StartDrawReveal'
@@ -72,6 +72,7 @@ const copy = {
     you: 'Tú',
     bot: 'Bot',
     addBot: 'Añadir bot',
+    addingBot: 'Añadiendo…',
     removeBot: (name: string) => `Quitar a ${name}`,
     botHint: 'Los bots juegan solos, con las mismas reglas y sin ver las cartas de nadie.',
     startGame: 'Empezar partida',
@@ -188,6 +189,7 @@ const copy = {
     you: 'You',
     bot: 'Bot',
     addBot: 'Add bot',
+    addingBot: 'Adding…',
     removeBot: (name: string) => `Remove ${name}`,
     botHint: 'Bots play on their own, with the same rules and without seeing anyone\'s cards.',
     startGame: 'Start game',
@@ -303,6 +305,7 @@ const copy = {
     you: 'Tu',
     bot: 'Bot',
     addBot: 'Aggiungi bot',
+    addingBot: 'Aggiunta…',
     removeBot: (name: string) => `Togli ${name}`,
     botHint: 'I bot giocano da soli, con le stesse regole e senza vedere le carte di nessuno.',
     startGame: 'Inizia la partita',
@@ -418,6 +421,7 @@ const copy = {
     you: 'Zu',
     bot: 'Bota',
     addBot: 'Gehitu bota',
+    addingBot: 'Gehitzen…',
     removeBot: (name: string) => `Kendu ${name}`,
     botHint: 'Botek beren kabuz jokatzen dute, arau berberekin eta inoren kartak ikusi gabe.',
     startGame: 'Hasi partida',
@@ -837,10 +841,19 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       <p>{t.shareCode}</p>
       <ShareRoomLink code={room.code} language={language} />
       <HowToPlay game="chinchon" language={language} />
+      {isHost ? (
+        <VariantsPanel game="chinchon" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
+      ) : (
+        <>
+          <VariantsSummary game="chinchon" variants={roomVariants} language={language} />
+          <HostChoosesRules language={language} />
+        </>
+      )}
       <div className="room-members" aria-label={t.players}>
         {room.members.map((member) => (
           <article className="room-member" key={member.id}>
             <span className={`connection-dot ${member.connection}`} aria-hidden="true" />
+            <span className="sr-only">{presenceStatusLabel(member.connection, language)}</span>
             <strong className="member-name"><PlayerAvatar name={member.name} avatar={member.avatar} color={member.color} photoUrl={member.avatarUrl} />{member.name}{member.id === memberId ? ` (${t.you})` : ''}</strong>
             {member.isHost && <span className="host-badge">{t.host}</span>}
             {member.isBot && <span className="host-badge is-bot">{t.bot}</span>}
@@ -864,26 +877,21 @@ export function DigitalChinchonRoom({ room, memberId, language, onLeave, onGoHom
       </div>
       {isHost && room.members.length < DIGITAL_MAX_PLAYERS && (
         <div className="room-bots">
-          <button className="button secondary" type="button" disabled={pending} onClick={() => void changeBots(() => addBotInSupabase(room.id))}>
-            <span aria-hidden="true">+</span> {t.addBot}
+          <button className="button secondary" type="button" disabled={pending} aria-busy={pending} onClick={() => void changeBots(() => addBotInSupabase(room.id))}>
+            <span aria-hidden="true">+</span> {pending ? t.addingBot : t.addBot}
           </button>
           <p className="dc-hint">{t.botHint}</p>
         </div>
       )}
       {isHost ? (
         <>
-          <VariantsPanel game="chinchon" language={language} value={variants} onChange={setVariants} presets={variantPresets} onPresetsChange={onVariantPresetsChange} />
           {room.members.length < 2 && <p className="dc-hint">{t.needPlayers}</p>}
           <button className="button primary" type="button" onClick={() => void run({ type: 'start-game', variants })} disabled={pending || room.members.length < 2}>
             {t.startGame}
           </button>
         </>
       ) : (
-        <>
-          <VariantsSummary game="chinchon" variants={roomVariants} language={language} />
-          <HostChoosesRules language={language} />
-          <p className="room-status" role="status">{t.waitingHost}</p>
-        </>
+        <p className="room-status" role="status">{t.waitingHost}</p>
       )}
     </>
   )
